@@ -414,7 +414,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | **API documentada**           | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna)                               |
 | **Usabilidad / promoción**    | Frontend + integración Telegram (condición promoción, PDF)                                     |
 | **Load test**                 | Arquitectura medible (latencia, concurrencia, monitor)                                         |
-| **Uso responsable API clima** | Caché, límites, agrupación, control frecuencia                                                 |
+| **Uso responsable API clima** | Caché, límites, agrupación, control frecuencia — ver §10 *Caché meteorológica* |
 
 
 ### Contratos API orientativos (entrega 1+)
@@ -480,10 +480,124 @@ Puntos abiertos de la consigna que **no** se cierran en este documento. Las deci
 
 - Frecuencia de reevaluación del pronóstico.
 - Inicio del monitoreo respecto a la fecha de actividad.
-- TTL de caché meteorológica.
 - Comportamiento si proveedor no responde cerca del horario.
 
-### Alternativas (pendiente)
+### Caché meteorológica (pendiente)
+
+La consigna exige caché y agrupación de consultas, pero no define granularidad ni TTL. La caché es **independiente** de `WeatherObservation`: la caché es efímera y compartida; la observación es bitácora por actividad (auditoría, idempotencia, HU-14).
+
+#### Estrategia de clave de caché — opciones en evaluación
+
+| Opción | Descripción | Pros | Contras |
+|--------|-------------|------|---------|
+| **A — Por ciudad** | Clave = `location_name` + bucket temporal | Simple | Imprecisa; dos puntos distintos de la misma ciudad comparten pronóstico; no aplica si la actividad solo tiene coordenadas |
+| **B — Por coordenada exacta** | Clave = `(lat, lon)` sin normalizar + bucket temporal | Máxima precisión | Casi sin hits de caché; actividades cercanas no comparten entrada |
+| **C — Por grilla geográfica** *(recomendada)* | Clave = `(geo_cell, forecast_time_bucket)` | Balance precisión/reutilización; alineada con APIs meteorológicas | Hay que definir resolución de celda |
+| **D — Grilla del proveedor** | Misma resolución que la grilla nativa del proveedor externo | Cero discrepancia caché ↔ API | Acopla la clave al adaptador del proveedor |
+
+#### Sub-opciones para grilla geográfica (opción C)
+
+| Sub-opción | Mecanismo | Resolución orientativa |
+|------------|-----------|------------------------|
+| **C1 — Redondeo lat/lon** | Truncar coordenadas a N decimales | 2 decimales ≈ 1,1 km *(default sugerido)*; 3 decimales ≈ 110 m |
+| **C2 — Geohash** | String geohash de precisión fija | Precisión 5 ≈ 5 km; precisión 6 ≈ 1,2 km |
+| **C3 — H3** | Índice hexagonal (Uber) | Resolución 7 ≈ 1,2 km; más uniforme, mayor complejidad |
+
+#### Otros puntos pendientes de la caché
+
+- **Bucket temporal:** truncar `scheduled_at` a hora (`2026-08-22T15`) u otra resolución según el proveedor.
+- **Geocodificación:** si la actividad solo tiene `location_name`, geocodificar una vez y luego aplicar la grilla elegida sobre las coordenadas resultantes.
+- **TTL por horizonte del pronóstico** *(valores orientativos, no cerrados)*:
+
+  | Horizonte | TTL sugerido |
+  |-----------|--------------|
+  | Mismo día / &lt; 24 h | 15–30 min |
+  | 1–3 días | 1–2 h |
+  | &gt; 3 días | 4–6 h |
+
+- **Agrupación en el monitor:** antes de llamar al proveedor, agrupar actividades por clave de caché para minimizar consultas externas (requerimiento de uso responsable de la API).
+- **Capa de responsabilidad:** la grilla y la caché viven en el **puerto de clima** (infraestructura); el dominio solo recibe pronóstico normalizado.
+
+#### Proveedores candidatos (pendiente)
+
+Opciones viables para el **puerto de clima** (adaptador intercambiable). Cuotas free tier sujetas a cambio; verificar licencia comercial antes de producción.
+
+| Proveedor | Free tier orientativo | Ubicación | Pronóstico | Geocodificación | Notas para el TP |
+|-----------|----------------------|-----------|------------|-----------------|------------------|
+| **[Open-Meteo](https://open-meteo.com/)** | ~10 000 req/día sin API key (uso no comercial) | `latitude`, `longitude` | Horario hasta 16 días; modelos 1–11 km | No incluida; requiere geocoder externo o coords en Activity | Muy conveniente para entrega 1 (sin key); licencia [CC BY 4.0](https://open-meteo.com/en/features); devuelve coords de la **celda de grilla** usada |
+| **[OpenWeatherMap](https://openweathermap.org/api)** | ~1 000 req/día | `lat`, `lon` en todos los endpoints | One Call: minuto (1 h), horario (48 h), diario (8 d); grilla ~0,25° (horario) | [Geocoding API](https://docs.openweather.co.uk/api/geocoding-api) incluida | Más adoptado; documentación recomienda **no consultar la misma ubicación más de 1 vez cada 10 min** |
+| **[Visual Crossing](https://www.visualcrossing.com/weather-api/)** | ~1 000 registros/día | Dirección, ciudad o `lat,lon` en path | Timeline unificado: histórico + actual + pronóstico horario | Geocodifica al resolver; devuelve `resolvedAddress` y coords efectivas | Endpoint [`timelinemulti`](https://www.visualcrossing.com/resources/documentation/weather-api/using-the-timeline-weather-api-with-multiple-locations-in-the-same-request/) agrupa varias ubicaciones en **una sola request** |
+| **[Tomorrow.io](https://www.tomorrow.io/weather-api/)** | ~500 req/día (free) | `location=lat,lon` (Basic); polígonos en planes superiores | Timeline 1 h / 1 d; hasta 14 d; capas hiperlocales | No incluida en free; requiere coords | Modelos propios; respuesta incluye coords ajustadas del punto consultado |
+| **Weatherstack / AccuWeather** | 50–100 req/día | Variable | Limitado en free | Parcial | Cuota muy baja para monitor periódico + muchas actividades — **descartados** para uso principal |
+
+**Pendiente:** elegir proveedor (o primario + fallback) según cuota estimada del monitor, licencia del TP y variables requeridas (`pop`, temperatura, viento).
+
+#### Caché por proveedor × estrategia
+
+La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiempo**. Matriz orientativa (✅ adecuada · ⚠️ usable con trade-offs · ❌ desaconsejada):
+
+##### Open-Meteo
+
+| Estrategia | Evaluación | Comentario |
+|------------|------------|------------|
+| **A — Por ciudad** | ❌ | No acepta nombre de ciudad; exige coordenadas |
+| **B — Coordenada exacta** | ⚠️ | Funciona, pero el API **snappea** a una celda de modelo; dos coords cercanas generan la misma respuesta y duplican llamadas |
+| **C — Grilla propia** | ✅ | Buena opción genérica (geohash 5 o 2 decimales) |
+| **D — Grilla del proveedor** | ✅ **Preferida** | La respuesta devuelve `latitude`/`longitude` de la **celda real** usada ([docs](https://open-meteo.com/en/docs)); usar esas coords + `forecast_time_bucket` como clave. Parámetro `cell_selection` (`land`/`sea`/`nearest`) alinea selección de celda |
+| **TTL** | 15–60 min | Modelos se actualizan cada hora (Europa/NA); cuota alta permite TTL más corto |
+| **Batch** | ⚠️ | Una request por ubicación; la agrupación por clave de caché en el monitor es **crítica** |
+
+##### OpenWeatherMap
+
+| Estrategia | Evaluación | Comentario |
+|------------|------------|------------|
+| **A — Por ciudad** | ⚠️ | Posible vía Geocoding API (`/geo/direct?q=...`) pero la consulta de pronóstico sigue siendo por `lat/lon`; conviene cachear coords geocodificadas, no el string de ciudad |
+| **B — Coordenada exacta** | ⚠️ | Válida si TTL ≥ 10 min (recomendación del proveedor); baja reutilización entre actividades cercanas |
+| **C — Grilla propia** | ✅ | Redondeo a 2 decimales (~1,1 km) alinea bien con grilla ~0,25° (~28 km) del modelo — celda propia más fina que la del modelo |
+| **D — Grilla del proveedor** | ✅ | Redondear `lat/lon` al paso **0,25°** (horario) o **0,6°** (5 días / 3 h) según endpoint elegido |
+| **TTL** | **≥ 10 min** por ubicación | Límite explícito de uso responsable; cuota 1 000/día exige agrupación agresiva |
+| **Batch** | ❌ | Un `lat/lon` por request; Geocoding es llamada aparte → cachear también resultados de geocodificación (`location_name` → coords) |
+
+##### Visual Crossing
+
+| Estrategia | Evaluación | Comentario |
+|------------|------------|------------|
+| **A — Por ciudad** | ⚠️ | Acepta `"Buenos Aires, Argentina"` en el path; geocodifica internamente. Caché por string de ciudad **funciona** pero es frágil (ambigüedad, typos, acentos) |
+| **B — Coordenada exacta** | ⚠️ | Acepta `lat,lon`; respuesta devuelve coords ligeramente distintas (`latitude`/`longitude` efectivas) |
+| **C — Grilla propia** | ✅ | Normalizar antes de armar el path |
+| **D — Grilla del proveedor** | ✅ **Preferida** | Clave = (`latitude`, `longitude` **de la respuesta**) + rango de fechas/`forecast_time_bucket`. Evita repetir llamadas cuando distintas coords resuelven al mismo punto |
+| **TTL** | 30–60 min | Cuota 1 000 registros/día; un registro puede ser multi-ubicación con `timelinemulti` |
+| **Batch** | ✅ **Nativo** | `timelinemulti` con locations separadas por `\|` — reduce necesidad de caché para muchas actividades distintas en el mismo ciclo del monitor |
+
+##### Tomorrow.io
+
+| Estrategia | Evaluación | Comentario |
+|------------|------------|------------|
+| **A — Por ciudad** | ❌ | Timeline Basic solo acepta `lat,lon` |
+| **B — Coordenada exacta** | ⚠️ | Respuesta incluye coords ajustadas (`location.lat/lon`); cuota 500/día penaliza duplicados |
+| **C — Grilla propia** | ✅ | Geohash 5–6 razonable para pronóstico hiperlocal |
+| **D — Grilla del proveedor** | ✅ **Preferida** | Usar coords de la respuesta + `timesteps` (`1h`) + bucket de `startTime`/`endTime` |
+| **TTL** | 30–60 min | Cuota más baja; priorizar agrupación |
+| **Batch** | ⚠️ | Una ubicación por Timeline Basic; polígonos solo en planes pagos |
+
+#### Resumen: decisión compuesta pendiente
+
+| Decisión | Opciones |
+|----------|----------|
+| **Proveedor** | Open-Meteo · OpenWeatherMap · Visual Crossing · Tomorrow.io |
+| **Estrategia de caché** | A · B · C · D (ver matriz por proveedor arriba) |
+| **Geocoder externo** | Necesario si proveedor no geocodifica y Activity solo tiene `location_name` (Open-Meteo, Tomorrow.io); OpenWeatherMap y Visual Crossing lo cubren parcialmente |
+| **Estimación de cuota** | `(actividades activas / keys de caché únicas) × (ciclos del monitor por día)` + consultas bajo demanda HU-07 — calcular antes de elegir proveedor |
+
+**Combinaciones sugeridas para evaluar en implementación:**
+
+| Combo | Proveedor | Caché | Por qué |
+|-------|-----------|-------|---------|
+| **1 — TP / dev** | Open-Meteo | **D** (celda devuelta) + bucket horario | Sin API key, cuota generosa, ideal entrega 1 |
+| **2 — Cuota ajustada** | OpenWeatherMap | **D** (0,25°) + TTL 10 min + geocoding cacheado | Ecosistema maduro; exige disciplina de cuota |
+| **3 — Batch monitor** | Visual Crossing | **D** + `timelinemulti` por ciclo | Menos dependencia de caché si el monitor agrupa en una sola request |
+| **4 — Hiperlocal** | Tomorrow.io | **C/D** + agrupación estricta | Solo si la cuota estimada entra en 500/día |
+
 
 - Cantidad máxima de alternativas automáticas.
 - Granularidad horaria de búsqueda.
