@@ -21,8 +21,8 @@ Skill responsable de escribir y modificar la documentación de arquitectura del 
 |---------|-----------|
 | `docs/arquitecture/arquitecture.md` | Arquitectura viva del sistema |
 | `docs/arquitecture/data_model.md` | DER, diccionario de atributos e identificadores |
-| `docs/arquitecture/diagrams/der-normalized.md` | Diagrama ER — opción A (normalizado) |
-| `docs/arquitecture/diagrams/der-denormalized.md` | Diagrama ER — opción B (desnormalizado) |
+| `docs/arquitecture/diagrams/der-normalized.md` | Diagrama ER — opción A (referencia, no implementar) |
+| `docs/arquitecture/diagrams/der-denormalized.md` | Diagrama ER — **opción B elegida** |
 | `docs/arquitecture/arquitecture_decisions.md` | Registro de decisiones de arquitectura (ADR) |
 
 ## Fuentes de verdad (leer antes de editar)
@@ -100,7 +100,7 @@ Numeración secuencial (`ADR-001`, `ADR-002`, …). No borrar entradas; marcar c
 
 ## Qué NO hacer
 
-- No elegir stack tecnológico (lenguaje, framework, base NoSQL concreta, cloud provider).
+- No elegir stack distinto al decidido (Java 21/Spring Boot, React/Vite/shadcn/Nginx) salvo nueva ADR.
 - No escribir código de implementación.
 - No modificar `docs/frontend/` ni `docs/features/` (otras skills).
 - No duplicar la especificación completa; `arquitecture.md` es la vista arquitectónica consolidada.
@@ -113,4 +113,4 @@ Estados de actividad: `PROPUESTA`, `CONFIRMADA`, `REPROGRAMADA`, `CANCELADA`, `F
 
 Entidades conceptuales clave: User, Activity, ActivityParticipant, WeatherRule, ReschedulingPolicy, Voting, VotingOption, Vote, Notification, WeatherObservation.
 
-Identificadores: entidades expuestas en API llevan `id` (interno) + `external_id` (UUID público). Ver §6 y ADR-008.
+Identificadores: entidades expuestas en API llevan `id` (interno) + `external_id` (UUID público), incluido `User` (ADR-008, ADR-012).

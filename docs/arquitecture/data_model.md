@@ -34,12 +34,26 @@ Expuestas como recursos en la API:
 
 | Entidad | Motivo |
 |---------|--------|
-| **User** | Rutas y respuestas (`/users/{external_id}/activities`, participantes, votos) |
-| **Activity** | Recurso principal; CRUD, búsqueda, sub-recursos y notificaciones |
+| **User** | Rutas y respuestas (`/users/{external_id}/activities`, participantes, votos, notificaciones) |
+| **Activity** | Recurso principal; CRUD, búsqueda, sub-recursos, link de invitación |
 | **Voting** | Recurso independiente (`/votings/{external_id}/votes`) |
-| **VotingOption** | El participante elige alternativa al votar *(solo opción A; en B vive embebida con `external_id`)* |
+| **VotingOption** | El participante elige alternativa al votar *(opción A; en B embebida con `external_id`)* |
 | **Vote** | Respuesta al registrar voto; trazabilidad |
 | **Notification** | Listado por usuario |
+
+### User
+
+| Atributo | Tipo | Descripción |
+|----------|------|-------------|
+| `id` | string | Identificador interno de persistencia (PK). |
+| `external_id` | string (UUID) | Identificador público en API e integraciones (UK, inmutable). |
+| `username` | string | Nombre de usuario visible y único (UK). |
+| `phone` | string (E.164) | Teléfono normalizado, único (UK). Incluido como claim en JWT. |
+| `email` | string | Correo electrónico, único (UK). Incluido como claim en JWT. |
+| `admin` | boolean | `false` por defecto. `true` solo vía actualización directa en base. Incluido como claim booleano en JWT. |
+| `created_at` | datetime | Primer alta del usuario en el sistema. |
+
+Sin contraseña. Sesión vía **JWT** (ADR-014, ADR-015): claims `sub` (= `external_id`), `username`, `phone`, `email`, `admin`. Registro (`POST /auth/register`) siempre persiste `admin: false`. Organizador y participante son capacidades contextuales.
 
 ### Entidades solo con `id` interno
 
@@ -58,7 +72,7 @@ Expuestas como recursos en la API:
 
 | Entidad | Rol |
 |---------|-----|
-| **User** | Identidad mínima (sin auth completa como objetivo central) |
+| **User** | Perfil con `username`, `phone`, `email`; `id` + `external_id`; sesión JWT (ADR-012/014) |
 | **Activity** | Agregado raíz principal del dominio |
 | **ActivityParticipant** | Relación usuario–actividad con estado *(opción A)* |
 | **WeatherRule** | Umbrales climáticos por actividad *(opción A)* |
@@ -73,17 +87,11 @@ Expuestas como recursos en la API:
 
 ## Diccionario de atributos
 
-Los atributos se documentan **por concepto de dominio**. En la opción B, los de `WeatherRule`, `ReschedulingPolicy`, `ActivityParticipant` y `VotingOption` pasan a formar parte de `Activity` o `Voting` según corresponda.
+Los atributos se documentan **por concepto de dominio**. **Implementación:** DER **desnormalizado** (ADR-013) — reglas climáticas, política y `participants[]` viven en `Activity`; `options[]` en `Voting`. Ver [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md).
 
 ### User
 
-| Atributo | Tipo | Descripción |
-|----------|------|-------------|
-| `id` | string | Identificador interno de persistencia. |
-| `external_id` | string (UUID) | Identificador público del usuario en API e integraciones. |
-| `display_name` | string | Nombre visible en listados, actividades y notificaciones. |
-| `role` | string | Rol funcional: `USER` (por defecto), `ADMIN`. Organizador y participante son capacidades contextuales, no roles de persistencia. |
-| `created_at` | datetime | Momento de alta del usuario. |
+Documentado en convención de identificadores arriba. Atributos: `id`, `external_id`, `username`, `phone`, `email`, `admin`, `created_at`.
 
 ### Activity
 

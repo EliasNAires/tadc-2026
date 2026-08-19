@@ -21,6 +21,12 @@ Skill responsable de armar y modificar la **propuesta de frontend en HTML** del 
 | `docs/frontend/design/` | Páginas HTML de la propuesta de interfaz |
 | `docs/frontend/frontend-decisions.md` | Registro de decisiones de UI/UX |
 
+## Stack de implementación (decidido — ADR-010)
+
+- **Frontend productivo:** React + Vite + shadcn/ui, servido con Nginx.
+- **Identidad en UI:** login (`POST /auth/login`) y registro (`POST /auth/register`, siempre no-admin); JWT con claim `admin` booleano; enviar `Authorization: Bearer` (ADR-014, ADR-015).
+- La propuesta en `docs/frontend/design/` puede ser HTML estático o evolucionar hacia componentes React; alinear siempre con casos de uso de arquitectura.
+
 ## Dependencias (leer antes de editar)
 
 1. `docs/arquitecture/arquitecture.md` — componentes, casos de uso y flujos que la UI debe cubrir.
@@ -42,6 +48,8 @@ Derivadas de la consigna y arquitectura (ajustar según evolucione `arquitecture
 
 | Pantalla | Casos de uso relacionados |
 |----------|---------------------------|
+| Login | ADR-015 — teléfono |
+| Registro | ADR-015 — perfil; siempre no-admin |
 | Listado / búsqueda de actividades | BuscarActividades, filtros |
 | Detalle de actividad | consulta, clima, sumarse/bajarse |
 | Crear / editar actividad | CrearActividad, reglas climáticas, política reprogramación |
@@ -54,6 +62,8 @@ Organizar archivos con nombres claros, por ejemplo:
 
 ```
 docs/frontend/design/
+├── login.html
+├── register.html
 ├── index.html              # hub / listado
 ├── activity-detail.html
 ├── activity-create.html

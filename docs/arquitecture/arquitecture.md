@@ -1,7 +1,7 @@
 # Arquitectura del sistema — 404 Sol not found
 
 > Documento vivo mantenido por la skill `architecture-designer`.  
-> Describe la arquitectura **sin tecnologías concretas**.  
+> Describe la arquitectura lógica y las **decisiones de implementación** cerradas (ver ADRs).  
 > Fuentes: `docs/sources/TP TACS 2026C2.pdf` (primaria), `docs/sources/tacs_2026c2_especificacion.md` (apoyo).
 
 ---
@@ -29,8 +29,20 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 
 ### Fuera de alcance central (consigna)
 
-- Autenticación/registro de usuarios como objetivo principal (sí se requiere identidad distinguible).
-- Elección de stack tecnológico en este documento.
+- Autenticación con **usuario/contraseña clásico** — fuera de alcance; identidad por teléfono + perfil, sesión vía **JWT** (ADR-014).
+- Registro con credenciales — el alta del `User` es implícita; emisión de JWT tras identificar teléfono y datos de perfil.
+
+### Stack tecnológico (decidido — ADR-010, ADR-011)
+
+| Capa | Tecnología | Rol |
+|------|------------|-----|
+| **Backend** | Java 21 + Spring Boot | API REST, dominio, puertos/adaptadores, `@Scheduled` workers, **Spring Security + JWT** |
+| **Frontend** | React + Vite + shadcn/ui | SPA; consume API REST |
+| **Servidor web** | Nginx | Estáticos del frontend + reverse proxy a la API |
+| **Persistencia** | En memoria (entrega 1) → NoSQL (entrega 2) | Adaptador intercambiable (ADR-002) |
+| **Despliegue backend** | **Servicio único** | Monitor, notificador y API en el mismo proceso JVM |
+
+Los workers de segundo plano (**Monitor**, cierre de votaciones, **Notificador**) no son procesos separados: son componentes Spring ejecutados por el scheduler del mismo servicio.
 
 ### Extensiones futuras a contemplar en el diseño
 
@@ -43,17 +55,65 @@ Reglas climáticas por tipo de actividad, sugerencia de mejores días, historial
 
 | Actor                       | Descripción                                                                                  | Interacción           |
 | --------------------------- | -------------------------------------------------------------------------------------------- | --------------------- |
-| **Usuario**                 | Persona identificable; busca actividades y participa                                         | UI, Telegram          |
-| **Organizador**             | Usuario que crea actividad; define reglas climáticas, anticipación y rango de reprogramación | UI, Telegram          |
-| **Participante**            | Usuario inscripto; recibe notificaciones y vota                                              | UI, Telegram          |
-| **Administrador**           | Acceso a métricas de uso de la plataforma                                                    | UI                    |
+| **Usuario**                 | Persona con perfil (`username`, `phone`, `email`); busca actividades y participa              | UI, Telegram          |
+| **Organizador**             | Usuario cuyo teléfono creó la actividad; define reglas climáticas y reprogramación           | UI, Telegram          |
+| **Participante**            | Usuario inscripto (teléfono); recibe notificaciones y vota                                   | UI, Telegram          |
+| **Administrador**           | Usuario con `admin: true` en base; acceso a métricas (HU-14)                                | UI                    |
 | **Proveedor de clima**      | Sistema externo de pronósticos                                                               | Puerto de integración |
 | **Canal de notificaciones** | Medio de entrega de eventos (UI, push, Telegram, etc.)                                       | Puerto de integración |
 
 
----
+### Identidad y acceso (ADR-012, ADR-014, ADR-015)
 
-## 3. Historias de usuario / casos de uso
+Sin login/contraseña tradicional. El perfil incluye `username`, `phone` y `email`. Los **endpoints exigen JWT** con la información del usuario en los claims.
+
+```mermaid
+flowchart TD
+    Register[POST /auth/register]
+    Login[POST /auth/login]
+    JWT[JWT con claims del usuario]
+    API[Endpoints protegidos]
+    Create[Crear actividad]
+    Link[Link con UUID de actividad]
+    Join[Sumarse a actividad]
+    DB[(users.admin)]
+
+    Register -->|admin false| JWT
+    Login --> DB
+    DB --> JWT
+    JWT --> API
+    JWT --> Create
+    Create --> Org[Organizador = sub del JWT]
+    Create --> Act[Actividad external_id UUID]
+    Org --> Link
+    Link --> Join
+    Join --> Login
+```
+
+| Flujo | Comportamiento |
+|-------|----------------|
+| **Registro** | Cliente envía `username`, `phone`, `email`; backend crea `User` con **`admin: false`** y devuelve **JWT**. |
+| **Login** | Cliente envía `phone`; backend busca `User` existente y devuelve JWT con claim **`admin`** leído de base. |
+| **Requests API** | Header `Authorization: Bearer <token>`; backend extrae claims. |
+| **Crear actividad** | `sub` (external_id) del JWT queda como organizador. |
+| **Invitar** | Link con `external_id` (UUID) de la actividad. |
+| **Participar** | Usuario hace login (o registro) y se suma con token autenticado. |
+| **Admin** | Claim booleano **`admin: true`** en JWT; se asigna **solo en base de datos** (sin UI ni API de promoción). |
+
+#### Claims del JWT (orientativos)
+
+| Claim | Contenido |
+|-------|-----------|
+| `sub` | `User.external_id` (UUID) |
+| `username` | Nombre de usuario |
+| `phone` | Teléfono E.164 |
+| `email` | Email |
+| `admin` | `true` \| `false` — copiado de `User.admin` al emitir token |
+| `exp` / `iat` | Expiración y emisión estándar JWT |
+
+Formato de teléfono: **E.164** (`+54911...`), normalizado en backend antes de persistir y emitir token.
+
+---
 
 Historias de la consigna (PDF) mapeadas a casos de uso del sistema.
 
@@ -112,37 +172,42 @@ flowchart TB
     U[Usuario / Administrador]
 
     subgraph Presentation[Canales de interacción]
-        UI[Interfaz de usuario]
+        UI[React + Vite + shadcn]
+        NGX[Nginx]
         BOT[Canal conversacional / Telegram]
     end
 
-    subgraph Application[Capa de aplicación]
-        API[Orquestador de casos de uso]
-        ACT[Gestión de actividades]
-        PART[Gestión de participantes]
-        SEARCH[Búsqueda]
-        WEATHER_RULES[Evaluación de reglas climáticas]
-        RESCHEDULE[Generación de alternativas]
-        VOTING[Motor de votaciones]
-        NOTIF[Orquestación de notificaciones]
-        STATS[Estadísticas]
-    end
+    subgraph Backend[Servicio único — Java 21 + Spring Boot]
+        API[Orquestador API REST]
 
-    subgraph Domain[Dominio]
-        DOM_ACT[Actividad y transiciones de estado]
-        DOM_WEATHER[Evaluador climático]
-        DOM_VOTE[Resolución de votaciones]
-    end
+        subgraph Application[Capa de aplicación]
+            ACT[Gestión de actividades]
+            PART[Gestión de participantes]
+            SEARCH[Búsqueda]
+            WEATHER_RULES[Evaluación de reglas climáticas]
+            RESCHEDULE[Generación de alternativas]
+            VOTING[Motor de votaciones]
+            NOTIF[Orquestación de notificaciones]
+            STATS[Estadísticas]
+        end
 
-    subgraph Async[Procesamiento automático]
-        MONITOR[Monitor de actividades]
-        SCHED[Planificador de tareas]
-    end
+        subgraph Domain[Dominio]
+            DOM_ACT[Actividad y transiciones de estado]
+            DOM_WEATHER[Evaluador climático]
+            DOM_VOTE[Resolución de votaciones]
+        end
 
-    subgraph Ports[Puertos / adaptadores]
-        WEATHER_PORT[Puerto de clima]
-        NOTIF_PORT[Puerto de notificaciones]
-        REPOS[Puertos de persistencia]
+        subgraph Workers[Spring Scheduling — mismo proceso]
+            MONITOR[Monitor de actividades]
+            SCHED[Planificador @Scheduled]
+            NOTIFIER[Notificador]
+        end
+
+        subgraph Ports[Puertos / adaptadores]
+            WEATHER_PORT[Puerto de clima]
+            NOTIF_PORT[Puerto de notificaciones]
+            REPOS[Puertos de persistencia]
+        end
     end
 
     subgraph External[Servicios externos]
@@ -155,7 +220,8 @@ flowchart TB
 
     U --> UI
     U --> BOT
-    UI --> API
+    UI --> NGX
+    NGX --> API
     BOT --> API
 
     API --> ACT
@@ -169,11 +235,13 @@ flowchart TB
     RESCHEDULE --> DOM_WEATHER
     VOTING --> DOM_VOTE
 
+    SCHED --> MONITOR
     MONITOR --> WEATHER_RULES
     MONITOR --> RESCHEDULE
     MONITOR --> VOTING
     MONITOR --> NOTIF
-    SCHED --> MONITOR
+    NOTIF --> NOTIFIER
+    NOTIFIER --> NOTIF_PORT
 
     ACT --> REPOS
     PART --> REPOS
@@ -181,13 +249,13 @@ flowchart TB
     VOTING --> REPOS
     STATS --> REPOS
     NOTIF --> REPOS
+    MONITOR --> REPOS
 
     WEATHER_RULES --> WEATHER_PORT
     RESCHEDULE --> WEATHER_PORT
     WEATHER_PORT --> CACHE
     WEATHER_PORT --> WEATHER
 
-    NOTIF --> NOTIF_PORT
     NOTIF_PORT --> CHANNELS
 
     REPOS --> DB
@@ -200,9 +268,10 @@ flowchart TB
 
 | Componente                   | Capa                 | Responsabilidad                                          | Interfaces expuestas                 |
 | ---------------------------- | -------------------- | -------------------------------------------------------- | ------------------------------------ |
-| Interfaz de usuario          | Presentación         | Pantallas y flujos para usuarios y admin                 | Casos de uso vía API                 |
-| Canal Telegram               | Presentación         | Mismos casos de uso por canal conversacional             | Casos de uso vía API                 |
-| Orquestador API              | Aplicación           | Coordina casos de uso, autorización funcional            | REST (contratos orientativos)        |
+| Interfaz de usuario          | Presentación         | SPA React + Vite + shadcn; flujos usuario y admin        | API REST                             |
+| Nginx                        | Presentación         | Estáticos del frontend; reverse proxy `/api` → backend   | Spring Boot                          |
+| Canal Telegram               | Presentación         | Mismos casos de uso por canal conversacional             | API REST                             |
+| Orquestador API              | Aplicación           | Coordina casos de uso; valida JWT y extrae claims          | REST (contratos orientativos)        |
 | Gestión de actividades       | Aplicación           | CRUD actividad, transiciones de estado                   | Repositorio actividades, dominio     |
 | Gestión de participantes     | Aplicación           | Alta/baja, validación de capacidad                       | Repositorio participantes, dominio   |
 | Búsqueda                     | Aplicación           | Filtros por tipo, ubicación, fecha                       | Repositorio actividades              |
@@ -211,8 +280,9 @@ flowchart TB
 | Motor de votaciones          | Aplicación + Dominio | Abrir, registrar votos, cerrar, quórum, ganador          | Repositorio votaciones, dominio      |
 | Orquestación notificaciones  | Aplicación           | Decide qué notificar; delega entrega                     | Puerto notificaciones                |
 | Estadísticas                 | Aplicación           | Métricas admin (creadas, reprogramadas, consultas clima) | Repositorios, observaciones clima    |
-| Monitor de actividades       | Async                | Ciclo: evaluar clima → votación → notificar              | Repositorios, clima, votaciones      |
-| Planificador                 | Async                | Dispara monitor periódicamente                           | Monitor                              |
+| Monitor de actividades       | Worker `@Scheduled`  | Ciclo: evaluar clima → votación → notificar              | Repositorios, clima, votaciones      |
+| Planificador                 | Worker `@Scheduled`  | Dispara monitor y cierre de votaciones                     | Monitor, Votaciones                  |
+| Notificador                  | Worker `@Scheduled`  | Entrega notificaciones pendientes                        | Puerto notificaciones                |
 | Puerto de clima              | Infraestructura      | Adapta proveedor externo, caché, límites, errores        | Modelo interno de pronóstico         |
 | Puerto de notificaciones     | Infraestructura      | Entrega por canal configurado                            | Eventos de dominio                   |
 | Puertos de persistencia      | Infraestructura      | Almacenamiento intercambiable (memoria → NoSQL)          | Contratos por agregado               |
@@ -253,10 +323,10 @@ El modelo de datos, sus alternativas de diagrama, convenciones de identificadore
 
 | Opción | Archivo | Descripción |
 |--------|---------|-------------|
-| **A — Normalizado** | [`diagrams/der-normalized.md`](diagrams/der-normalized.md) | Entidad por concepto; `WeatherRule`, `ReschedulingPolicy`, `ActivityParticipant` y `VotingOption` separadas |
-| **B — Desnormalizado** | [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md) | Agregados con datos embebidos; fusiona reglas 1:1 en `Activity`, participantes y opciones en arrays |
+| **A — Normalizado** | [`diagrams/der-normalized.md`](diagrams/der-normalized.md) | Referencia histórica — **no implementar** |
+| **B — Desnormalizado** | [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md) | **Elegido (ADR-013)** — agregados con datos embebidos |
 
-La entrega 2 exige NoSQL; ambas opciones incluyen mapeo sugerido a colecciones/documentos. La decisión entre A y B queda pendiente (§10).
+La entrega 2 usa NoSQL con el mapeo de la **opción B**. Detalle en [`data_model.md`](data_model.md).
 
 ---
 
@@ -387,7 +457,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 
 | ID    | Regla                                                          | Impacto arquitectónico                                |
 | ----- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| RB-01 | Usuarios distinguibles sin auth completa                       | Identificador en User; estrategia por definir (§10)   |
+| RB-01 | Usuarios distinguibles sin auth completa                       | `User` con perfil; sesión **JWT** con claims (`sub`, `username`, `phone`, `email`, `admin`) — ADR-012/014/015 |
 | RB-02 | Capacidad máxima al sumarse                                    | Validación en dominio + persistencia atómica          |
 | RB-03 | Reglas climáticas propias por actividad                        | WeatherRule embebido/enlazado a Activity              |
 | RB-04 | Alternativas dentro del rango del organizador                  | ReschedulingPolicy en generador                       |
@@ -409,7 +479,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | **Resiliencia clima**         | Caché, reintentos, distinguir "desfavorable" vs "no consultable"; app usable sin clima         |
 | **Idempotencia**              | No duplicar votaciones/notificaciones/resoluciones por mismo evento                            |
 | **Concurrencia**              | Capacidad, votos simultáneos, cierre vs voto, monitor concurrente                              |
-| **Seguridad**                 | Secretos por configuración; validación entrada; autorización por rol                           |
+| **Seguridad**                 | JWT en endpoints; secretos por configuración; validación entrada; admin por claim booleano `admin` (ADR-015) |
 | **Portabilidad**              | Contenedor + composición local reproducible; despliegue nube sin perder local                  |
 | **API documentada**           | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna)                               |
 | **Usabilidad / promoción**    | Frontend + integración Telegram (condición promoción, PDF)                                     |
@@ -419,18 +489,21 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 
 ### Contratos API orientativos (entrega 1+)
 
-Los path parameters `{id}` usan `**external_id**` (UUID), no el `id` interno de persistencia.
+Recursos expuestos con `{external_id}` (UUID). Endpoints protegidos con **`Authorization: Bearer <JWT>`** salvo rutas públicas documentadas.
 
 
 | Área           | Operaciones conceptuales                                                                       |
 | -------------- | ---------------------------------------------------------------------------------------------- |
-| Actividades    | `POST/GET /activities`, `GET /activities/{external_id}`, `GET /users/{external_id}/activities` |
-| Participantes  | `POST/DELETE /activities/{external_id}/participants/{user_external_id}`                        |
+| Auth           | `POST /auth/login`, `POST /auth/register` — emiten JWT *(públicos)*                            |
+| Usuarios       | `GET /users/{external_id}`, `GET /users/{external_id}/activities`                              |
+| Actividades    | `POST/GET /activities`, `GET /activities/{external_id}`                                      |
+| Participantes  | `POST/DELETE /activities/{external_id}/participants`                                           |
+| Invitación     | `GET /activities/{external_id}/join` *(público)* → luego JWT para sumarse                      |
 | Clima          | `GET /activities/{external_id}/weather`, `PUT /activities/{external_id}/weather-rules`         |
 | Reprogramación | `PUT /activities/{external_id}/rescheduling-policy`, `POST .../rescheduling-options`           |
 | Votaciones     | `GET .../votings/open`, `POST /votings/{external_id}/votes`, `GET .../results`                 |
 | Notificaciones | `GET /users/{external_id}/notifications`                                                       |
-| Admin          | `GET /admin/statistics`                                                                        |
+| Admin          | `GET /admin/statistics` — requiere claim `admin: true`                                         |
 
 
 ### Criterios de aceptación arquitectónicos
@@ -456,9 +529,9 @@ Puntos abiertos de la consigna que **no** se cierran en este documento. Las deci
 | Telegram              | Obligatorio para **promoción**                | Mencionado como canal             | Alineado — arquitectura prevé canal conversacional desde diseño                                  |
 
 
-### Modelo de datos (pendiente)
+### Modelo de datos
 
-- Elegir entre DER normalizado (opción A) y desnormalizado (opción B) al implementar persistencia NoSQL.
+- ~~Elegir entre DER normalizado y desnormalizado~~ → **desnormalizado (ADR-013)**.
 - Unidad de `required_quorum` en Voting: cantidad absoluta vs porcentaje de participantes.
 
 ### Votaciones (pendiente equipo/cátedra)
@@ -608,8 +681,15 @@ La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiem
 - Canales por entrega (UI, Telegram, otros).
 - Confirmación de entrega e historial.
 
-### Identidad (pendiente)
+### Decisiones cerradas (referencia ADR)
 
-- Representación de usuarios en entregas sin auth completa.
-- Distinción administrador vs usuario común.
+| Tema | Decisión |
+|------|----------|
+| Identidad | Perfil + login/registro + **JWT** con claims (`admin` booleano) (ADR-014, ADR-015) |
+| Auth | Spring Security + JWT; sin contraseña; admin solo en BD (ADR-015) |
+| Backend | Java 21 + Spring Boot, servicio único (ADR-010, ADR-011) |
+| Workers | `@Scheduled` en el mismo servicio: Monitor, Notificador (ADR-011) |
+| Frontend | React + Vite + shadcn + Nginx (ADR-010) |
+| DER | Desnormalizado — opción B (ADR-013) |
+| Invitaciones | Link con UUID de actividad (ADR-009/012) |
 

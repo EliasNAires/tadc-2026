@@ -29,8 +29,10 @@ erDiagram
     USER {
         string id PK
         string external_id UK
-        string display_name
-        string role
+        string username UK
+        string phone UK
+        string email UK
+        boolean admin
         datetime created_at
     }
 

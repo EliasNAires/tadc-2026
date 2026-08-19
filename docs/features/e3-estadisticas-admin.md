@@ -1,0 +1,71 @@
+# Feature: Estadísticas de administración
+
+- **ID:** F-017
+- **Entrega:** 3
+- **Estado:** lista
+- **Casos de uso:** `ObtenerEstadisticas` (HU-14)
+- **ADR relacionados:** ADR-014, ADR-015
+
+## Descripción
+
+Panel admin con métricas agregadas: actividades por estado, usuarios, notificaciones, uso de API clima vía `weather_observations`. Requiere JWT con claim **`admin: true`**.
+
+## Alcance
+
+### Incluye
+- `GET /api/admin/statistics` — guard `admin == true` en JWT
+- Agregaciones sobre colecciones existentes
+- Pantalla React `/admin/stats` (nav visible solo si `admin`)
+- Métricas: totales, por status, reprogramaciones recientes, observaciones clima
+
+### No incluye
+- UI para promover usuarios a admin
+- Dashboards tiempo real
+- Export CSV
+
+## Criterios de aceptación
+
+- [ ] Usuario con `admin: false` en JWT → 403
+- [ ] Usuario con `admin: true` en JWT → 200 con payload de métricas
+- [ ] Conteos coherentes con datos seed/test
+- [ ] Nav Admin oculto para usuarios no admin
+- [ ] OpenAPI documenta endpoint y requirement `admin`
+
+## Backend (Java 21 / Spring Boot)
+
+| Elemento | Detalle |
+|----------|---------|
+| Endpoints | `GET /api/admin/statistics` |
+| Auth | JWT; validar claim booleano `admin` |
+| Capa | application (StatisticsQuery), infra (aggregations) |
+| Puertos | repositorios lectura |
+| Scheduler | no |
+| Colección(es) | `activities`, `users`, `notifications`, `weather_observations` |
+
+## Frontend (React / Vite / shadcn)
+
+| Elemento | Detalle |
+|----------|---------|
+| Ruta(s) | `/admin/stats` |
+| Componentes | `AdminStatsPage`, `StatCard`, grids |
+| API consumida | GET admin/statistics |
+
+## Modelo de datos (desnormalizado)
+
+Agregaciones read-only; `users.admin` fuente de verdad para acceso.
+
+## Dependencias
+
+- **Features:** F-002, F-011, F-012, F-014, F-009
+- **Pendientes arquitectura:** —
+
+## Notas técnicas
+
+- Wireframe: `admin-stats.html` (FED-008).
+- Seed dev: insertar un usuario con `admin: true` directamente en BD.
+
+## Trazabilidad
+
+| HU | Pantalla / flujo UI |
+|----|---------------------|
+| HU-14 | `admin-stats.html` |

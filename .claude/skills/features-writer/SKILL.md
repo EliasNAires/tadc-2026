@@ -1,56 +1,241 @@
 ---
 name: features-writer
 description: >-
-  [INACTIVA] Describirá features técnicas a partir de arquitectura y frontend.
-  No usar hasta que el stack tecnológico esté definido.
+  Escribe features técnicas implementables en docs/features/ a partir de
+  arquitectura, ADRs, modelo desnormalizado y frontend. Usar cuando se pida
+  definir features, backlog, historias técnicas o descomponer entregas.
+paths:
+  - docs/features/**
+  - docs/arquitecture/**
+  - docs/frontend/**
 disable-model-invocation: true
 ---
 
 # Features Writer
 
-> **Estado: INACTIVA** — Esta skill existe como placeholder. **No ejecutar** hasta nueva indicación del equipo.
+Skill responsable de describir **features técnicas implementables** del proyecto **404 Sol not found** (TP TACS 2026-C2).
 
-## Motivo de inactividad
-
-Las features deben salir con **tecnologías ya definidas** (lenguaje, framework, base NoSQL concreta, despliegue). Hoy la arquitectura es agnóstica y el frontend es propuesta HTML estática. Escribir features ahora generaría especificaciones prematuras o contradictorias.
-
-## Comportamiento esperado si se invoca
-
-1. Informar al usuario que la skill **no está activa**.
-2. Explicar qué falta para activarla (definición de stack).
-3. Sugerir usar `/architecture-designer` y `/frontend-designer` mientras tanto.
-4. **No** crear ni modificar archivos en `docs/features/`.
-
-## Cuando se active (futuro)
-
-Responsabilidades previstas:
+## Archivos bajo responsabilidad
 
 | Archivo / carpeta | Propósito |
 |-------------------|-----------|
-| `docs/features/` | Features implementables, ordenadas por entrega o épica |
+| `docs/features/README.md` | Índice, stack, convenciones y backlog de alto nivel |
+| `docs/features/*.md` | Una feature por archivo (o épica con sub-features) |
 
-### Entradas
+## Fuentes de verdad (leer antes de escribir)
 
-- `docs/arquitecture/arquitecture.md`
-- `docs/arquitecture/arquitecture_decisions.md`
-- `docs/frontend/design/`
-- `docs/frontend/frontend-decisions.md`
-- Documento de **stack tecnológico** (a crear cuando el equipo lo defina)
+1. `docs/arquitecture/arquitecture.md` — casos de uso, flujos, contratos API, entregas.
+2. `docs/arquitecture/arquitecture_decisions.md` — ADRs cerrados.
+3. `docs/arquitecture/data_model.md` — diccionario de atributos e identificadores.
+4. `docs/arquitecture/diagrams/der-denormalized.md` — **DER elegido** (opción B).
+5. `docs/frontend/design/` y `frontend-decisions.md` — pantallas y flujos UI.
+6. `docs/sources/TP TACS 2026C2.pdf` — consigna oficial ante dudas.
 
-### Salida esperada por feature
+Si falta información para una feature → registrar en la feature como **Pendiente** y no inventar reglas de negocio no documentadas en arquitectura §10.
 
-```markdown
-## Feature: {nombre}
+---
 
-- **Entrega:** 1 | 2 | 3
-- **Tecnologías:** {stack acordado}
-- **Descripción:** {qué construir}
-- **Criterios de aceptación:** {lista verificable}
-- **Dependencias:** {features o ADRs previos}
-- **Trazabilidad:** {casos de uso + pantallas HTML}
-- **Notas técnicas:** {APIs, modelos, migraciones}
+## Decisiones cerradas que toda feature debe respetar
+
+### Stack (ADR-010, ADR-011)
+
+| Capa | Tecnología |
+|------|------------|
+| Backend | **Java 21 + Spring Boot** — API REST, dominio, adaptadores, **Spring Security + JWT** |
+| Workers | **`@Scheduled`** en el **mismo servicio** (Monitor, Notificador, cierre votaciones) |
+| Frontend | **React + Vite + shadcn/ui** |
+| Servidor | **Nginx** — estáticos + reverse proxy `/api` |
+| Entrega 1 | Persistencia **en memoria** (puertos intercambiables) |
+| Entrega 2+ | Persistencia **NoSQL** (mismo contrato de repositorios) |
+
+### Modelo de datos — DER desnormalizado (ADR-013)
+
+Usar **opción B** (`der-denormalized.md`). Colecciones NoSQL:
+
+| Colección | Documento | Embebido |
+|-----------|-----------|----------|
+| `users` | User | — |
+| `activities` | Activity | reglas climáticas, política reprogramación, `participants[]` |
+| `votings` | Voting | `options[]` |
+| `votes` | Vote | — |
+| `notifications` | Notification | — |
+| `weather_observations` | WeatherObservation | — |
+
+**Índice obligatorio:** `activities.participants.user_id` (multikey) para HU-12.
+
+**Identificadores (ADR-008, ADR-012):**
+
+- Recursos API: `id` (interno) + `external_id` (UUID en URLs/JSON).
+- `User`: `username`, `phone` (E.164), `email` — todos UK.
+- FK internas apuntan a `id`; API traduce `external_id`.
+- Autenticación: **`Authorization: Bearer <JWT>`** con claims del usuario; claim **`admin`** booleano (ADR-014, ADR-015).
+
+### Identidad y flujos clave (ADR-012, ADR-014, ADR-015)
+
+- Sin contraseña; `POST /auth/register` (perfil, `admin: false`) y `POST /auth/login` (teléfono) emiten JWT.
+- Campo `User.admin` (boolean); promoción solo en BD.
+- Organizador = `sub` del JWT al crear actividad.
+- Invitación = link con `external_id` (UUID) de la actividad.
+- Voto referencia `option_external_id` (opciones embebidas en `Voting`).
+
+### Arquitectura lógica (ADR-001, ADR-005)
+
+- Capas: Presentación → Aplicación → Dominio → Puertos/adaptadores.
+- Dominio de clima/votaciones **testeable sin red** (puerto de clima mockeable).
+- Monitor idempotente; no duplicar votaciones/notificaciones.
+
+---
+
+## Estructura de una feature
+
+Un archivo por feature en `docs/features/` con nombre kebab-case:
+
+```
+docs/features/{entrega}-{nombre-corto}.md
 ```
 
-### Condición de activación
+Ejemplo: `docs/features/e1-crear-actividad.md`
 
-Actualizar el frontmatter de esta skill eliminando `[INACTIVA]` de la description y agregando un ADR o documento `docs/features/STACK.md` con el stack acordado.
+### Plantilla obligatoria
+
+```markdown
+# Feature: {nombre legible}
+
+- **ID:** F-{NNN}
+- **Entrega:** 1 | 2 | 3
+- **Estado:** borrador | lista | en progreso | hecha
+- **Casos de uso:** `{CasoDeUso}` (HU-XX)
+- **ADR relacionados:** ADR-00X, ...
+
+## Descripción
+
+{Qué construir en términos de comportamiento observable}
+
+## Alcance
+
+### Incluye
+- ...
+
+### No incluye
+- ...
+
+## Criterios de aceptación
+
+- [ ] {Verificable, sin ambigüedad}
+- [ ] ...
+
+## Backend (Java 21 / Spring Boot)
+
+| Elemento | Detalle |
+|----------|---------|
+| Endpoints | `{METHOD} /api/...` — JWT requerido salvo rutas públicas |
+| Auth | Filtro JWT; claims: `sub`, `username`, `phone`, `email`, `admin` |
+| Capa | aplicación / dominio / infraestructura |
+| Puertos | {interfaces a implementar o consumir} |
+| Scheduler | sí/no — componente `@Scheduled` |
+| Colección(es) | {activities, users, ...} — campos tocados |
+
+## Frontend (React / Vite / shadcn)
+
+| Elemento | Detalle |
+|----------|---------|
+| Ruta(s) | `/...` |
+| Componentes | {pantallas o componentes shadcn} |
+| API consumida | {endpoints} — incluir header `Authorization: Bearer` |
+
+## Modelo de datos (desnormalizado)
+
+{Qué documento(s) se leen/escriben; arrays embebidos afectados}
+
+## Dependencias
+
+- **Features:** F-00X, ...
+- **Pendientes arquitectura:** {§10 si aplica}
+
+## Notas técnicas
+
+{Idempotencia, concurrencia, tests sugeridos, edge cases}
+
+## Trazabilidad
+
+| HU | Pantalla / flujo UI |
+|----|---------------------|
+| HU-XX | {ruta o wireframe} |
+```
+
+---
+
+## Backlog sugerido por entrega
+
+Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente.
+
+### Entrega 1 — Esqueleto backend + API
+
+| Feature (borrador) | HU | Foco |
+|--------------------|-----|------|
+| Bootstrap Spring Boot + capas + contenedor + JWT | — | ADR-001, ADR-011, ADR-014 |
+| Auth — login, registro + filtro JWT | — | ADR-014, ADR-015 |
+| Crear actividad (agregado `activities`) | HU-01–04 | Reglas y política embebidas |
+| Buscar actividades | HU-05 | Filtros |
+| Sumarse / bajarse (`participants[]`) | HU-06 | Concurrencia capacidad |
+| Consultar pronóstico bajo demanda | HU-07 | Puerto clima + caché (stub) |
+| Repositorios en memoria | — | Puertos intercambiables |
+| OpenAPI / contratos REST | — | §9 arquitecture |
+
+### Entrega 2 — UI + NoSQL
+
+| Feature (borrador) | HU | Foco |
+|--------------------|-----|------|
+| SPA React + Vite + shadcn + Nginx | — | ADR-010 |
+| Pantallas actividad / búsqueda / join link | HU-01–06, 12 | frontend-designer |
+| Adaptador NoSQL desnormalizado | — | ADR-013, mismas colecciones |
+| Monitor `@Scheduled` clima desfavorable | HU-08–09 | Idempotencia |
+| Votaciones + votos | HU-10–11 | `votings` + `votes` |
+| Notificaciones | HU-13 | `notifications` + Notificador |
+| Mis actividades (índice participantes) | HU-12 | multikey index |
+
+### Entrega 3 — Nube
+
+| Feature (borrador) | HU | Foco |
+|--------------------|-----|------|
+| Despliegue cloud + local reproducible | — | Contenedor, env vars |
+| Estadísticas admin | HU-14 | `weather_observations` |
+| Telegram (opcional promoción) | — | ADR-006 |
+
+---
+
+## Flujo de trabajo
+
+1. Leer arquitectura, ADRs y DER desnormalizado.
+2. Verificar si la feature toca un punto **pendiente** de `arquitecture.md` §10 → marcarlo en la feature, no decidirlo.
+3. Crear o actualizar archivo en `docs/features/`.
+4. Actualizar `docs/features/README.md` (tabla índice con ID, entrega, estado).
+5. Si la feature cierra una decisión de §10 → pedir actualización vía `architecture-designer`, no decidir en silo.
+
+## Qué NO hacer
+
+- No usar el DER normalizado (opción A) salvo nueva ADR.
+- No microservicios ni workers en procesos separados (ADR-011).
+- No auth con contraseña (login/registro + JWT, ADR-014/015).
+- No acoplar dominio al proveedor de clima o motor NoSQL concreto en la descripción de reglas de negocio.
+- No duplicar `arquitecture.md`; la feature es **implementación**, no rediseño.
+- No modificar `docs/arquitecture/` salvo correcciones explícitas del usuario.
+
+## Referencia rápida ADRs
+
+| ADR | Tema |
+|-----|------|
+| 001 | Capas + puertos/adaptadores |
+| 002 | Agregados NoSQL |
+| 003 | Monitor desacoplado (lógico) |
+| 004 | Votaciones independientes |
+| 005 | Clima normalizado en dominio |
+| 006 | UI y Telegram misma API |
+| 008 | id + external_id |
+| 010 | Stack Java/React/Nginx |
+| 011 | Servicio único + `@Scheduled` |
+| 012 | User: username, phone, email |
+| 013 | DER desnormalizado (opción B) |
+| 014 | JWT con claims del usuario |
+| 015 | admin booleano; login/registro |
+| 015 | `admin` booleano; login/registro separados |

@@ -38,8 +38,10 @@ erDiagram
     USER {
         string id PK
         string external_id UK
-        string display_name
-        string role
+        string username UK
+        string phone UK
+        string email UK
+        boolean admin
         datetime created_at
     }
 
@@ -154,6 +156,6 @@ En `Vote`, la referencia pasa de `option_id` (interno) a `option_external_id` po
 | `votes` | Vote |
 | `notifications` | Notification |
 | `weather_observations` | WeatherObservation |
-| `users` | User |
+| `users` | User (`admin` boolean, default `false`) |
 
 **Índices recomendados adicionales:** `activities.participants.user_id` (multikey) para soportar HU-12 ("mis actividades") sin escanear toda la colección.
