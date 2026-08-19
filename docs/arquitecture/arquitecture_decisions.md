@@ -80,3 +80,14 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Decisión:** Consolidar en `arquitecture.md` la vista arquitectónica única del proyecto, priorizando PDF ante conflictos y dejando puntos abiertos en §10 sin forzar decisiones prematuras.
 - **Consecuencias:** `tacs_2026c2_especificacion.md` queda como referencia funcional detallada; este documento es la fuente para frontend-designer y futura features-writer.
 - **Alternativas descartadas:** Copiar íntegramente la especificación — duplicación excesiva; decidir todos los puntos abiertos ahora — riesgo de decisiones no validadas con cátedra.
+
+---
+
+## ADR-008 — Identificadores internos y externos (UUID) en el DER
+
+- **Fecha:** 2026-08-19
+- **Estado:** aceptada
+- **Contexto:** Las entidades expuestas por la API REST (UI, Telegram) necesitan identificadores estables y no predecibles. Usar el id interno de persistencia en URLs y JSON acopla la API al motor de base y expone secuencias internas.
+- **Decisión:** Toda entidad que actúa como **recurso de API** lleva `id` (PK interna, solo persistencia y FK) y `external_id` (UUID, único, inmutable, expuesto en contratos y rutas). Entidades embebidas o puramente internas (`WeatherRule`, `ReschedulingPolicy`, `WeatherObservation`, `ActivityParticipant`) usan solo `id` interno. Las FK del DER referencian `id`; la capa API traduce a/desde `external_id`.
+- **Consecuencias:** Los repositorios resuelven entradas de API por `external_id`. Los diagramas y diccionario de atributos en §6 documentan qué entidades tienen doble identificador. Índice único obligatorio en `external_id` por colección expuesta.
+- **Alternativas descartadas:** Exponer solo `id` interno — acoplamiento y riesgo de enumeración; generar UUID como único identificador sin separar capas — complica joins y migraciones entre motores NoSQL.

@@ -19,11 +19,13 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 
 ### Alcance arquitectónico por entrega
 
-| Entrega | Objetivo arquitectónico |
-|---------|-------------------------|
-| **1** | Esqueleto con dominio, API REST, persistencia en memoria intercambiable, contenedor |
-| **2** | Interfaz de usuario + persistencia NoSQL (solo infraestructura cambia) |
-| **3** | Despliegue en nube manteniendo portabilidad y ejecución local |
+
+| Entrega | Objetivo arquitectónico                                                             |
+| ------- | ----------------------------------------------------------------------------------- |
+| **1**   | Esqueleto con dominio, API REST, persistencia en memoria intercambiable, contenedor |
+| **2**   | Interfaz de usuario + persistencia NoSQL (solo infraestructura cambia)              |
+| **3**   | Despliegue en nube manteniendo portabilidad y ejecución local                       |
+
 
 ### Fuera de alcance central (consigna)
 
@@ -38,14 +40,16 @@ Reglas climáticas por tipo de actividad, sugerencia de mejores días, historial
 
 ## 2. Actores
 
-| Actor | Descripción | Interacción |
-|-------|-------------|-------------|
-| **Usuario** | Persona identificable; busca actividades y participa | UI, Telegram |
-| **Organizador** | Usuario que crea actividad; define reglas climáticas, anticipación y rango de reprogramación | UI, Telegram |
-| **Participante** | Usuario inscripto; recibe notificaciones y vota | UI, Telegram |
-| **Administrador** | Acceso a métricas de uso de la plataforma | UI |
-| **Proveedor de clima** | Sistema externo de pronósticos | Puerto de integración |
-| **Canal de notificaciones** | Medio de entrega de eventos (UI, push, Telegram, etc.) | Puerto de integración |
+
+| Actor                       | Descripción                                                                                  | Interacción           |
+| --------------------------- | -------------------------------------------------------------------------------------------- | --------------------- |
+| **Usuario**                 | Persona identificable; busca actividades y participa                                         | UI, Telegram          |
+| **Organizador**             | Usuario que crea actividad; define reglas climáticas, anticipación y rango de reprogramación | UI, Telegram          |
+| **Participante**            | Usuario inscripto; recibe notificaciones y vota                                              | UI, Telegram          |
+| **Administrador**           | Acceso a métricas de uso de la plataforma                                                    | UI                    |
+| **Proveedor de clima**      | Sistema externo de pronósticos                                                               | Puerto de integración |
+| **Canal de notificaciones** | Medio de entrega de eventos (UI, push, Telegram, etc.)                                       | Puerto de integración |
+
 
 ---
 
@@ -53,22 +57,24 @@ Reglas climáticas por tipo de actividad, sugerencia de mejores días, historial
 
 Historias de la consigna (PDF) mapeadas a casos de uso del sistema.
 
-| ID | Historia (consigna) | Caso de uso | Prioridad |
-|----|---------------------|-------------|-----------|
-| HU-01 | Crear actividad (título, tipo, ubicación, fecha, capacidad) | `CrearActividad` | Entrega 1 |
-| HU-02 | Definir condiciones de clima aceptables | `ConfigurarReglasClimaticas` | Entrega 1 |
-| HU-03 | Definir ventana de anticipación para alertas | `ConfigurarAnticipacionAlerta` | Entrega 1 |
-| HU-04 | Definir rango de reprogramación permitido | `ConfigurarPoliticaReprogramacion` | Entrega 1 |
-| HU-05 | Buscar actividades con filtros | `BuscarActividades` | Entrega 1–2 |
-| HU-06 | Sumarse / bajarse de actividad | `SumarseAActividad`, `BajarseDeActividad` | Entrega 1 |
-| HU-07 | Ver clima actual y pronóstico de una actividad | `ConsultarPronosticoActividad` | Entrega 1–2 |
-| HU-08 | Recibir notificación por clima desfavorable | `NotificarClimaDesfavorable` | Entrega 2+ |
-| HU-09 | Abrir votación con alternativas auto/manuales | `AbrirVotacion`, `AgregarAlternativaManual` | Entrega 2+ |
-| HU-10 | Votar alternativa y ver resultado parcial | `RegistrarVoto`, `ConsultarResultadoVotacion` | Entrega 2+ |
-| HU-11 | Reprogramar automáticamente o cancelar por quórum | `CerrarVotacion`, `ReprogramarActividad`, `CancelarActividad` | Entrega 2+ |
-| HU-12 | Ver mis actividades, votaciones y estados | `ObtenerMisActividades` | Entrega 2 |
-| HU-13 | Notificaciones de inicio, reprogramación y cancelación | `NotificarEventoActividad` | Entrega 2+ |
-| HU-14 | Estadísticas de administración | `ObtenerEstadisticas` | Entrega 2+ |
+
+| ID    | Historia (consigna)                                         | Caso de uso                                                   | Prioridad   |
+| ----- | ----------------------------------------------------------- | ------------------------------------------------------------- | ----------- |
+| HU-01 | Crear actividad (título, tipo, ubicación, fecha, capacidad) | `CrearActividad`                                              | Entrega 1   |
+| HU-02 | Definir condiciones de clima aceptables                     | `ConfigurarReglasClimaticas`                                  | Entrega 1   |
+| HU-03 | Definir ventana de anticipación para alertas                | `ConfigurarAnticipacionAlerta`                                | Entrega 1   |
+| HU-04 | Definir rango de reprogramación permitido                   | `ConfigurarPoliticaReprogramacion`                            | Entrega 1   |
+| HU-05 | Buscar actividades con filtros                              | `BuscarActividades`                                           | Entrega 1–2 |
+| HU-06 | Sumarse / bajarse de actividad                              | `SumarseAActividad`, `BajarseDeActividad`                     | Entrega 1   |
+| HU-07 | Ver clima actual y pronóstico de una actividad              | `ConsultarPronosticoActividad`                                | Entrega 1–2 |
+| HU-08 | Recibir notificación por clima desfavorable                 | `NotificarClimaDesfavorable`                                  | Entrega 2+  |
+| HU-09 | Abrir votación con alternativas auto/manuales               | `AbrirVotacion`, `AgregarAlternativaManual`                   | Entrega 2+  |
+| HU-10 | Votar alternativa y ver resultado parcial                   | `RegistrarVoto`, `ConsultarResultadoVotacion`                 | Entrega 2+  |
+| HU-11 | Reprogramar automáticamente o cancelar por quórum           | `CerrarVotacion`, `ReprogramarActividad`, `CancelarActividad` | Entrega 2+  |
+| HU-12 | Ver mis actividades, votaciones y estados                   | `ObtenerMisActividades`                                       | Entrega 2   |
+| HU-13 | Notificaciones de inicio, reprogramación y cancelación      | `NotificarEventoActividad`                                    | Entrega 2+  |
+| HU-14 | Estadísticas de administración                              | `ObtenerEstadisticas`                                         | Entrega 2+  |
+
 
 ### Estados de actividad
 
@@ -92,6 +98,8 @@ stateDiagram-v2
     CANCELADA --> [*]
     FINALIZADA --> [*]
 ```
+
+
 
 ---
 
@@ -185,26 +193,30 @@ flowchart TB
     REPOS --> DB
 ```
 
+
+
 ### Tabla de componentes
 
-| Componente | Capa | Responsabilidad | Interfaces expuestas |
-|------------|------|-----------------|----------------------|
-| Interfaz de usuario | Presentación | Pantallas y flujos para usuarios y admin | Casos de uso vía API |
-| Canal Telegram | Presentación | Mismos casos de uso por canal conversacional | Casos de uso vía API |
-| Orquestador API | Aplicación | Coordina casos de uso, autorización funcional | REST (contratos orientativos) |
-| Gestión de actividades | Aplicación | CRUD actividad, transiciones de estado | Repositorio actividades, dominio |
-| Gestión de participantes | Aplicación | Alta/baja, validación de capacidad | Repositorio participantes, dominio |
-| Búsqueda | Aplicación | Filtros por tipo, ubicación, fecha | Repositorio actividades |
-| Evaluación reglas climáticas | Aplicación + Dominio | Evalúa pronóstico normalizado vs reglas | Dominio (sin red) |
-| Generación de alternativas | Aplicación + Dominio | Propone fechas/horarios válidos con buen clima | Política reprogramación, pronósticos |
-| Motor de votaciones | Aplicación + Dominio | Abrir, registrar votos, cerrar, quórum, ganador | Repositorio votaciones, dominio |
-| Orquestación notificaciones | Aplicación | Decide qué notificar; delega entrega | Puerto notificaciones |
-| Estadísticas | Aplicación | Métricas admin (creadas, reprogramadas, consultas clima) | Repositorios, observaciones clima |
-| Monitor de actividades | Async | Ciclo: evaluar clima → votación → notificar | Repositorios, clima, votaciones |
-| Planificador | Async | Dispara monitor periódicamente | Monitor |
-| Puerto de clima | Infraestructura | Adapta proveedor externo, caché, límites, errores | Modelo interno de pronóstico |
-| Puerto de notificaciones | Infraestructura | Entrega por canal configurado | Eventos de dominio |
-| Puertos de persistencia | Infraestructura | Almacenamiento intercambiable (memoria → NoSQL) | Contratos por agregado |
+
+| Componente                   | Capa                 | Responsabilidad                                          | Interfaces expuestas                 |
+| ---------------------------- | -------------------- | -------------------------------------------------------- | ------------------------------------ |
+| Interfaz de usuario          | Presentación         | Pantallas y flujos para usuarios y admin                 | Casos de uso vía API                 |
+| Canal Telegram               | Presentación         | Mismos casos de uso por canal conversacional             | Casos de uso vía API                 |
+| Orquestador API              | Aplicación           | Coordina casos de uso, autorización funcional            | REST (contratos orientativos)        |
+| Gestión de actividades       | Aplicación           | CRUD actividad, transiciones de estado                   | Repositorio actividades, dominio     |
+| Gestión de participantes     | Aplicación           | Alta/baja, validación de capacidad                       | Repositorio participantes, dominio   |
+| Búsqueda                     | Aplicación           | Filtros por tipo, ubicación, fecha                       | Repositorio actividades              |
+| Evaluación reglas climáticas | Aplicación + Dominio | Evalúa pronóstico normalizado vs reglas                  | Dominio (sin red)                    |
+| Generación de alternativas   | Aplicación + Dominio | Propone fechas/horarios válidos con buen clima           | Política reprogramación, pronósticos |
+| Motor de votaciones          | Aplicación + Dominio | Abrir, registrar votos, cerrar, quórum, ganador          | Repositorio votaciones, dominio      |
+| Orquestación notificaciones  | Aplicación           | Decide qué notificar; delega entrega                     | Puerto notificaciones                |
+| Estadísticas                 | Aplicación           | Métricas admin (creadas, reprogramadas, consultas clima) | Repositorios, observaciones clima    |
+| Monitor de actividades       | Async                | Ciclo: evaluar clima → votación → notificar              | Repositorios, clima, votaciones      |
+| Planificador                 | Async                | Dispara monitor periódicamente                           | Monitor                              |
+| Puerto de clima              | Infraestructura      | Adapta proveedor externo, caché, límites, errores        | Modelo interno de pronóstico         |
+| Puerto de notificaciones     | Infraestructura      | Entrega por canal configurado                            | Eventos de dominio                   |
+| Puertos de persistencia      | Infraestructura      | Almacenamiento intercambiable (memoria → NoSQL)          | Contratos por agregado               |
+
 
 ---
 
@@ -212,18 +224,20 @@ flowchart TB
 
 ### Mapeo historia de usuario → componentes
 
-| Historia | Componentes principales | Flujo |
-|----------|-------------------------|-------|
-| HU-01 a HU-04 | API, Gestión actividades, Dominio, Repos | §7.1 |
-| HU-05 | API, Búsqueda, Repos | Consulta directa |
-| HU-06 | API, Participantes, Dominio (capacidad), Repos | Validación + persistencia |
-| HU-07 | API, Puerto clima, Evaluador, Repos | Consulta bajo demanda |
-| HU-08–09 | Monitor, Evaluador, Alternativas, Votaciones, Notificaciones | §7.2 |
-| HU-10 | API, Votaciones, Repos | Interacción usuario |
-| HU-11 | Planificador, Votaciones, Actividades, Notificaciones | §7.3 |
-| HU-12 | API, Repos (actividades, votaciones) | Agregación por usuario |
-| HU-13 | Monitor / Votaciones, Notificaciones | Eventos de ciclo de vida |
-| HU-14 | Estadísticas, Repos, WeatherObservation | Agregaciones |
+
+| Historia      | Componentes principales                                      | Flujo                     |
+| ------------- | ------------------------------------------------------------ | ------------------------- |
+| HU-01 a HU-04 | API, Gestión actividades, Dominio, Repos                     | §7.1                      |
+| HU-05         | API, Búsqueda, Repos                                         | Consulta directa          |
+| HU-06         | API, Participantes, Dominio (capacidad), Repos               | Validación + persistencia |
+| HU-07         | API, Puerto clima, Evaluador, Repos                          | Consulta bajo demanda     |
+| HU-08–09      | Monitor, Evaluador, Alternativas, Votaciones, Notificaciones | §7.2                      |
+| HU-10         | API, Votaciones, Repos                                       | Interacción usuario       |
+| HU-11         | Planificador, Votaciones, Actividades, Notificaciones        | §7.3                      |
+| HU-12         | API, Repos (actividades, votaciones)                         | Agregación por usuario    |
+| HU-13         | Monitor / Votaciones, Notificaciones                         | Eventos de ciclo de vida  |
+| HU-14         | Estadísticas, Repos, WeatherObservation                      | Agregaciones              |
+
 
 ### Diagramas de secuencia
 
@@ -233,152 +247,16 @@ Ver sección 7 para flujos detallados.
 
 ## 6. Modelo de datos conceptual (DER)
 
-Modelo conceptual **independiente del motor**. La entrega 2 exige base **NoSQL**; el mapeo sugerido usa documentos/agregados, sin elegir producto concreto.
+El modelo de datos, sus alternativas de diagrama, convenciones de identificadores y diccionario de atributos están documentados en **[`data_model.md`](data_model.md)**.
 
-### Diagrama ER
+### Alternativas de diagrama
 
-```mermaid
-erDiagram
-    USER ||--o{ ACTIVITY : organizes
-    USER ||--o{ ACTIVITY_PARTICIPANT : participates
-    ACTIVITY ||--o{ ACTIVITY_PARTICIPANT : has
+| Opción | Archivo | Descripción |
+|--------|---------|-------------|
+| **A — Normalizado** | [`diagrams/der-normalized.md`](diagrams/der-normalized.md) | Entidad por concepto; `WeatherRule`, `ReschedulingPolicy`, `ActivityParticipant` y `VotingOption` separadas |
+| **B — Desnormalizado** | [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md) | Agregados con datos embebidos; fusiona reglas 1:1 en `Activity`, participantes y opciones en arrays |
 
-    ACTIVITY ||--|| WEATHER_RULE : defines
-    ACTIVITY ||--|| RESCHEDULING_POLICY : defines
-
-    ACTIVITY ||--o{ VOTING : generates
-    VOTING ||--|{ VOTING_OPTION : contains
-    VOTING ||--o{ VOTE : receives
-    VOTING_OPTION ||--o{ VOTE : selected_in
-    USER ||--o{ VOTE : casts
-
-    ACTIVITY ||--o{ NOTIFICATION : causes
-    USER ||--o{ NOTIFICATION : receives
-
-    ACTIVITY ||--o{ WEATHER_OBSERVATION : monitored_with
-
-    USER {
-        string id PK
-        string display_name
-        string role
-    }
-
-    ACTIVITY {
-        string id PK
-        string organizer_id FK
-        string title
-        string description
-        string activity_type
-        string location_name
-        decimal latitude
-        decimal longitude
-        datetime scheduled_at
-        int min_participants
-        int max_participants
-        string status
-        duration warning_anticipation
-        datetime created_at
-        datetime updated_at
-    }
-
-    ACTIVITY_PARTICIPANT {
-        string activity_id FK
-        string user_id FK
-        datetime joined_at
-        string status
-    }
-
-    WEATHER_RULE {
-        string id PK
-        string activity_id FK
-        decimal max_rain_probability
-        decimal min_temperature
-        decimal max_temperature
-        decimal max_wind_speed
-    }
-
-    RESCHEDULING_POLICY {
-        string id PK
-        string activity_id FK
-        int max_days_after
-        time allowed_from
-        time allowed_to
-    }
-
-    VOTING {
-        string id PK
-        string activity_id FK
-        string status
-        datetime opened_at
-        datetime closes_at
-        decimal quorum
-    }
-
-    VOTING_OPTION {
-        string id PK
-        string voting_id FK
-        datetime proposed_at
-        string source
-    }
-
-    VOTE {
-        string id PK
-        string voting_id FK
-        string option_id FK
-        string user_id FK
-        datetime created_at
-    }
-
-    WEATHER_OBSERVATION {
-        string id PK
-        string activity_id FK
-        datetime forecast_for
-        datetime fetched_at
-        decimal rain_probability
-        decimal temperature
-        decimal wind_speed
-        string evaluation_result
-    }
-
-    NOTIFICATION {
-        string id PK
-        string user_id FK
-        string activity_id FK
-        string type
-        string status
-        datetime created_at
-        datetime sent_at
-    }
-```
-
-### Entidades clave
-
-| Entidad | Rol |
-|---------|-----|
-| **User** | Identidad mínima (sin auth completa como objetivo central) |
-| **Activity** | Agregado raíz principal del dominio |
-| **ActivityParticipant** | Relación usuario–actividad con estado |
-| **WeatherRule** | Umbrales climáticos por actividad |
-| **ReschedulingPolicy** | Ventana temporal para alternativas |
-| **Voting** | Instancia de votación (una actividad puede tener varias) |
-| **VotingOption** | Alternativa de fecha/horario (`source`: automática \| manual) |
-| **Vote** | Voto de un participante |
-| **WeatherObservation** | Pronóstico usado en monitoreo (auditoría, stats, idempotencia) |
-| **Notification** | Evento a enviar o enviado |
-
-### Mapeo sugerido a NoSQL (sin motor concreto)
-
-| Agregado / colección | Contenido embebido | Consultas frecuentes |
-|---------------------|-------------------|----------------------|
-| `activities` | Activity + WeatherRule + ReschedulingPolicy | Por id, por organizador, por estado/fecha/ubicación |
-| `activity_participants` | ActivityParticipant | Por activity_id, por user_id |
-| `votings` | Voting + VotingOption[] | Por activity_id, por status abierto |
-| `votes` | Vote | Por voting_id + user_id (unicidad) |
-| `notifications` | Notification | Por user_id, por activity_id |
-| `weather_observations` | WeatherObservation | Por activity_id + forecast_for |
-| `users` | User | Por id, por role |
-
-**Nota:** WeatherRule y ReschedulingPolicy pueden embeberse en `activities` si siempre se consultan juntos; VotingOption puede embeberse en `voting` mientras el volumen de opciones sea acotado.
+La entrega 2 exige NoSQL; ambas opciones incluyen mapeo sugerido a colecciones/documentos. La decisión entre A y B queda pendiente (§10).
 
 ---
 
@@ -403,6 +281,8 @@ sequenceDiagram
     Act-->>API: Actividad creada
     API-->>Org: Respuesta
 ```
+
+
 
 ### 7.2 Detectar clima desfavorable
 
@@ -436,6 +316,8 @@ sequenceDiagram
     end
 ```
 
+
+
 ### 7.3 Resolver votación
 
 ```mermaid
@@ -465,6 +347,8 @@ sequenceDiagram
     end
 ```
 
+
+
 ### 7.4 Sumarse a actividad (concurrencia)
 
 ```mermaid
@@ -490,6 +374,8 @@ sequenceDiagram
     API-->>User: Respuesta
 ```
 
+
+
 ### 7.5 Consultar pronóstico (bajo demanda)
 
 Usuario participante solicita clima de su actividad → API → Puerto clima (caché) → respuesta normalizada. No expone modelo del proveedor externo.
@@ -498,46 +384,54 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 
 ## 8. Reglas de negocio relevantes
 
-| ID | Regla | Impacto arquitectónico |
-|----|-------|------------------------|
-| RB-01 | Usuarios distinguibles sin auth completa | Identificador en User; estrategia por definir (§10) |
-| RB-02 | Capacidad máxima al sumarse | Validación en dominio + persistencia atómica |
-| RB-03 | Reglas climáticas propias por actividad | WeatherRule embebido/enlazado a Activity |
-| RB-04 | Alternativas dentro del rango del organizador | ReschedulingPolicy en generador |
-| RB-05 | Alternativas auto solo con clima aceptable | Evaluador en generador, testeable sin red |
-| RB-06 | Solo participantes votan | Autorización en RegistrarVoto |
-| RB-07 | Resolución automática al cerrar votación | Motor de votaciones + planificador |
+
+| ID    | Regla                                                          | Impacto arquitectónico                                |
+| ----- | -------------------------------------------------------------- | ----------------------------------------------------- |
+| RB-01 | Usuarios distinguibles sin auth completa                       | Identificador en User; estrategia por definir (§10)   |
+| RB-02 | Capacidad máxima al sumarse                                    | Validación en dominio + persistencia atómica          |
+| RB-03 | Reglas climáticas propias por actividad                        | WeatherRule embebido/enlazado a Activity              |
+| RB-04 | Alternativas dentro del rango del organizador                  | ReschedulingPolicy en generador                       |
+| RB-05 | Alternativas auto solo con clima aceptable                     | Evaluador en generador, testeable sin red             |
+| RB-06 | Solo participantes votan                                       | Autorización en RegistrarVoto                         |
+| RB-07 | Resolución automática al cerrar votación                       | Motor de votaciones + planificador                    |
 | RB-08 | Consistencia actividad–participantes–votaciones–notificaciones | Transacciones o compensación; idempotencia en monitor |
+
 
 ---
 
 ## 9. Requisitos no funcionales (impacto arquitectónico)
 
-| Requisito | Implicación de diseño |
-|-----------|----------------------|
-| **Testabilidad** | Dominio de clima, alternativas y votaciones sin proveedor externo; dobles de prueba en puertos |
-| **Escalabilidad** | Monitor stateless o con locks; caché clima; sin colas manuales (consigna) |
-| **Resiliencia clima** | Caché, reintentos, distinguir "desfavorable" vs "no consultable"; app usable sin clima |
-| **Idempotencia** | No duplicar votaciones/notificaciones/resoluciones por mismo evento |
-| **Concurrencia** | Capacidad, votos simultáneos, cierre vs voto, monitor concurrente |
-| **Seguridad** | Secretos por configuración; validación entrada; autorización por rol |
-| **Portabilidad** | Contenedor + composición local reproducible; despliegue nube sin perder local |
-| **API documentada** | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna) |
-| **Usabilidad / promoción** | Frontend + integración Telegram (condición promoción, PDF) |
-| **Load test** | Arquitectura medible (latencia, concurrencia, monitor) |
-| **Uso responsable API clima** | Caché, límites, agrupación, control frecuencia |
+
+| Requisito                     | Implicación de diseño                                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Testabilidad**              | Dominio de clima, alternativas y votaciones sin proveedor externo; dobles de prueba en puertos |
+| **Escalabilidad**             | Monitor stateless o con locks; caché clima; sin colas manuales (consigna)                      |
+| **Resiliencia clima**         | Caché, reintentos, distinguir "desfavorable" vs "no consultable"; app usable sin clima         |
+| **Idempotencia**              | No duplicar votaciones/notificaciones/resoluciones por mismo evento                            |
+| **Concurrencia**              | Capacidad, votos simultáneos, cierre vs voto, monitor concurrente                              |
+| **Seguridad**                 | Secretos por configuración; validación entrada; autorización por rol                           |
+| **Portabilidad**              | Contenedor + composición local reproducible; despliegue nube sin perder local                  |
+| **API documentada**           | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna)                               |
+| **Usabilidad / promoción**    | Frontend + integración Telegram (condición promoción, PDF)                                     |
+| **Load test**                 | Arquitectura medible (latencia, concurrencia, monitor)                                         |
+| **Uso responsable API clima** | Caché, límites, agrupación, control frecuencia                                                 |
+
 
 ### Contratos API orientativos (entrega 1+)
 
-| Área | Operaciones conceptuales |
-|------|--------------------------|
-| Actividades | `POST/GET /activities`, `GET /activities/{id}`, `GET /users/{id}/activities` |
-| Participantes | `POST/DELETE /activities/{id}/participants/{userId}` |
-| Clima | `GET /activities/{id}/weather`, `PUT /activities/{id}/weather-rules` |
-| Reprogramación | `PUT /activities/{id}/rescheduling-policy`, `POST .../rescheduling-options` |
-| Votaciones | `GET .../votings/open`, `POST /votings/{id}/votes`, `GET .../results` |
-| Notificaciones | `GET /users/{id}/notifications` |
-| Admin | `GET /admin/statistics` |
+Los path parameters `{id}` usan `**external_id**` (UUID), no el `id` interno de persistencia.
+
+
+| Área           | Operaciones conceptuales                                                                       |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| Actividades    | `POST/GET /activities`, `GET /activities/{external_id}`, `GET /users/{external_id}/activities` |
+| Participantes  | `POST/DELETE /activities/{external_id}/participants/{user_external_id}`                        |
+| Clima          | `GET /activities/{external_id}/weather`, `PUT /activities/{external_id}/weather-rules`         |
+| Reprogramación | `PUT /activities/{external_id}/rescheduling-policy`, `POST .../rescheduling-options`           |
+| Votaciones     | `GET .../votings/open`, `POST /votings/{external_id}/votes`, `GET .../results`                 |
+| Notificaciones | `GET /users/{external_id}/notifications`                                                       |
+| Admin          | `GET /admin/statistics`                                                                        |
+
 
 ### Criterios de aceptación arquitectónicos
 
@@ -555,10 +449,17 @@ Puntos abiertos de la consigna que **no** se cierran en este documento. Las deci
 
 ### Conflictos entre fuentes
 
-| Tema | PDF | Especificación | Estado |
-|------|-----|----------------|--------|
+
+| Tema                  | PDF                                           | Especificación                    | Estado                                                                                           |
+| --------------------- | --------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Resultado de votación | Menciona reprogramar, **mantener** o cancelar | Reprogramar o cancelar por quórum | **Pendiente** — validar con cátedra si "mantener" implica no reprogramar ante clima desfavorable |
-| Telegram | Obligatorio para **promoción** | Mencionado como canal | Alineado — arquitectura prevé canal conversacional desde diseño |
+| Telegram              | Obligatorio para **promoción**                | Mencionado como canal             | Alineado — arquitectura prevé canal conversacional desde diseño                                  |
+
+
+### Modelo de datos (pendiente)
+
+- Elegir entre DER normalizado (opción A) y desnormalizado (opción B) al implementar persistencia NoSQL.
+- Unidad de `required_quorum` en Voting: cantidad absoluta vs porcentaje de participantes.
 
 ### Votaciones (pendiente equipo/cátedra)
 
@@ -597,3 +498,4 @@ Puntos abiertos de la consigna que **no** se cierran en este documento. Las deci
 
 - Representación de usuarios en entregas sin auth completa.
 - Distinción administrador vs usuario común.
+

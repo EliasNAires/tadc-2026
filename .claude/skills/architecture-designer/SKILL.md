@@ -20,6 +20,9 @@ Skill responsable de escribir y modificar la documentación de arquitectura del 
 | Archivo | Propósito |
 |---------|-----------|
 | `docs/arquitecture/arquitecture.md` | Arquitectura viva del sistema |
+| `docs/arquitecture/data_model.md` | DER, diccionario de atributos e identificadores |
+| `docs/arquitecture/diagrams/der-normalized.md` | Diagrama ER — opción A (normalizado) |
+| `docs/arquitecture/diagrams/der-denormalized.md` | Diagrama ER — opción B (desnormalizado) |
 | `docs/arquitecture/arquitecture_decisions.md` | Registro de decisiones de arquitectura (ADR) |
 
 ## Fuentes de verdad (leer antes de editar)
@@ -54,8 +57,8 @@ Mantener (o migrar hacia) estas secciones:
    - Diagramas de secuencia (mermaid) por flujo principal
    - Mapeo: historia de usuario → componentes involucrados
 ## 6. Modelo de datos conceptual (DER)
-   - Diagrama ER (mermaid erDiagram)
-   - Notas de mapeo a NoSQL (agregados sugeridos, sin elegir motor)
+   - Ver `data_model.md` (diccionario, convenciones, comparación)
+   - Diagramas en `diagrams/der-normalized.md` y `diagrams/der-denormalized.md`
 ## 7. Flujos principales
    - Crear actividad
    - Detectar clima desfavorable
@@ -109,3 +112,5 @@ Actores: Usuario, Organizador, Participante, Administrador, Proveedor de clima, 
 Estados de actividad: `PROPUESTA`, `CONFIRMADA`, `REPROGRAMADA`, `CANCELADA`, `FINALIZADA`.
 
 Entidades conceptuales clave: User, Activity, ActivityParticipant, WeatherRule, ReschedulingPolicy, Voting, VotingOption, Vote, Notification, WeatherObservation.
+
+Identificadores: entidades expuestas en API llevan `id` (interno) + `external_id` (UUID público). Ver §6 y ADR-008.
