@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 Sol not found — Actividades</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">404 <span>Sol not found</span></a>
+      <nav class="nav-links" aria-label="Principal">
+        <a href="index.html" aria-current="page">Explorar</a>
+        <a href="my-activities.html">Mis actividades</a>
+        <a href="activity-create.html">Crear</a>
+        <a href="notifications.html">Notificaciones</a>
+        <a href="admin-stats.html">Admin</a>
+        <span class="user-chip" title="JWT activo (mock)">@eze_runner</span>
+        <a href="login.html">Salir</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HU-05: BuscarActividades -->
+    <h1 class="page-title">Explorar actividades</h1>
+    <p class="lead">Buscá actividades al aire libre y consultá su estado y clima.</p>
+
+    <section class="card">
+      <h2>Filtros</h2>
+      <form action="index.html" method="get">
+        <div class="form-row three">
+          <div>
+            <label for="type">Tipo</label>
+            <select id="type" name="type">
+              <option value="">Todos</option>
+              <option>running</option>
+              <option>outdoor</option>
+              <option>mixed</option>
+            </select>
+          </div>
+          <div>
+            <label for="location">Ubicación</label>
+            <input type="text" id="location" name="location" placeholder="Buenos Aires">
+          </div>
+          <div>
+            <label for="date">Fecha</label>
+            <input type="date" id="date" name="date">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-outline">Buscar</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Resultados</h2>
+      <article class="activity-item">
+        <div>
+          <h3><a href="activity-detail.html">Running matutino en Palermo</a></h3>
+          <p class="activity-meta">Sáb 23 ago · 08:00 · Palermo, CABA · 4/12 participantes</p>
+        </div>
+        <span class="badge badge-confirmada">CONFIRMADA</span>
+      </article>
+      <article class="activity-item">
+        <div>
+          <h3><a href="activity-detail.html">Fútbol 5 — Parque Centenario</a></h3>
+          <p class="activity-meta">Dom 24 ago · 15:00 · Caballito · 8/10 participantes</p>
+        </div>
+        <span class="badge badge-propuesta">PROPUESTA</span>
+      </article>
+      <article class="activity-item">
+        <div>
+          <h3><a href="activity-detail.html">Trekking Costanera</a></h3>
+          <p class="activity-meta">Vie 22 ago · 18:30 · Puerto Madero · reprogramada</p>
+        </div>
+        <span class="badge badge-reprogramada">REPROGRAMADA</span>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">Propuesta estática — API: GET /activities con JWT</footer>
+</body>
+</html>

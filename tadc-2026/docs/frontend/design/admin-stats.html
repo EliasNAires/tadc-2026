@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estadísticas — Admin</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">404 <span>Sol not found</span></a>
+      <nav class="nav-links" aria-label="Principal">
+        <a href="index.html">Explorar</a>
+        <a href="admin-stats.html" aria-current="page">Admin</a>
+        <span class="user-chip" title="admin: true">@admin</span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HU-14: ObtenerEstadisticas — requiere claim admin: true en JWT -->
+    <h1 class="page-title">Estadísticas del sistema</h1>
+    <p class="lead">Panel reservado para usuarios con <code>admin: true</code> en el JWT (asignado solo en base de datos).</p>
+
+    <div class="alert alert-info">
+      Acceso simulado con usuario admin. En productivo, el backend rechaza la ruta si el claim <code>admin</code> no es <code>true</code>.
+    </div>
+
+    <section class="card">
+      <h2>Resumen general</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="value">142</div>
+          <div class="label">Actividades totales</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">38</div>
+          <div class="label">Activas hoy</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">891</div>
+          <div class="label">Usuarios</div>
+        </div>
+        <div class="stat-box">
+          <div class="value">12</div>
+          <div class="label">Reprogramadas (7 días)</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Por estado de actividad</h2>
+      <p class="activity-meta">PROPUESTA: 45 · CONFIRMADA: 67 · REPROGRAMADA: 18 · CANCELADA: 8 · FINALIZADA: 4</p>
+    </section>
+
+    <section class="card">
+      <h2>Notificaciones enviadas (30 días)</h2>
+      <p class="activity-meta">WEATHER_WARNING: 34 · VOTING_OPENED: 22 · ACTIVITY_CONFIRMED: 56 · otros: 41</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">API: GET /admin/statistics — JWT con admin: true</footer>
+</body>
+</html>
