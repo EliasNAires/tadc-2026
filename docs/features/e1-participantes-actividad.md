@@ -20,7 +20,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 - Concurrencia: rechazar join si cupo lleno (409)
 
 ### No incluye
-- Notificación al organizador al join *(E2 — F-015)*
+- Notificación al organizador al join *(E2 — F-014)*
 - Plazo límite para sumarse *(pendiente §10)*
 
 ## Criterios de aceptación

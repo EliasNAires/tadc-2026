@@ -49,7 +49,7 @@ Participantes votan alternativa (`option_external_id` en `options[]` embebidas).
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/votings/:externalId` |
-| Componentes | `VotingPage`, `VoteOptionList`, `QuorumIndicator`, `PartialResults` |
+| Componentes | `VotingPage`, `VoteOptionList`, `QuorumIndicator`, `PartialResults`; enlace desde detalle y calendario (F-015) |
 | API consumida | GET voting, POST vote, GET results |
 
 ## Modelo de datos (desnormalizado)
@@ -63,7 +63,8 @@ Participantes votan alternativa (`option_external_id` en `options[]` embebidas).
 
 ## Notas técnicas
 
-- Wireframe: `voting.html` (FED-007).
+- Wireframe: `voting.html` (FED-007) — opciones, confirmar voto, quórum y resultados parciales mock.
+- Feedback post-cierre en detalle actividad (status REPROGRAMADA/CANCELADA).
 - `required_quorum` en Voting — unidad pendiente §10.
 - Tests dominio: cálculo quórum con participantes mock.
 

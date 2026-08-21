@@ -4,30 +4,34 @@
 - **Entrega:** 2
 - **Estado:** lista
 - **Casos de uso:** `BuscarActividades`, `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion`, `SumarseAActividad`, `BajarseDeActividad`, `ConsultarPronosticoActividad` (HU-01–07)
-- **ADR relacionados:** ADR-010, ADR-013, ADR-014, ADR-015
+- **ADR relacionados:** ADR-010, ADR-013, ADR-014, ADR-015, ADR-016
 
 ## Descripción
 
-Implementar en React las pantallas core de actividades consumiendo API de E1: login, registro, listado con filtros, creación unificada, detalle con clima y join por link.
+Implementar en React las pantallas core de actividades consumiendo API de E1: login, registro, explorar con filtros, creación unificada (mapa), detalle con clima y join por link. Alineado a brandbook PlanCast y FEDs 012–015.
 
 ## Alcance
 
 ### Incluye
-- `/login` — username + password → `POST /auth/login`
+- `/login` — username + password → `POST /auth/login` (layout auth split)
 - `/register` — perfil + password → `POST /auth/register` (sin campo admin; `admin: false`)
-- `/` — listado + filtros → `GET /activities`
-- `/activities/new` — formulario crear → `POST /activities`
-- `/activities/:externalId` — detalle, pronóstico, join/leave, link invitar
-- `/activities/:externalId/join` — landing invitación → login/register
+- `/` — explorar + filtros tipo/ubicación/fecha → `GET /activities`
+- `/activities/new` — formulario en grupos (datos, ubicación con mapa, clima, reprogramación) → `POST /activities` (FED-015)
+- `/activities/:externalId` — detalle, pronóstico, join/leave, link invitar, banner votación si aplica
+- `/activities/:externalId/join` — landing invitación → login/register (FED-006)
 - Badges de estado (FED-004)
-- Nav Admin visible solo si JWT `admin === true`
-- Estados loading/error vacíos
+- Navbar: Mis Actividades · Explorar · Notificaciones · Admin solo si JWT `admin === true`; username → popover Salir (FED-014)
 
 ### No incluye
-- Mis actividades (F-015)
-- Votación (F-013)
-- Notificaciones (F-014)
+- Mis actividades / calendario (F-015)
+- Pantalla de votación (F-013)
+- Bandeja de notificaciones (F-014)
 - Pantalla admin stats (F-017)
+
+### Pendiente UI (wireframe)
+- Estados loading / error / empty en explorar y flujos core
+- UI de paginación en explorar (API ya tiene `page`/`size` en F-006)
+- Badges de veredicto climático y estado `UNAVAILABLE` en detalle (F-008)
 
 ## Criterios de aceptación
 
@@ -35,6 +39,7 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 - [ ] Registro nunca envía ni muestra opción admin
 - [ ] Header oculta enlace Admin si `admin` es false
 - [ ] Join desde link ofrece login y registro
+- [ ] Crear actividad: ubicación por lugar o mapa; lat/lng no visibles al usuario
 - [ ] UI responsive mínimo (mobile-friendly)
 
 ## Backend (Java 21 / Spring Boot)
@@ -53,12 +58,12 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/login`, `/register`, `/`, `/activities/new`, `/activities/:externalId`, `/activities/:externalId/join` |
-| Componentes | `LoginPage`, `RegisterPage`, `ActivityListPage`, `ActivityCreatePage`, `ActivityDetailPage`, `JoinPage`, `StatusBadge`, `WeatherPanel` |
+| Componentes | `LoginPage`, `RegisterPage`, `ActivityListPage`, `ActivityCreatePage` (mapa), `ActivityDetailPage`, `JoinPage`, `StatusBadge`, `WeatherPanel`, `UserMenu` |
 | API consumida | auth login/register, activities CRUD, participants, weather |
 
 ## Modelo de datos (desnormalizado)
 
-Formularios mapean a documento `activities` embebido (reglas + política).
+Formularios mapean a documento `activities` embebido (reglas + política); lat/lng derivados del mapa.
 
 ## Dependencias
 
@@ -67,7 +72,8 @@ Formularios mapean a documento `activities` embebido (reglas + política).
 
 ## Notas técnicas
 
-- Wireframes: `login.html`, `register.html`, resto en `docs/frontend/design/`.
+- Wireframes: `login.html`, `register.html`, `index.html`, `activity-create.html`, `activity-detail.html`, `activity-join.html`.
+- FEDs: 004, 005, 006, 012–015.
 
 ## Trazabilidad
 

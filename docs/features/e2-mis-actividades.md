@@ -8,7 +8,7 @@
 
 ## Descripción
 
-Agregar actividades donde el usuario participa u organiza. Backend usa índice `participants.user_id` y filtro `organizer_id`. UI lista separada en React.
+Listar actividades donde el usuario participa u organiza. Backend usa índice `participants.user_id` y filtro `organizer_id`. UI: calendario con rol, estado y señal de votación abierta (FED-017).
 
 ## Alcance
 
@@ -16,11 +16,12 @@ Agregar actividades donde el usuario participa u organiza. Backend usa índice `
 - `GET /api/users/me/activities` — JWT
 - Query params: `filter=organizer|participant|all` *(capacidad contextual, no relacionado con `admin`)*
 - Incluir actividades con votación abierta (link a votación)
-- Pantalla React `/me/activities` con secciones Organizo / Participo
+- Pantalla React `/me/activities` — calendario; filtro Todas / Organizo / Participo; cada evento muestra rol, estado y “Votar” si hay votación abierta
 
 ### No incluye
 - Edición de actividad
 - Historial completo de estados
+- Tabs de secciones Organizo / Participo (reemplazadas por filtro + meta en el chip)
 
 ## Criterios de aceptación
 
@@ -28,7 +29,7 @@ Agregar actividades donde el usuario participa u organiza. Backend usa índice `
 - [ ] Retorna actividades donde usuario está en `participants[]`
 - [ ] Sin duplicados si organizador también participa
 - [ ] Performance: usa índice multikey en MongoDB (F-011)
-- [ ] UI muestra badges de estado y enlace a votación si aplica
+- [ ] UI muestra rol (Organizo/Participo), estado y enlace a votación si aplica
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -46,8 +47,8 @@ Agregar actividades donde el usuario participa u organiza. Backend usa índice `
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/me/activities` |
-| Componentes | `MyActivitiesPage`, tabs Organizo/Participo |
-| API consumida | GET me/activities |
+| Componentes | `MyActivitiesPage` (calendario), filtro de rol, `CalEvent` con meta rol/estado/votar |
+| API consumida | GET me/activities (`filter`) |
 
 ## Modelo de datos (desnormalizado)
 
@@ -60,7 +61,7 @@ Consulta por `organizer_id` + índice `participants.user_id`.
 
 ## Notas técnicas
 
-- Wireframe: `my-activities.html`.
+- Wireframe: `my-activities.html` (FED-013, FED-017).
 - Puede implementarse en backend E1 con repo memoria si índice ya existe (F-003).
 
 ## Trazabilidad

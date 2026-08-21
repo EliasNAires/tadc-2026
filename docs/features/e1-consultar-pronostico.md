@@ -48,8 +48,12 @@ Exponer clima actual/pronóstico para una actividad vía puerto de clima. En E1:
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/activities/:externalId` — sección pronóstico |
-| Componentes | `WeatherPanel`, badges aceptable/desfavorable |
+| Componentes | `WeatherPanel`, badges aceptable/desfavorable, estado no disponible |
 | API consumida | `GET .../weather` |
+
+### Pendiente UI (wireframe)
+- Badges de veredicto (aceptable / desfavorable)
+- Mock / UI de `status: UNAVAILABLE` cuando el proveedor falla
 
 ## Modelo de datos (desnormalizado)
 
@@ -62,7 +66,7 @@ Lee reglas de `activities`; escribe bitácora en `weather_observations` si se im
 
 ## Notas técnicas
 
-- Wireframe: bloque pronóstico en `activity-detail.html`.
+- Wireframe parcial: bloque pronóstico en `activity-detail.html` (valores + hint; faltan badges/UNAVAILABLE).
 - Combo sugerido §10: Open-Meteo + caché celda proveedor — no cerrar en código hasta ADR.
 - Degradación graceful requisito arquitectónico §8.
 

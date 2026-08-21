@@ -130,6 +130,22 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 
 ---
 
+## FED-017 — Calendario: rol, votación abierta y filtro (sin tabs)
+
+- **Fecha:** 2026-08-21
+- **Estado:** aceptada
+- **Pantallas afectadas:** `my-activities.html`
+- **Contexto:** Consigna §3.13 pide consultar actividades que organiza, a las que se sumó, votaciones abiertas y estado; no prescribe tabs. F-015 había propuesto tabs Organizo/Participo.
+- **Decisión:**
+  - Mantener calendario (FED-013).
+  - Cada evento muestra en meta: **Organizo** o **Participo**, estado (o **Votar** si hay votación abierta) y ubicación cuando aplica.
+  - Votación abierta: estilo destacado + link a `voting.html`.
+  - Filtro liviano **Todas / Organizo / Participo**; botón **Crear actividad** a la derecha del filtro (sin leyenda de colores).
+- **Trazabilidad:** §3.13; HU-12; F-015 alineada.
+- **Alternativas descartadas:** Tabs Organizo/Participo como secciones separadas; leyenda de colores junto al filtro.
+
+---
+
 ## FED-003 — Navegación global en header sticky
 
 - **Fecha:** 2026-08-19
