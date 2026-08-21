@@ -8,7 +8,7 @@
 
 ## Descripción
 
-Desplegar stack completo (Nginx + API + NoSQL) en proveedor cloud con ejecución local equivalente vía docker-compose. Variables de entorno para secretos, URLs y perfiles.
+Desplegar stack completo (Nginx + API + MongoDB) en proveedor cloud con ejecución local equivalente vía docker-compose. Variables de entorno para secretos, URLs y perfiles.
 
 ## Alcance
 
@@ -53,7 +53,7 @@ Desplegar stack completo (Nginx + API + NoSQL) en proveedor cloud con ejecución
 
 ## Modelo de datos (desnormalizado)
 
-Persistencia NoSQL en servicio gestionado o contenedor.
+Persistencia MongoDB en servicio gestionado o contenedor (ADR-017).
 
 ## Dependencias
 

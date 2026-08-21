@@ -1,13 +1,13 @@
 # Modelo de datos conceptual (DER)
 
 > Documento vivo mantenido por la skill `architecture-designer`.  
-> Modelo **independiente del motor**. La entrega 2 exige base **NoSQL**; el mapeo sugerido usa documentos/agregados, sin elegir producto concreto.
+> Modelo conceptual alineado a documentos. Persistencia E2+: **MongoDB** (ADR-017). El DER describe agregados; el mapeo a colecciones Mongo está en [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md).
 
 ---
 
 ## Alternativas de DER
 
-Existen dos variantes del diagrama. Ninguna está cerrada como decisión definitiva; la elección depende de cómo se implemente la persistencia en entrega 2.
+Existen dos variantes del diagrama. **Implementación:** opción B (ADR-013) sobre MongoDB (ADR-017).
 
 | | [Opción A — Normalizado](diagrams/der-normalized.md) | [Opción B — Desnormalizado](diagrams/der-denormalized.md) |
 |---|------------------------------------------------------|----------------------------------------------------------|

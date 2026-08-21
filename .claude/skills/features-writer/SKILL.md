@@ -46,11 +46,11 @@ Si falta información para una feature → registrar en la feature como **Pendie
 | Frontend | **React + Vite + shadcn/ui** |
 | Servidor | **Nginx** — estáticos + reverse proxy `/api` |
 | Entrega 1 | Persistencia **en memoria** (puertos intercambiables) |
-| Entrega 2+ | Persistencia **NoSQL** (mismo contrato de repositorios) |
+| Entrega 2+ | Persistencia **MongoDB** (mismo contrato de repositorios; ADR-017) |
 
 ### Modelo de datos — DER desnormalizado (ADR-013)
 
-Usar **opción B** (`der-denormalized.md`). Colecciones NoSQL:
+Usar **opción B** (`der-denormalized.md`) sobre **MongoDB** (ADR-017). Colecciones:
 
 | Colección | Documento | Embebido |
 |-----------|-----------|----------|
@@ -183,13 +183,13 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 | Repositorios en memoria | — | Puertos intercambiables |
 | OpenAPI / contratos REST | — | §9 arquitecture |
 
-### Entrega 2 — UI + NoSQL
+### Entrega 2 — UI + MongoDB
 
 | Feature (borrador) | HU | Foco |
 |--------------------|-----|------|
 | SPA React + Vite + shadcn + Nginx | — | ADR-010 |
 | Pantallas actividad / búsqueda / join link | HU-01–06, 12 | frontend-designer |
-| Adaptador NoSQL desnormalizado | — | ADR-013, mismas colecciones |
+| Adaptador MongoDB desnormalizado | — | ADR-013, ADR-017 |
 | Monitor `@Scheduled` clima desfavorable | HU-08–09 | Idempotencia |
 | Votaciones + votos | HU-10–11 | `votings` + `votes` |
 | Notificaciones | HU-13 | `notifications` + Notificador |
@@ -219,7 +219,7 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 - No microservicios ni workers en procesos separados (ADR-011).
 - No omitir `password_hash` / validación longitud &gt; 2 en features de auth (ADR-016).
 - No inventar flujos de recovery/cambio de password ni update de usuario.
-- No acoplar dominio al proveedor de clima o motor NoSQL concreto en la descripción de reglas de negocio.
+- No acoplar dominio al driver MongoDB ni al motor en reglas de negocio (solo infraestructura).
 - No duplicar `arquitecture.md`; la feature es **implementación**, no rediseño.
 - No modificar `docs/arquitecture/` salvo correcciones explícitas del usuario.
 
@@ -241,3 +241,4 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 | 014 | JWT con claims del usuario |
 | 015 | `admin` booleano; login/registro separados |
 | 016 | Login username + password (hash); sin recovery/update user |
+| 017 | MongoDB como base NoSQL |

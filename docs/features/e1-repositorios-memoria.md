@@ -8,7 +8,7 @@
 
 ## Descripción
 
-Implementar adaptadores en memoria para todas las colecciones del DER desnormalizado, detrás de puertos de dominio/aplicación intercambiables. Misma interfaz que usará el adaptador NoSQL en E2.
+Implementar adaptadores en memoria para todas las colecciones del DER desnormalizado, detrás de puertos de dominio/aplicación intercambiables. Misma interfaz que usará el adaptador MongoDB en E2.
 
 ## Alcance
 
@@ -20,7 +20,7 @@ Implementar adaptadores en memoria para todas las colecciones del DER desnormali
 - Perfil Spring `@Profile("memory")` activo por defecto en E1
 
 ### No incluye
-- Adaptador MongoDB/NoSQL real (F-012)
+- Adaptador MongoDB real (F-011, ADR-017)
 - Transacciones distribuidas
 - Persistencia entre reinicios
 

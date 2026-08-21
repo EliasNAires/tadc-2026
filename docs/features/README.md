@@ -11,7 +11,7 @@
 | Frontend | React + Vite + shadcn/ui |
 | Servidor | Nginx |
 | Persistencia E1 | En memoria |
-| Persistencia E2+ | NoSQL — **DER desnormalizado** ([der-denormalized.md](../arquitecture/diagrams/der-denormalized.md)) |
+| Persistencia E2+ | **MongoDB** — DER desnormalizado ([der-denormalized.md](../arquitecture/diagrams/der-denormalized.md), ADR-017) |
 
 ## Modelo de datos (colecciones)
 
@@ -46,7 +46,7 @@
 | F-008 | [e1-consultar-pronostico.md](e1-consultar-pronostico.md) | 1 | lista | HU-07 |
 | F-009 | [e2-spa-react-nginx.md](e2-spa-react-nginx.md) | 2 | lista | React + Vite + shadcn + Nginx |
 | F-010 | [e2-ui-actividades-core.md](e2-ui-actividades-core.md) | 2 | lista | HU-01–07 UI |
-| F-011 | [e2-adaptador-nosql.md](e2-adaptador-nosql.md) | 2 | lista | Persistencia NoSQL |
+| F-011 | [e2-adaptador-nosql.md](e2-adaptador-nosql.md) | 2 | lista | Persistencia MongoDB |
 | F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | lista | HU-08–09, `@Scheduled` Monitor |
 | F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | lista | HU-10–11 |
 | F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | lista | HU-13 (+ entrega HU-08) |
@@ -75,10 +75,10 @@ flowchart LR
     F008 --> F004
   end
 
-  subgraph E2["Entrega 2 — UI + NoSQL + Workers"]
+  subgraph E2["Entrega 2 — UI + MongoDB + Workers"]
     F009[F-009 SPA]
     F010[F-010 UI core]
-    F011[F-011 NoSQL]
+    F011[F-011 MongoDB]
     F012[F-012 Monitor]
     F013[F-013 Votaciones]
     F014[F-014 Notificaciones]

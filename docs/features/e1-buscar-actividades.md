@@ -61,7 +61,7 @@ Lectura de `activities`; conteo `participants.length` para cupo.
 ## Notas técnicas
 
 - Wireframe: `index.html` (FED-003, FED-004).
-- En NoSQL E2: índices en `activity_type`, `scheduled_at`, `location_name` si el motor lo permite.
+- En MongoDB E2: índices en `activity_type`, `scheduled_at`, `location_name`.
 
 ## Trazabilidad
 
