@@ -17,7 +17,7 @@
         <a href="index.html">Explorar</a>
         <a href="notifications.html">Notificaciones</a>
       </nav>
-            <div class="nav-right">
+      <div class="nav-right">
         <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
         <div class="user-popover" id="user-menu" role="menu">
           <p class="user-popover-name">eze_runner</p>
@@ -32,6 +32,14 @@
       <div>
         <h1 class="page-title">Mis actividades</h1>
         <p class="lead" style="margin: 0.25rem 0 0;">Tu calendario de actividades en PlanCast.</p>
+      </div>
+    </div>
+
+    <div class="cal-toolbar">
+      <div class="notif-filter" role="tablist" aria-label="Filtrar por rol">
+        <button type="button" class="notif-filter-btn is-active" data-role-filter="all" aria-pressed="true">Todas</button>
+        <button type="button" class="notif-filter-btn" data-role-filter="organizer" aria-pressed="false">Organizo</button>
+        <button type="button" class="notif-filter-btn" data-role-filter="participant" aria-pressed="false">Participo</button>
       </div>
       <a href="activity-create.html" class="btn btn-primary">Crear actividad</a>
     </div>
@@ -51,7 +59,7 @@
         <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
       </div>
 
-      <div class="calendar-grid">
+      <div class="calendar-grid" id="calendar-grid">
         <div class="calendar-cell muted"><span class="day-num">27</span></div>
         <div class="calendar-cell muted"><span class="day-num">28</span></div>
         <div class="calendar-cell muted"><span class="day-num">29</span></div>
@@ -81,32 +89,32 @@
         <div class="calendar-cell"><span class="day-num">19</span></div>
         <div class="calendar-cell today">
           <span class="day-num">20</span>
-          <a class="cal-event propuesta" href="activity-detail.html">
+          <a class="cal-event propuesta role-participant" href="activity-detail.html" data-role="participant">
             <span class="cal-event-title">18:30 Trekking</span>
-            <span class="cal-event-meta">Propuesta · Puerto Madero</span>
+            <span class="cal-event-meta">Participo · Propuesta · Puerto Madero</span>
           </a>
         </div>
         <div class="calendar-cell"><span class="day-num">21</span></div>
         <div class="calendar-cell">
           <span class="day-num">22</span>
-          <a class="cal-event reprogramada" href="voting.html">
+          <a class="cal-event reprogramada votacion role-participant" href="voting.html" data-role="participant" data-voting="open">
             <span class="cal-event-title">18:30 Costanera</span>
-            <span class="cal-event-meta">Reprogramada · Costanera Sur</span>
+            <span class="cal-event-meta">Participo · Votar</span>
           </a>
         </div>
         <div class="calendar-cell">
           <span class="day-num">23</span>
-          <a class="cal-event confirmada" href="activity-detail.html">
+          <a class="cal-event confirmada role-organizer" href="activity-detail.html" data-role="organizer">
             <span class="cal-event-title">08:00 Running</span>
-            <span class="cal-event-meta">Confirmada · Palermo</span>
+            <span class="cal-event-meta">Organizo · Confirmada · Palermo</span>
           </a>
         </div>
 
         <div class="calendar-cell">
           <span class="day-num">24</span>
-          <a class="cal-event propuesta" href="activity-detail.html">
+          <a class="cal-event propuesta role-organizer" href="activity-detail.html" data-role="organizer">
             <span class="cal-event-title">15:00 Fútbol 5</span>
-            <span class="cal-event-meta">Propuesta · Parque Centenario</span>
+            <span class="cal-event-meta">Organizo · Propuesta · Parque Centenario</span>
           </a>
         </div>
         <div class="calendar-cell"><span class="day-num">25</span></div>
@@ -126,6 +134,7 @@
       </div>
     </section>
   </main>
-<script src="scripts/user-menu.js"></script>
+  <script src="scripts/user-menu.js"></script>
+  <script src="scripts/my-activities.js"></script>
 </body>
 </html>

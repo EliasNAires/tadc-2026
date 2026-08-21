@@ -46,8 +46,12 @@ Listado paginado de actividades con filtros opcionales (tipo, ubicación, fecha)
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/` |
-| Componentes | Filtros + lista (`ActivityList`, `ActivityCard`, badges estado) |
+| Componentes | Filtros + lista (`ActivityList`, badges estado); botón Buscar |
 | API consumida | `GET /api/activities?...` |
+
+### Pendiente UI (wireframe)
+- Controles de paginación (`page`/`size`)
+- Estado vacío / sin resultados
 
 ## Modelo de datos (desnormalizado)
 

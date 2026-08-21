@@ -908,6 +908,19 @@ footer.site-footer {
   display: inline-block;
 }
 
+.cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.cal-toolbar .notif-filter {
+  margin-bottom: 0;
+}
+
 .cal-event {
   display: block;
   font-size: 0.7rem;
@@ -925,6 +938,10 @@ footer.site-footer {
 
 .cal-event:hover {
   background: #d6e9fd;
+}
+
+.cal-event[hidden] {
+  display: none;
 }
 
 .cal-event .cal-event-title {
@@ -956,6 +973,29 @@ footer.site-footer {
   border-left-color: var(--primary);
 }
 
+.cal-event.role-organizer {
+  border-left-color: var(--brand-navy);
+}
+
+.cal-event.role-organizer.confirmada {
+  border-left-color: var(--success);
+}
+
+.cal-event.votacion {
+  background: #fff7e8;
+  border-left-color: var(--warning);
+  font-weight: 600;
+}
+
+.cal-event.votacion:hover {
+  background: #ffefd2;
+}
+
+.cal-event.votacion .cal-event-meta {
+  color: #9a6700;
+  font-weight: 700;
+}
+
 @media (max-width: 720px) {
   .site-header .inner {
     grid-template-columns: auto 1fr auto;
@@ -973,9 +1013,5 @@ footer.site-footer {
   .cal-event {
     font-size: 0.62rem;
     padding: 0.2rem 0.3rem;
-  }
-
-  .cal-event .cal-event-meta {
-    display: none;
   }
 }

@@ -16,18 +16,21 @@ Panel admin con métricas agregadas: actividades por estado, usuarios, notificac
 - `GET /api/admin/statistics` — guard `admin == true` en JWT
 - Agregaciones sobre colecciones existentes
 - Pantalla React `/admin/stats` (nav visible solo si `admin`)
-- Métricas: totales, por status, reprogramaciones recientes, observaciones clima
+- Métricas: totales, por status, reprogramaciones recientes, observaciones clima, notificaciones *(consigna §3.15)*
 
 ### No incluye
 - UI para promover usuarios a admin
 - Dashboards tiempo real
 - Export CSV
 
+### Pendiente UI (wireframe)
+- Cards / métricas de **consultas clima** (`weather_observations`) y **notificaciones** en `admin-stats.html` (hoy solo totales, activas, usuarios, reprogramadas y breakdown por estado)
+
 ## Criterios de aceptación
 
 - [ ] Usuario con `admin: false` en JWT → 403
 - [ ] Usuario con `admin: true` en JWT → 200 con payload de métricas
-- [ ] Conteos coherentes con datos seed/test
+- [ ] Conteos coherentes con datos seed/test (incluye clima y notificaciones)
 - [ ] Nav Admin oculto para usuarios no admin
 - [ ] OpenAPI documenta endpoint y requirement `admin`
 
@@ -61,7 +64,7 @@ Agregaciones read-only; `users.admin` fuente de verdad para acceso.
 
 ## Notas técnicas
 
-- Wireframe: `admin-stats.html` (FED-008).
+- Wireframe parcial: `admin-stats.html` (FED-008); completar métricas clima y notificaciones.
 - Seed dev: insertar un usuario con `admin: true` directamente en BD.
 
 ## Trazabilidad

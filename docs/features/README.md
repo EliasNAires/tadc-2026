@@ -109,12 +109,24 @@ Wireframes HTML en [`../frontend/design/`](../frontend/design/) — migrados a R
 | `register.html` | F-002, F-010 |
 | `index.html` | F-006, F-010 |
 | `activity-create.html` | F-005, F-010 |
-| `activity-detail.html` | F-007, F-008, F-010 |
+| `activity-detail.html` | F-007, F-008, F-010, F-012 |
 | `activity-join.html` | F-007, F-010 |
 | `my-activities.html` | F-015 |
 | `voting.html` | F-013 |
 | `notifications.html` | F-014 |
 | `admin-stats.html` | F-017 |
+
+## Pendientes UI (wireframe — no cerrados en mock)
+
+Mantener como **Pendiente UI** en la feature afectada hasta actualizar el HTML:
+
+| Feature | Gap |
+|---------|-----|
+| F-012 | UI organizador: agregar alternativa manual |
+| F-014 | Badge unread en navbar |
+| F-017 | Métricas clima y notificaciones en admin |
+| F-006 / F-010 | Paginación y estados empty/loading/error en explorar |
+| F-008 / F-010 | Badges veredicto clima + estado UNAVAILABLE |
 
 ## Pendientes arquitectura (no decidir en features)
 

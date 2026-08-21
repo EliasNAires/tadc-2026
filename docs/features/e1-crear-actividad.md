@@ -49,7 +49,7 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta y 
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/activities/new` |
-| Componentes | Formulario unificado (shadcn Form, Input, Select, Fieldset) |
+| Componentes | Formulario en grupos (FED-015): datos, ubicación (mapa Leaflet/CARTO o equivalente React), clima, reprogramación; lat/lng ocultos |
 | API consumida | `POST /api/activities` — Bearer |
 
 ## Modelo de datos (desnormalizado)
@@ -63,7 +63,7 @@ Documento `activities` según DER-B: campos de WeatherRule y ReschedulingPolicy 
 
 ## Notas técnicas
 
-- Alinear formulario con `activity-create.html` (FED-005).
+- Alinear formulario con `activity-create.html` (FED-005, FED-015).
 - Tests dominio: validación rangos climáticos sin infraestructura.
 - `scheduled_at` en UTC o zona configurable; documentar en API.
 

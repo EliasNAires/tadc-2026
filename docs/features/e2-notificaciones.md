@@ -8,37 +8,42 @@
 
 ## Descripción
 
-Persistir notificaciones en `notifications` ante eventos de ciclo de vida (clima desfavorable, votación abierta, confirmación, reprogramación, cancelación). Worker `@Scheduled` entrega por canal UI (in-app); preparar puerto para Telegram (E3).
+Persistir notificaciones en `notifications` ante eventos de ciclo de vida (clima desfavorable, votación abierta, reprogramación, cancelación, actividad por empezar). Worker `@Scheduled` entrega por canal UI (in-app); preparar puerto para Telegram (E3).
 
 ## Alcance
 
 ### Incluye
 - Modelo `Notification`: tipo, payload, `user_id`, leída/no leída
-- Emisión desde casos de uso (monitor, cierre votación, join opcional)
-- `GET /api/users/me/notifications` — JWT
-- `PATCH .../notifications/{external_id}/read`
+- Emisión desde casos de uso (monitor, cierre votación, recordatorios)
+- `GET /api/users/me/notifications` — JWT; query `read=false|true` (default no leídas)
+- `PATCH .../notifications/{external_id}/read` y/o marcado masivo de seleccionadas
 - `NotificationDeliveryJob` — marca entregadas *(in-app = inmediato)*
 - Puerto `NotificationChannel` con implementación in-app
+- UI (FED-016): filtro No vistas / Vistas; checkbox por ítem; “Marcar como leídas”; CTAs por tipo
 
 ### No incluye
 - Push móvil
 - Telegram producción (F-018)
 - Email
 
+### Pendiente UI (wireframe)
+- Badge de no leídas en el navbar / header
+
 ## Criterios de aceptación
 
 - [ ] Clima desfavorable genera notificación para cada participante
 - [ ] Apertura votación notifica participantes
 - [ ] Reprogramación/cancelación notifica participantes
-- [ ] Listado ordenado por fecha descendente
-- [ ] Marcar leída persiste estado
+- [ ] Listado filtrable por leída/no leída; default no leídas
+- [ ] Marcar leída (una o seleccionadas) persiste estado
 - [ ] No duplicar notificación idéntica (idempotencia)
+- [ ] CTAs: Ver actividad / Ir a votar / sin acción si cancelada
 
 ## Backend (Java 21 / Spring Boot)
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | `GET /api/users/me/notifications`, `PATCH .../{external_id}/read` |
+| Endpoints | `GET /api/users/me/notifications`, `PATCH .../{external_id}/read` *(y opcional batch)* |
 | Auth | JWT; `me` = `sub` del token |
 | Capa | application, scheduler (Notificador), infra (InAppChannel) |
 | Puertos | `NotificationRepository`, `NotificationChannel` |
@@ -50,7 +55,7 @@ Persistir notificaciones en `notifications` ante eventos de ciclo de vida (clima
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/me/notifications` |
-| Componentes | `NotificationsPage`, `NotificationItem`, badge unread en header |
+| Componentes | `NotificationsPage`, `NotificationItem`, filtro leídas, selección + marcar leídas; **pendiente:** badge unread en header |
 | API consumida | GET/PATCH notifications |
 
 ## Modelo de datos (desnormalizado)
@@ -64,12 +69,12 @@ Documentos `notifications` separados; referencia `activity_id` / `voting_id` int
 
 ## Notas técnicas
 
-- Wireframe: `notifications.html`.
+- Wireframe: `notifications.html` (FED-016).
 - ADR-006: Telegram consume misma API — canal es adaptador.
 
 ## Trazabilidad
 
 | HU | Pantalla / flujo UI |
 |----|---------------------|
-| HU-08 | notificación WEATHER_WARNING |
+| HU-08 | notificación WEATHER_WARNING / votación |
 | HU-13 | `notifications.html` |
