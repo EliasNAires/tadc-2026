@@ -2,7 +2,7 @@
 
 Repositorio del **backend** del TP TACS 2026-C2 (*404 Sol not found*): API y lógica de dominio para organizar actividades colaborativas con evaluación climática, reprogramación y votaciones.
 
-El código de aplicación irá acá (entregas: esqueleto + API en memoria → persistencia NoSQL → despliegue en nube). La planificación del sistema vive en `docs/` y se mantiene con skills de agente en `.claude/skills/`.
+El código de aplicación irá acá (entregas: esqueleto + API en memoria → **MongoDB** → despliegue en nube). La planificación del sistema vive en `docs/` y se mantiene con skills de agente en `.claude/skills/`.
 
 ## Stack previsto
 
@@ -11,7 +11,7 @@ El código de aplicación irá acá (entregas: esqueleto + API en memoria → pe
 | Backend | Java 21 + Spring Boot |
 | Workers | Spring `@Scheduled` |
 | Persistencia E1 | En memoria |
-| Persistencia E2+ | NoSQL (DER desnormalizado) |
+| Persistencia E2+ | MongoDB (DER desnormalizado) |
 
 Detalle del backlog y stack: [`docs/features/README.md`](docs/features/README.md).
 

@@ -20,11 +20,11 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 ## ADR-002 — Modelo conceptual con mapeo NoSQL por agregados
 
 - **Fecha:** 2026-08-19
-- **Estado:** aceptada
+- **Estado:** aceptada *(motor concreto: ver ADR-017)*
 - **Contexto:** Entrega 2 exige base NoSQL por requisito pedagógico. Definir esquema de motor concreto prematuramente acoplaría el diseño.
 - **Decisión:** Mantener DER conceptual independiente del motor. Mapear a documentos/agregados (`activities`, `votings`, `votes`, etc.) embebiendo WeatherRule, ReschedulingPolicy y VotingOption cuando el acceso es conjunto.
-- **Consecuencias:** El equipo elige producto NoSQL en implementación sin alterar este documento. Los repositorios traducen entre agregados de dominio y documentos.
-- **Alternativas descartadas:** Modelo relacional como diseño principal — no alineado con entrega 2; esquema MongoDB/Cassandra fijado en arquitectura — acoplamiento prematuro.
+- **Consecuencias:** Los repositorios traducen entre agregados de dominio y documentos. El producto NoSQL queda fijado en **ADR-017** (MongoDB).
+- **Alternativas descartadas:** Modelo relacional como diseño principal — no alineado con entrega 2.
 
 ---
 
@@ -195,3 +195,14 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Fuera de alcance en estas entregas:** cambio de contraseña, recuperación (“forgot password”), `PUT`/`PATCH` de usuario/perfil.
 - **Consecuencias:** Reemplaza login por `phone`. Repositorio: `findByUsername`. API/UI no exponen `password_hash`. Credenciales inválidas → 401 (sin distinguir si falló username o password, o 404 de username si el equipo prefiere el criterio actual de F-002 — preferir **401** genérico).
 - **Alternativas descartadas:** Login solo por teléfono — decisión previa del equipo; políticas de complejidad de password — no requeridas; flujos de recovery/update — explicitamente fuera de alcance.
+
+---
+
+## ADR-017 — MongoDB como base de datos NoSQL
+
+- **Fecha:** 2026-08-20
+- **Estado:** aceptada
+- **Contexto:** ADR-002 y ADR-013 definen agregados documentales sin fijar el motor. Entrega 2 exige NoSQL; el equipo eligió el producto concreto.
+- **Decisión:** Usar **MongoDB** como base de datos de persistencia a partir de entrega 2. Colecciones alineadas al DER desnormalizado (`users`, `activities`, `votings`, `votes`, `notifications`, `weather_observations`). `id` interno puede ser `ObjectId` (o string equivalente); `external_id` sigue siendo UUID expuesto en API. En local: servicio MongoDB en `docker-compose` junto a la app; en nube: instancia/SaaS MongoDB según despliegue (E3).
+- **Consecuencias:** Adaptador Spring Data MongoDB / driver Mongo detrás de los mismos puertos que memoria (F-011). Perfil de configuración `mongodb` (o `nosql`) con URI por variables de entorno. No acoplar dominio al driver. Testcontainers Mongo recomendado para integración.
+- **Alternativas descartadas:** Cassandra/DynamoDB/Couchbase — más complejidad operativa sin beneficio para el alcance del TP; dejar motor indefinido — retrasa F-011 y compose.

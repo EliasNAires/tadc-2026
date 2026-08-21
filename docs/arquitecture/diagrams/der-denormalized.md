@@ -148,7 +148,7 @@ En `Vote`, la referencia pasa de `option_id` (interno) a `option_external_id` po
 | **Ventaja** | Una lectura trae actividad completa (reglas, política, participantes) o votación con alternativas |
 | **Costo** | Actualizar un participante u opción implica escribir el documento padre; consultas inversas (p. ej. "todas mis actividades") requieren índice secundario o vista materializada |
 
-## Mapeo NoSQL sugerido
+## Mapeo MongoDB (ADR-017)
 
 | Colección | Contenido |
 |-----------|-----------|
@@ -157,6 +157,6 @@ En `Vote`, la referencia pasa de `option_id` (interno) a `option_external_id` po
 | `votes` | Vote |
 | `notifications` | Notification |
 | `weather_observations` | WeatherObservation |
-| `users` | User (`admin` boolean, default `false`) |
+| `users` | User (`admin` boolean, default `false`; `password_hash`) |
 
 **Índices recomendados adicionales:** `activities.participants.user_id` (multikey) para soportar HU-12 ("mis actividades") sin escanear toda la colección.

@@ -23,7 +23,7 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 | Entrega | Objetivo arquitectónico                                                             |
 | ------- | ----------------------------------------------------------------------------------- |
 | **1**   | Esqueleto con dominio, API REST, persistencia en memoria intercambiable, contenedor |
-| **2**   | Interfaz de usuario + persistencia NoSQL (solo infraestructura cambia)              |
+| **2**   | Interfaz de usuario + persistencia **MongoDB** (solo infraestructura cambia)        |
 | **3**   | Despliegue en nube manteniendo portabilidad y ejecución local                       |
 
 
@@ -39,7 +39,7 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 | **Backend** | Java 21 + Spring Boot | API REST, dominio, puertos/adaptadores, `@Scheduled` workers, **Spring Security + JWT** |
 | **Frontend** | React + Vite + shadcn/ui | SPA; consume API REST |
 | **Servidor web** | Nginx | Estáticos del frontend + reverse proxy a la API |
-| **Persistencia** | En memoria (entrega 1) → NoSQL (entrega 2) | Adaptador intercambiable (ADR-002) |
+| **Persistencia** | En memoria (entrega 1) → **MongoDB** (entrega 2+) | Adaptador intercambiable (ADR-002, ADR-017) |
 | **Despliegue backend** | **Servicio único** | Monitor, notificador y API en el mismo proceso JVM |
 
 Los workers de segundo plano (**Monitor**, cierre de votaciones, **Notificador**) no son procesos separados: son componentes Spring ejecutados por el scheduler del mismo servicio.
@@ -216,7 +216,7 @@ flowchart TB
         CHANNELS[Canales de notificación]
     end
 
-    DB[(Persistencia NoSQL)]
+    DB[(MongoDB)]
     CACHE[(Caché meteorológica)]
 
     U --> UI
@@ -286,7 +286,7 @@ flowchart TB
 | Notificador                  | Worker `@Scheduled`  | Entrega notificaciones pendientes                        | Puerto notificaciones                |
 | Puerto de clima              | Infraestructura      | Adapta proveedor externo, caché, límites, errores        | Modelo interno de pronóstico         |
 | Puerto de notificaciones     | Infraestructura      | Entrega por canal configurado                            | Eventos de dominio                   |
-| Puertos de persistencia      | Infraestructura      | Almacenamiento intercambiable (memoria → NoSQL)          | Contratos por agregado               |
+| Puertos de persistencia      | Infraestructura      | Almacenamiento intercambiable (memoria → MongoDB)        | Contratos por agregado               |
 
 
 ---
@@ -327,7 +327,7 @@ El modelo de datos, sus alternativas de diagrama, convenciones de identificadore
 | **A — Normalizado** | [`diagrams/der-normalized.md`](diagrams/der-normalized.md) | Referencia histórica — **no implementar** |
 | **B — Desnormalizado** | [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md) | **Elegido (ADR-013)** — agregados con datos embebidos |
 
-La entrega 2 usa NoSQL con el mapeo de la **opción B**. Detalle en [`data_model.md`](data_model.md).
+La entrega 2 usa **MongoDB** (ADR-017) con el mapeo de la **opción B**. Detalle en [`data_model.md`](data_model.md).
 
 ---
 
@@ -511,7 +511,7 @@ Recursos expuestos con `{external_id}` (UUID). Endpoints protegidos con **`Autho
 
 - ¿Testeo reglas climáticas sin Internet? **Sí** (dominio + pronósticos ficticios).
 - ¿Reemplazo proveedor clima sin tocar dominio? **Sí** (puerto/adaptador).
-- ¿Reemplazo memoria por NoSQL sin reescribir casos de uso? **Sí** (puertos persistencia).
+- ¿Reemplazo memoria por MongoDB sin reescribir casos de uso? **Sí** (puertos persistencia).
 - ¿Evito votaciones duplicadas por mismo evento? **Diseño con idempotencia** (pendiente detalle §10).
 - ¿Caída del proveedor deja operativas funciones no climáticas? **Sí** (degradación graceful).
 
@@ -692,5 +692,6 @@ La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiem
 | Workers | `@Scheduled` en el mismo servicio: Monitor, Notificador (ADR-011) |
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |
 | DER | Desnormalizado — opción B (ADR-013) |
+| Persistencia E2+ | **MongoDB** (ADR-017) |
 | Invitaciones | Link con UUID de actividad (ADR-009/012) |
 

@@ -27,7 +27,7 @@ Agregar actividades donde el usuario participa u organiza. Backend usa índice `
 - [ ] Retorna actividades donde JWT `sub` es organizador
 - [ ] Retorna actividades donde usuario está en `participants[]`
 - [ ] Sin duplicados si organizador también participa
-- [ ] Performance: usa índice multikey en NoSQL (F-011)
+- [ ] Performance: usa índice multikey en MongoDB (F-011)
 - [ ] UI muestra badges de estado y enlace a votación si aplica
 
 ## Backend (Java 21 / Spring Boot)
