@@ -66,13 +66,14 @@ Usar **opción B** (`der-denormalized.md`). Colecciones NoSQL:
 **Identificadores (ADR-008, ADR-012):**
 
 - Recursos API: `id` (interno) + `external_id` (UUID en URLs/JSON).
-- `User`: `username`, `phone` (E.164), `email` — todos UK.
+- `User`: `username`, `password_hash`, `phone` (E.164), `email` — `username`/`phone`/`email` UK.
 - FK internas apuntan a `id`; API traduce `external_id`.
-- Autenticación: **`Authorization: Bearer <JWT>`** con claims del usuario; claim **`admin`** booleano (ADR-014, ADR-015).
+- Autenticación: **`Authorization: Bearer <JWT>`** con claims del usuario; claim **`admin`** booleano (ADR-014, ADR-015, ADR-016).
 
-### Identidad y flujos clave (ADR-012, ADR-014, ADR-015)
+### Identidad y flujos clave (ADR-012, ADR-014, ADR-015, ADR-016)
 
-- Sin contraseña; `POST /auth/register` (perfil, `admin: false`) y `POST /auth/login` (teléfono) emiten JWT.
+- Login: `username` + `password` (hash); registro con password; `admin: false` en registro.
+- Validación password: longitud **> 2**; sin recovery ni update de usuario en estas entregas.
 - Campo `User.admin` (boolean); promoción solo en BD.
 - Organizador = `sub` del JWT al crear actividad.
 - Invitación = link con `external_id` (UUID) de la actividad.
@@ -216,7 +217,8 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 
 - No usar el DER normalizado (opción A) salvo nueva ADR.
 - No microservicios ni workers en procesos separados (ADR-011).
-- No auth con contraseña (login/registro + JWT, ADR-014/015).
+- No omitir `password_hash` / validación longitud &gt; 2 en features de auth (ADR-016).
+- No inventar flujos de recovery/cambio de password ni update de usuario.
 - No acoplar dominio al proveedor de clima o motor NoSQL concreto en la descripción de reglas de negocio.
 - No duplicar `arquitecture.md`; la feature es **implementación**, no rediseño.
 - No modificar `docs/arquitecture/` salvo correcciones explícitas del usuario.
@@ -237,5 +239,5 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 | 012 | User: username, phone, email |
 | 013 | DER desnormalizado (opción B) |
 | 014 | JWT con claims del usuario |
-| 015 | admin booleano; login/registro |
 | 015 | `admin` booleano; login/registro separados |
+| 016 | Login username + password (hash); sin recovery/update user |

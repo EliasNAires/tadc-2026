@@ -39,6 +39,7 @@ erDiagram
         string id PK
         string external_id UK
         string username UK
+        string password_hash
         string phone UK
         string email UK
         boolean admin

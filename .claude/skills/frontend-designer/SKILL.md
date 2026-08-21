@@ -24,7 +24,7 @@ Skill responsable de armar y modificar la **propuesta de frontend en HTML** del 
 ## Stack de implementación (decidido — ADR-010)
 
 - **Frontend productivo:** React + Vite + shadcn/ui, servido con Nginx.
-- **Identidad en UI:** login (`POST /auth/login`) y registro (`POST /auth/register`, siempre no-admin); JWT con claim `admin` booleano; enviar `Authorization: Bearer` (ADR-014, ADR-015).
+- **Identidad en UI:** login `username` + `password` (`POST /auth/login`); registro con password (`POST /auth/register`, siempre no-admin); JWT con claim `admin`; `Authorization: Bearer` (ADR-014, ADR-015, ADR-016). Sin pantallas de recovery ni edición de perfil.
 - La propuesta en `docs/frontend/design/` puede ser HTML estático o evolucionar hacia componentes React; alinear siempre con casos de uso de arquitectura.
 
 ## Dependencias (leer antes de editar)
@@ -48,8 +48,8 @@ Derivadas de la consigna y arquitectura (ajustar según evolucione `arquitecture
 
 | Pantalla | Casos de uso relacionados |
 |----------|---------------------------|
-| Login | ADR-015 — teléfono |
-| Registro | ADR-015 — perfil; siempre no-admin |
+| Login | ADR-016 — username + password |
+| Registro | ADR-016 — perfil + password; siempre no-admin |
 | Listado / búsqueda de actividades | BuscarActividades, filtros |
 | Detalle de actividad | consulta, clima, sumarse/bajarse |
 | Crear / editar actividad | CrearActividad, reglas climáticas, política reprogramación |

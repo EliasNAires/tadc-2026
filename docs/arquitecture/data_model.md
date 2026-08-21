@@ -47,13 +47,14 @@ Expuestas como recursos en la API:
 |----------|------|-------------|
 | `id` | string | Identificador interno de persistencia (PK). |
 | `external_id` | string (UUID) | Identificador público en API e integraciones (UK, inmutable). |
-| `username` | string | Nombre de usuario visible y único (UK). |
+| `username` | string | Nombre de usuario visible y único (UK). Identificador de login (ADR-016). |
+| `password_hash` | string | Hash de la contraseña (nunca en claro ni en JWT/API). |
 | `phone` | string (E.164) | Teléfono normalizado, único (UK). Incluido como claim en JWT. |
 | `email` | string | Correo electrónico, único (UK). Incluido como claim en JWT. |
 | `admin` | boolean | `false` por defecto. `true` solo vía actualización directa en base. Incluido como claim booleano en JWT. |
 | `created_at` | datetime | Primer alta del usuario en el sistema. |
 
-Sin contraseña. Sesión vía **JWT** (ADR-014, ADR-015): claims `sub` (= `external_id`), `username`, `phone`, `email`, `admin`. Registro (`POST /auth/register`) siempre persiste `admin: false`. Organizador y participante son capacidades contextuales.
+Sesión vía **JWT** (ADR-014, ADR-015, ADR-016): claims `sub` (= `external_id`), `username`, `phone`, `email`, `admin`. Login: `username` + `password` (validación: longitud > 2). Registro siempre persiste `admin: false` y `password_hash`. Sin cambio/recuperación de contraseña ni update de usuario en estas entregas. Organizador y participante son capacidades contextuales.
 
 ### Entidades solo con `id` interno
 
@@ -72,7 +73,7 @@ Sin contraseña. Sesión vía **JWT** (ADR-014, ADR-015): claims `sub` (= `exter
 
 | Entidad | Rol |
 |---------|-----|
-| **User** | Perfil con `username`, `phone`, `email`; `id` + `external_id`; sesión JWT (ADR-012/014) |
+| **User** | Perfil con `username`, `password_hash`, `phone`, `email`; `id` + `external_id`; sesión JWT (ADR-012/014/016) |
 | **Activity** | Agregado raíz principal del dominio |
 | **ActivityParticipant** | Relación usuario–actividad con estado *(opción A)* |
 | **WeatherRule** | Umbrales climáticos por actividad *(opción A)* |
@@ -91,7 +92,7 @@ Los atributos se documentan **por concepto de dominio**. **Implementación:** DE
 
 ### User
 
-Documentado en convención de identificadores arriba. Atributos: `id`, `external_id`, `username`, `phone`, `email`, `admin`, `created_at`.
+Documentado en convención de identificadores arriba. Atributos: `id`, `external_id`, `username`, `password_hash`, `phone`, `email`, `admin`, `created_at`.
 
 ### Activity
 

@@ -108,13 +108,14 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 ## ADR-012 — Perfil de User con username, phone, email e identificadores duales
 
 - **Fecha:** 2026-08-19
-- **Estado:** aceptada
+- **Estado:** aceptada *(credenciales: ver ADR-016)*
 - **Contexto:** ADR-009 reducía `User` a teléfono como único identificador público. Se requiere un perfil más completo y alinear `User` con ADR-008 (`id` interno + `external_id` UUID en API).
-- **Decisión:** `User` persiste `id` (PK interna), `external_id` (UUID, UK, expuesto en API), `username` (UK), `phone` (UK, E.164), `email` (UK) y `admin` (boolean). Sin contraseña ni auth tradicional (sigue ADR-009 en ese aspecto). Rutas de usuario usan `/users/{external_id}/...`.
-- **Consecuencias:** Repositorios resuelven usuarios por `external_id` en API y por `phone`/`email`/`username` según búsqueda. Invitaciones a actividades siguen usando UUID de actividad. Actualizar DER, `data_model.md` y contratos API.
-- **Alternativas descartadas:** Mantener solo teléfono como ID público — inconsistente con ADR-008; auth email/contraseña — fuera de alcance.
+- **Decisión:** `User` persiste `id` (PK interna), `external_id` (UUID, UK, expuesto en API), `username` (UK), `phone` (UK, E.164), `email` (UK) y `admin` (boolean). Rutas de usuario usan `/users/{external_id}/...`.
+- **Consecuencias:** Repositorios resuelven usuarios por `external_id` en API y por `phone`/`email`/`username` según búsqueda. Invitaciones a actividades siguen usando UUID de actividad.
+- **Alternativas descartadas:** Mantener solo teléfono como ID público — inconsistente con ADR-008.
 
-> **Nota (ADR-014):** La identificación por header `X-User-Phone` queda reemplazada por JWT con claims del usuario.
+> **Nota (ADR-014):** La identificación por header `X-User-Phone` queda reemplazada por JWT con claims del usuario.  
+> **Nota (ADR-016):** Se agrega `password_hash`; login por `username` + contraseña.
 
 ## ADR-010 — Stack tecnológico de implementación
 
@@ -168,14 +169,29 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 ## ADR-015 — Flag admin en User, JWT y flujos login/registro
 
 - **Fecha:** 2026-08-19
-- **Estado:** aceptada
+- **Estado:** aceptada *(credenciales de login/registro: ver ADR-016)*
 - **Contexto:** Se requiere distinguir administradores para HU-14 sin implementar un sistema de autorización robusto. El registro desde la UI debe crear solo usuarios normales.
 - **Decisión:**
   - Campo **`admin`** (boolean, default `false`) en documento `users`.
   - Claim JWT **`admin`** (boolean), copiado desde persistencia al emitir token.
-  - **`POST /auth/register`** (público): alta con `username`, `phone`, `email`; persiste siempre `admin: false`; devuelve JWT.
-  - **`POST /auth/login`** (público): identifica usuario existente por `phone`; devuelve JWT con `admin` leído de base.
+  - **`POST /auth/register`** y **`POST /auth/login`** (públicos) emiten JWT; detalle de credenciales en **ADR-016**.
   - Promover administrador: **solo actualización directa en base de datos** (`admin: true`); no hay UI ni API para ello.
   - Endpoints admin (p. ej. `GET /admin/statistics`): rechazar si `admin !== true` en JWT.
-- **Consecuencias:** Reemplaza claim `role` y pendiente §10 sobre mecanismo ADMIN. Pantallas UI separadas: login y registro. No hay contraseña; la “seguridad” es deliberadamente mínima (TP).
+- **Consecuencias:** Reemplaza claim `role` y pendiente §10 sobre mecanismo ADMIN. Pantallas UI separadas: login y registro.
 - **Alternativas descartadas:** Rol enum `USER`/`ADMIN` en JWT — más verboso sin beneficio; registro con checkbox admin — riesgo innecesario; lista de teléfonos en config — duplica fuente de verdad respecto a la base.
+
+---
+
+## ADR-016 — Login con username y contraseña (hash); sin recuperación ni update de usuario
+
+- **Fecha:** 2026-08-20
+- **Estado:** aceptada
+- **Contexto:** Se requiere autenticación con credenciales propias. El login por teléfono sin contraseña (ADR-015) no alcanza. No se contempla en estas entregas cambio/recuperación de contraseña ni update de perfil de usuario.
+- **Decisión:**
+  - **`POST /auth/login`:** body `username` + `password`. Busca usuario por `username` (UK), verifica contraseña contra **`password_hash`** persistido. Emite JWT (claims ADR-014/015: sin incluir el hash ni la contraseña en claro).
+  - **`POST /auth/register`:** body `username`, `password`, `phone`, `email`. Persiste `password_hash` (nunca la contraseña en claro), `admin: false`. Emite JWT.
+  - **Validación de contraseña:** longitud **mayor a 2 caracteres** (es decir, al menos 3). Sin requisitos de mayúsculas, dígitos ni símbolos.
+  - Hash con algoritmo de password hashing de Spring Security (p. ej. BCrypt); el algoritmo concreto es detalle de implementación.
+  - **Fuera de alcance en estas entregas:** cambio de contraseña, recuperación (“forgot password”), `PUT`/`PATCH` de usuario/perfil.
+- **Consecuencias:** Reemplaza login por `phone`. Repositorio: `findByUsername`. API/UI no exponen `password_hash`. Credenciales inválidas → 401 (sin distinguir si falló username o password, o 404 de username si el equipo prefiere el criterio actual de F-002 — preferir **401** genérico).
+- **Alternativas descartadas:** Login solo por teléfono — decisión previa del equipo; políticas de complejidad de password — no requeridas; flujos de recovery/update — explicitamente fuera de alcance.
