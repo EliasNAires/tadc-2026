@@ -27,10 +27,10 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 | **3**   | Despliegue en nube manteniendo portabilidad y ejecución local                       |
 
 
-### Fuera de alcance central (consigna)
+### Fuera de alcance central (consigna / entregas)
 
-- Autenticación con **usuario/contraseña clásico** — fuera de alcance; identidad por teléfono + perfil, sesión vía **JWT** (ADR-014).
-- Registro con credenciales — el alta del `User` es implícita; emisión de JWT tras identificar teléfono y datos de perfil.
+- Cambio o recuperación de contraseña; update de perfil de usuario — fuera de estas entregas (ADR-016).
+- Autenticación OAuth / proveedores externos.
 
 ### Stack tecnológico (decidido — ADR-010, ADR-011)
 
@@ -56,16 +56,16 @@ Reglas climáticas por tipo de actividad, sugerencia de mejores días, historial
 | Actor                       | Descripción                                                                                  | Interacción           |
 | --------------------------- | -------------------------------------------------------------------------------------------- | --------------------- |
 | **Usuario**                 | Persona con perfil (`username`, `phone`, `email`); busca actividades y participa              | UI, Telegram          |
-| **Organizador**             | Usuario cuyo teléfono creó la actividad; define reglas climáticas y reprogramación           | UI, Telegram          |
-| **Participante**            | Usuario inscripto (teléfono); recibe notificaciones y vota                                   | UI, Telegram          |
+| **Organizador**             | Usuario cuyo `sub` JWT creó la actividad; define reglas climáticas y reprogramación          | UI, Telegram          |
+| **Participante**            | Usuario inscripto; recibe notificaciones y vota                                              | UI, Telegram          |
 | **Administrador**           | Usuario con `admin: true` en base; acceso a métricas (HU-14)                                | UI                    |
 | **Proveedor de clima**      | Sistema externo de pronósticos                                                               | Puerto de integración |
 | **Canal de notificaciones** | Medio de entrega de eventos (UI, push, Telegram, etc.)                                       | Puerto de integración |
 
 
-### Identidad y acceso (ADR-012, ADR-014, ADR-015)
+### Identidad y acceso (ADR-012, ADR-014, ADR-015, ADR-016)
 
-Sin login/contraseña tradicional. El perfil incluye `username`, `phone` y `email`. Los **endpoints exigen JWT** con la información del usuario en los claims.
+Login con **`username` + `password`**. La contraseña se persiste como **`password_hash`**. Los **endpoints exigen JWT** con claims del usuario (sin incluir el hash).
 
 ```mermaid
 flowchart TD
@@ -78,7 +78,7 @@ flowchart TD
     Join[Sumarse a actividad]
     DB[(users.admin)]
 
-    Register -->|admin false| JWT
+    Register -->|admin false + password_hash| JWT
     Login --> DB
     DB --> JWT
     JWT --> API
@@ -92,13 +92,14 @@ flowchart TD
 
 | Flujo | Comportamiento |
 |-------|----------------|
-| **Registro** | Cliente envía `username`, `phone`, `email`; backend crea `User` con **`admin: false`** y devuelve **JWT**. |
-| **Login** | Cliente envía `phone`; backend busca `User` existente y devuelve JWT con claim **`admin`** leído de base. |
+| **Registro** | Cliente envía `username`, `password`, `phone`, `email`; backend valida password (longitud &gt; 2), persiste `password_hash`, `admin: false`, y devuelve **JWT**. |
+| **Login** | Cliente envía `username` + `password`; backend verifica hash y devuelve JWT con claim **`admin`** leído de base. |
 | **Requests API** | Header `Authorization: Bearer <token>`; backend extrae claims. |
 | **Crear actividad** | `sub` (external_id) del JWT queda como organizador. |
 | **Invitar** | Link con `external_id` (UUID) de la actividad. |
 | **Participar** | Usuario hace login (o registro) y se suma con token autenticado. |
 | **Admin** | Claim booleano **`admin: true`** en JWT; se asigna **solo en base de datos** (sin UI ni API de promoción). |
+| **Fuera de alcance** | Cambio/recuperación de contraseña; update de usuario/perfil. |
 
 #### Claims del JWT (orientativos)
 
@@ -111,7 +112,7 @@ flowchart TD
 | `admin` | `true` \| `false` — copiado de `User.admin` al emitir token |
 | `exp` / `iat` | Expiración y emisión estándar JWT |
 
-Formato de teléfono: **E.164** (`+54911...`), normalizado en backend antes de persistir y emitir token.
+Formato de teléfono: **E.164** (`+54911...`), normalizado en backend antes de persistir y emitir token. Contraseña: longitud **mayor a 2**; sin otras reglas de complejidad.
 
 ---
 
@@ -457,7 +458,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 
 | ID    | Regla                                                          | Impacto arquitectónico                                |
 | ----- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| RB-01 | Usuarios distinguibles sin auth completa                       | `User` con perfil; sesión **JWT** con claims (`sub`, `username`, `phone`, `email`, `admin`) — ADR-012/014/015 |
+| RB-01 | Usuarios distinguibles con credenciales                        | `User` con perfil + `password_hash`; sesión **JWT** (`sub`, `username`, `phone`, `email`, `admin`) — ADR-012/014/015/016 |
 | RB-02 | Capacidad máxima al sumarse                                    | Validación en dominio + persistencia atómica          |
 | RB-03 | Reglas climáticas propias por actividad                        | WeatherRule embebido/enlazado a Activity              |
 | RB-04 | Alternativas dentro del rango del organizador                  | ReschedulingPolicy en generador                       |
@@ -685,8 +686,8 @@ La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiem
 
 | Tema | Decisión |
 |------|----------|
-| Identidad | Perfil + login/registro + **JWT** con claims (`admin` booleano) (ADR-014, ADR-015) |
-| Auth | Spring Security + JWT; sin contraseña; admin solo en BD (ADR-015) |
+| Identidad | Perfil + login/registro con password + **JWT** (`admin` booleano) (ADR-014, ADR-015, ADR-016) |
+| Auth | Spring Security + JWT + `password_hash`; password longitud &gt; 2; admin solo en BD (ADR-016) |
 | Backend | Java 21 + Spring Boot, servicio único (ADR-010, ADR-011) |
 | Workers | `@Scheduled` en el mismo servicio: Monitor, Notificador (ADR-011) |
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |

@@ -17,7 +17,7 @@
 
 | Colección | Contenido embebido |
 |-----------|-------------------|
-| `users` | Perfil: `username`, `phone`, `email`, `external_id`, `admin` (boolean) |
+| `users` | Perfil: `username`, `password_hash`, `phone`, `email`, `external_id`, `admin` (boolean) |
 | `activities` | Reglas climáticas, política reprogramación, `participants[]` |
 | `votings` | `options[]` |
 | `votes` | — |
@@ -27,7 +27,8 @@
 ## Identidad
 
 - Sesión **JWT** (`Authorization: Bearer`); claims: `sub`, `username`, `phone`, `email`, `admin` (boolean).
-- Emisión: `POST /auth/login` (teléfono) o `POST /auth/register` (perfil; siempre `admin: false`).
+- Emisión: `POST /auth/login` (`username` + `password`) o `POST /auth/register` (perfil + `password`; siempre `admin: false`).
+- Contraseña: longitud &gt; 2; persistida como `password_hash`. Sin cambio/recuperación ni update de usuario en estas entregas.
 - Recursos en API por `external_id` (UUID).
 - Invitación: link `/activities/{external_id}/join`.
 

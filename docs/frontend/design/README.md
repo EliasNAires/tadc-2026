@@ -1,21 +1,21 @@
 # Propuesta de frontend — 404 Sol not found
 
-HTML estático navegable que anticipa la implementación productiva en **React + Vite + shadcn/ui** (ADR-010), con autenticación JWT vía login y registro (ADR-014, ADR-015).
+HTML estático navegable que anticipa la implementación productiva en **React + Vite + shadcn/ui** (ADR-010), con autenticación JWT vía login y registro (ADR-014, ADR-015, ADR-016).
 
 ## Cómo ver la propuesta
 
 Abrir cualquier `.html` en el navegador desde esta carpeta. Punto de entrada recomendado:
 
-1. [`register.html`](register.html) — alta de usuario (`admin: false`)
-2. [`login.html`](login.html) — sesión por teléfono
+1. [`register.html`](register.html) — alta de usuario (`admin: false`, contraseña hasheada)
+2. [`login.html`](login.html) — sesión con `username` + `password`
 3. [`index.html`](index.html) — explorar actividades
 
 ## Mapa de pantallas
 
 | Archivo | Propósito | Casos de uso / ADR |
 |---------|-----------|-------------------|
-| [`login.html`](login.html) | Login sin contraseña (teléfono) | ADR-015 |
-| [`register.html`](register.html) | Registro perfil; siempre no-admin | ADR-015 |
+| [`login.html`](login.html) | Login con usuario y contraseña | ADR-016 |
+| [`register.html`](register.html) | Registro con password; siempre no-admin | ADR-016 |
 | [`index.html`](index.html) | Listado y búsqueda de actividades | HU-05 BuscarActividades |
 | [`activity-detail.html`](activity-detail.html) | Detalle, clima, sumarse/bajarse, link invitación | HU-05, HU-06, HU-07 |
 | [`activity-join.html`](activity-join.html) | Landing de invitación por link | HU-06 |

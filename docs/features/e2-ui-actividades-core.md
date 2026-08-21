@@ -13,8 +13,8 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 ## Alcance
 
 ### Incluye
-- `/login` — teléfono → `POST /auth/login`
-- `/register` — perfil → `POST /auth/register` (sin campo admin)
+- `/login` — username + password → `POST /auth/login`
+- `/register` — perfil + password → `POST /auth/register` (sin campo admin; `admin: false`)
 - `/` — listado + filtros → `GET /activities`
 - `/activities/new` — formulario crear → `POST /activities`
 - `/activities/:externalId` — detalle, pronóstico, join/leave, link invitar

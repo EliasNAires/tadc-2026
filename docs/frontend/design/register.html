@@ -18,9 +18,9 @@
   </header>
 
   <main class="container">
-    <!-- ADR-015: POST /auth/register — siempre admin: false -->
+    <!-- ADR-016: POST /auth/register — username + password (+ phone, email); admin: false -->
     <h1 class="page-title">Registrarse</h1>
-    <p class="lead">Creá tu perfil. Los usuarios registrados desde la app nunca son administradores.</p>
+    <p class="lead">Creá tu perfil con usuario y contraseña. Los usuarios registrados desde la app nunca son administradores.</p>
 
     <div class="alert alert-info">
       Propuesta HTML: simula <code>POST /auth/register</code>. ¿Ya tenés cuenta? <a href="login.html">Iniciá sesión</a>.
@@ -31,13 +31,17 @@
         <label for="username">Nombre de usuario</label>
         <input type="text" id="username" name="username" placeholder="eze_runner" required autocomplete="username">
 
+        <label for="password">Contraseña</label>
+        <input type="password" id="password" name="password" required autocomplete="new-password" minlength="3">
+        <p class="hint">Más de 2 caracteres. Se guarda solo el hash en el servidor.</p>
+
         <label for="phone">Teléfono (E.164)</label>
         <input type="tel" id="phone" name="phone" placeholder="+5491123456789" required autocomplete="tel">
 
         <label for="email">Email</label>
         <input type="email" id="email" name="email" placeholder="eze@ejemplo.com" required autocomplete="email">
 
-        <p class="hint">El backend persiste <code>admin: false</code> y devuelve JWT. Para promover admin: actualizar directamente en base de datos.</p>
+        <p class="hint">El backend persiste <code>admin: false</code> y <code>password_hash</code>, y devuelve JWT. Sin cambio/recuperación de contraseña ni edición de perfil en estas entregas.</p>
 
         <div class="btn-group">
           <button type="submit" class="btn btn-primary">Registrarme</button>

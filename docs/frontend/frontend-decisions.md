@@ -31,16 +31,28 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 ## FED-010 — Login por teléfono y registro no-admin
 
 - **Fecha:** 2026-08-19
-- **Estado:** aceptada
+- **Estado:** reemplazada (ver FED-011)
 - **Pantallas afectadas:** `login.html`, `register.html`, header autenticado, `activity-join.html`
-- **Contexto:** ADR-015 separa login/registro; `admin` es booleano en BD/JWT; registro nunca crea admins.
+- **Contexto:** ADR-015 separaba login/registro; login era solo por teléfono.
+- **Decisión:** *(obsoleta)* `login.html` solo teléfono; `register.html` sin contraseña.
+- **Trazabilidad:** ADR-015; F-002, F-010.
+- **Alternativas descartadas:** —
+
+---
+
+## FED-011 — Login username + contraseña; registro con password
+
+- **Fecha:** 2026-08-20
+- **Estado:** aceptada
+- **Pantallas afectadas:** `login.html`, `register.html`, `activity-join.html`
+- **Contexto:** ADR-016 exige autenticación con `username` y contraseña hasheada; sin recovery ni update de usuario.
 - **Decisión:**
-  - `login.html`: solo teléfono → simula `POST /auth/login`.
-  - `register.html`: username + phone + email → simula `POST /auth/register` con `admin: false`.
-  - Enlaces cruzados login ↔ registro; join ofrece ambos CTAs.
-  - Nav Admin visible en mock de `admin-stats.html`; en React ocultar si JWT `admin !== true`.
-- **Trazabilidad:** ADR-015; F-002, F-010, F-017.
-- **Alternativas descartadas:** Pantalla única session; checkbox admin en registro.
+  - `login.html`: `username` + `password` → simula `POST /auth/login`.
+  - `register.html`: `username`, `password`, `phone`, `email` → simula `POST /auth/register` (`admin: false`, hash en servidor).
+  - Contraseña: longitud &gt; 2 (hint en UI); sin enlace “olvidé mi contraseña” ni pantalla de edición de perfil.
+  - Nav Admin: ocultar en React si JWT `admin !== true`.
+- **Trazabilidad:** ADR-016; F-002, F-010, F-017.
+- **Alternativas descartadas:** Login por teléfono sin password; flujos de recovery/cambio de password.
 
 ---
 
