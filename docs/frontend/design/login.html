@@ -3,58 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>404 Sol not found — Iniciar sesión</title>
+  <title>Iniciar sesión — PlanCast</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
-<body>
-  <header class="site-header">
-    <div class="inner">
-      <a class="brand" href="index.html">404 <span>Sol not found</span></a>
-      <nav class="nav-links" aria-label="Principal">
-        <a href="index.html">Explorar</a>
-        <a href="register.html">Registrarse</a>
-      </nav>
-    </div>
-  </header>
+<body class="auth-page">
+  <div class="auth-layout">
+    <aside class="auth-brand" aria-hidden="true">
+      <img src="../brand/logo.png" alt="PlanCast">
+    </aside>
 
-  <main class="container">
-    <!-- ADR-016: POST /auth/login — username + password → JWT -->
-    <h1 class="page-title">Iniciar sesión</h1>
-    <p class="lead">Ingresá tu usuario y contraseña. El backend verifica el hash y emite un JWT con tus claims, incluido <code>admin</code>.</p>
-
-    <div class="alert alert-info">
-      Propuesta HTML: simula <code>POST /auth/login</code> y redirección al listado. ¿No tenés cuenta? <a href="register.html">Registrate</a>.
-    </div>
-
-    <section class="card" style="max-width: 28rem;">
-      <form action="index.html" method="get">
-        <label for="username">Usuario</label>
-        <input type="text" id="username" name="username" placeholder="eze_runner" required autocomplete="username">
-
-        <label for="password">Contraseña</label>
-        <input type="password" id="password" name="password" required autocomplete="current-password" minlength="3">
-        <p class="hint">Mínimo 3 caracteres (longitud &gt; 2). Sin otras reglas de complejidad.</p>
-
-        <div class="btn-group">
-          <button type="submit" class="btn btn-primary">Iniciar sesión</button>
-          <a href="register.html" class="btn btn-outline">Crear cuenta</a>
+    <section class="auth-panel">
+      <div class="auth-panel-inner">
+        <div class="auth-mobile-logo">
+          <img src="../brand/logo.png" alt="PlanCast">
         </div>
-      </form>
-    </section>
+        <h1>Iniciar sesión</h1>
+        <p class="lead">Ingresá a PlanCast para ver y organizar tus actividades.</p>
 
-    <section class="card">
-      <h2>Claims simulados en el token</h2>
-      <pre class="mock-block">{
-  "sub": "a1b2c3d4-…",
-  "username": "eze_runner",
-  "phone": "+5491123456789",
-  "email": "eze@ejemplo.com",
-  "admin": false
-}</pre>
-      <p class="hint">El JWT no incluye <code>password</code> ni <code>password_hash</code>. Si <code>admin</code> es <code>true</code> en base, el claim refleja ese valor (solo vía BD).</p>
-    </section>
-  </main>
+        <form action="my-activities.html" method="get">
+          <label for="username">Usuario</label>
+          <input type="text" id="username" name="username" placeholder="eze_runner" required autocomplete="username">
 
-  <footer class="site-footer">API: POST /auth/login — entrega 2 migrará a React + Vite + shadcn/ui</footer>
+          <label for="password">Contraseña</label>
+          <input type="password" id="password" name="password" required autocomplete="current-password" minlength="3">
+          <p class="hint">Mínimo 3 caracteres.</p>
+
+          <button type="submit" class="btn btn-primary btn-block">Iniciar sesión</button>
+          <p class="hint" style="margin-top: 1rem; text-align: center;">
+            ¿No tenés cuenta? <a href="register.html">Registrate</a>
+          </p>
+        </form>
+      </div>
+    </section>
+  </div>
 </body>
 </html>

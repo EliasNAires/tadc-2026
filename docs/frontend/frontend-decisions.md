@@ -43,16 +43,90 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 ## FED-011 — Login username + contraseña; registro con password
 
 - **Fecha:** 2026-08-20
+- **Estado:** reemplazada (ver FED-012 / FED-013)
+- **Pantallas afectadas:** `login.html`, `register.html`
+- **Contexto:** ADR-016; layout anterior sin brand split.
+- **Decisión:** *(obsoleta en layout)* Login username+password; sin recovery.
+- **Trazabilidad:** ADR-016
+- **Alternativas descartadas:** —
+
+---
+
+## FED-012 — Brandbook PlanCast y limpieza de la propuesta UI
+
+- **Fecha:** 2026-08-20
 - **Estado:** aceptada
-- **Pantallas afectadas:** `login.html`, `register.html`, `activity-join.html`
-- **Contexto:** ADR-016 exige autenticación con `username` y contraseña hasheada; sin recovery ni update de usuario.
+- **Pantallas afectadas:** todas en `docs/frontend/design/`
+- **Contexto:** El producto se llama PlanCast; hay logo y colores de marca; la propuesta HTML mezclaba referencias técnicas (HU, endpoints, JWT).
 - **Decisión:**
-  - `login.html`: `username` + `password` → simula `POST /auth/login`.
-  - `register.html`: `username`, `password`, `phone`, `email` → simula `POST /auth/register` (`admin: false`, hash en servidor).
-  - Contraseña: longitud &gt; 2 (hint en UI); sin enlace “olvidé mi contraseña” ni pantalla de edición de perfil.
-  - Nav Admin: ocultar en React si JWT `admin !== true`.
-- **Trazabilidad:** ADR-016; F-002, F-010, F-017.
-- **Alternativas descartadas:** Login por teléfono sin password; flujos de recovery/cambio de password.
+  - Brandbook en `docs/frontend/brandbook.md` (logo `brand/logo.png`, `#001840`, `#0078F0`).
+  - Nombre **PlanCast** en toda la UI.
+  - Sin HU, endpoints ni detalles de backend en HTML/copy visible.
+  - Skill `frontend-designer` obliga a leer el brandbook siempre.
+- **Trazabilidad:** Pedido de producto; brand assets.
+- **Alternativas descartadas:** Mantener nombre de consigna en UI; comentarios técnicos en HTML.
+
+---
+
+## FED-013 — Auth split, calendario home y navbar PlanCast
+
+- **Fecha:** 2026-08-20
+- **Estado:** aceptada
+- **Pantallas afectadas:** `login.html`, `register.html`, `my-activities.html`, navbar global
+- **Contexto:** Se requiere identidad visual fuerte en auth y home tipo calendario.
+- **Decisión:**
+  - Login/registro: panel izquierdo con degradé + logo centrado; formulario a la derecha.
+  - Post-login: `my-activities.html` como calendario estilo Google Calendar; botón “Crear actividad” arriba a la derecha.
+  - Navbar: logo izq.; Mis Actividades / Explorar / Notificaciones al centro; username + Salir a la derecha.
+- **Trazabilidad:** Brandbook; skill frontend-designer layouts canónicos.
+- **Alternativas descartadas:** Lista simple como home; Crear en el navbar central.
+
+---
+
+## FED-014 — Popover de usuario y Admin condicional en navbar
+
+- **Fecha:** 2026-08-20
+- **Estado:** aceptada
+- **Pantallas afectadas:** navbar global autenticada, `admin-stats.html`
+- **Contexto:** Salir no debe ocupar el navbar; Admin solo para administradores.
+- **Decisión:**
+  - Username a la derecha abre un **popover** anclado debajo (no modal a pantalla completa) con Cerrar sesión.
+  - Nav central: Mis Actividades · Explorar · Notificaciones · Admin *(visible solo si admin)*.
+- **Trazabilidad:** Brandbook navbar; skill frontend-designer.
+- **Alternativas descartadas:** Modal centrado; Salir permanente en navbar; Admin siempre visible.
+
+---
+
+## FED-015 — Crear actividad en grupos; ubicación con mapa
+
+- **Fecha:** 2026-08-20
+- **Estado:** aceptada
+- **Pantallas afectadas:** `activity-create.html`
+- **Contexto:** La ubicación no debía pedirse como lat/lng manuales; el usuario elige lugar o punto en mapa.
+- **Decisión:**
+  - Formulario separado en grupos: Datos generales, Ubicación, Clima, Reprogramación.
+  - Ubicación: toggle “Buscar por lugar” / “Seleccionar en el mapa”, buscador arriba, mapa con pin.
+  - Latitud y longitud se derivan en campos ocultos a partir de la búsqueda o del click en el mapa.
+  - Mapa con **Leaflet + tiles CARTO Voyager** en la propuesta HTML.
+- **Trazabilidad:** Brandbook / skill frontend-designer.
+- **Alternativas descartadas:** Inputs visibles de lat/lng; mapa mock CSS; un solo bloque monolítico de formulario.
+
+---
+
+## FED-016 — Notificaciones con accionables por tipo
+
+- **Fecha:** 2026-08-20
+- **Estado:** aceptada
+- **Pantallas afectadas:** `notifications.html`
+- **Contexto:** Solo cuatro tipos de aviso; cada uno con acción clara salvo cancelación.
+- **Decisión:**
+  - Por empezar → botón “Ver actividad”
+  - Reprogramada → botón “Ver actividad”
+  - Cancelada → sin accionable
+  - Clima desfavorable / votación (automática o del organizador) → botón “Ir a votar”
+  - Filtro **No vistas** (default) / **Vistas**; selección por checkbox y botón “Marcar como leídas” para las seleccionadas.
+- **Trazabilidad:** Consigna HU-08/13; propuesta UI.
+- **Alternativas descartadas:** Enlaces solo en el título; marcar todas sin selección.
 
 ---
 

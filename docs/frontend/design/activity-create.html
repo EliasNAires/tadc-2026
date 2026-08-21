@@ -3,31 +3,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Crear actividad — 404 Sol not found</title>
+  <title>Crear actividad — PlanCast</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
   <header class="site-header">
     <div class="inner">
-      <a class="brand" href="index.html">404 <span>Sol not found</span></a>
-      <nav class="nav-links" aria-label="Principal">
+      <a class="brand-logo" href="my-activities.html" title="PlanCast">
+        <img src="../brand/logo-navbar.png" alt="PlanCast">
+      </a>
+      <nav class="nav-center" aria-label="Principal">
+        <a href="my-activities.html">Mis Actividades</a>
         <a href="index.html">Explorar</a>
-        <a href="my-activities.html">Mis actividades</a>
-        <a href="activity-create.html" aria-current="page">Crear</a>
         <a href="notifications.html">Notificaciones</a>
-        <span class="user-chip">@eze_runner</span>
       </nav>
+      <div class="nav-right">
+        <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
+        <div class="user-popover" id="user-menu" role="menu">
+          <p class="user-popover-name">eze_runner</p>
+          <a class="user-popover-item" href="login.html" role="menuitem"><span>Cerrar sesión</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></a>
+        </div>
+      </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- HU-01 a HU-04: CrearActividad + reglas embebidas en documento activities (DER desnormalizado) -->
+  <main class="container-wide">
     <h1 class="page-title">Crear actividad</h1>
-    <p class="lead">El organizador es el <code>sub</code> del JWT. Estado inicial: <span class="badge badge-propuesta">PROPUESTA</span>.</p>
+    <p class="lead">Completá cada grupo y publicá cuando esté listo.</p>
 
-    <form action="activity-detail.html" method="get">
-      <section class="card">
-        <h2>Datos generales</h2>
+    <form action="activity-detail.html" method="get" id="create-activity-form">
+      <div class="create-grid">
+      <section class="card form-group">
+        <h2>1. Datos generales</h2>
         <label for="title">Título</label>
         <input type="text" id="title" name="title" required placeholder="Running matutino en Palermo">
 
@@ -38,28 +46,14 @@
           <div>
             <label for="activity_type">Tipo</label>
             <select id="activity_type" name="activity_type" required>
-              <option>running</option>
-              <option>outdoor</option>
-              <option>mixed</option>
+              <option>Al aire libre</option>
+              <option>Techada</option>
+              <option>Mixta</option>
             </select>
           </div>
           <div>
             <label for="scheduled_at">Fecha y horario</label>
             <input type="datetime-local" id="scheduled_at" name="scheduled_at" required>
-          </div>
-        </div>
-
-        <label for="location_name">Ubicación</label>
-        <input type="text" id="location_name" name="location_name" required placeholder="Palermo, CABA">
-
-        <div class="form-row two">
-          <div>
-            <label for="latitude">Latitud</label>
-            <input type="number" step="any" id="latitude" name="latitude" placeholder="-34.57">
-          </div>
-          <div>
-            <label for="longitude">Longitud</label>
-            <input type="number" step="any" id="longitude" name="longitude" placeholder="-58.42">
           </div>
         </div>
 
@@ -75,66 +69,96 @@
         </div>
       </section>
 
-      <!-- HU-02 + HU-03: reglas climáticas y anticipación (embebidas en Activity) -->
-      <section class="card">
-        <fieldset>
-          <legend>Reglas climáticas (HU-02)</legend>
-          <div class="form-row two">
-            <div>
-              <label for="max_rain">Prob. lluvia máx. (%)</label>
-              <input type="number" id="max_rain" name="max_rain" min="0" max="100" value="30">
-            </div>
-            <div>
-              <label for="max_wind">Viento máx. (km/h)</label>
-              <input type="number" id="max_wind" name="max_wind" value="25">
-            </div>
+      <section class="card form-group" id="location-group">
+        <h2>2. Ubicación</h2>
+        <p class="hint" style="margin-top: 0;">Buscá un lugar o elegí un punto en el mapa. La posición queda marcada y se obtiene sola la latitud y longitud.</p>
+
+        <div class="location-mode" role="tablist" aria-label="Cómo elegir ubicación">
+          <button type="button" class="location-mode-btn is-active" data-mode="search" aria-pressed="true">Buscar por lugar</button>
+          <button type="button" class="location-mode-btn" data-mode="map" aria-pressed="false">Seleccionar en el mapa</button>
+        </div>
+
+        <div class="location-search" id="location-search-panel">
+          <label for="location_query">Buscar lugar</label>
+          <div class="location-search-row">
+            <input type="search" id="location_query" name="location_query" placeholder="Ej. Parque Centenario, Buenos Aires" autocomplete="off">
+            <button type="button" class="btn btn-outline" id="location-search-btn">Buscar</button>
           </div>
-          <div class="form-row two">
-            <div>
-              <label for="min_temp">Temp. mín. (°C)</label>
-              <input type="number" id="min_temp" name="min_temp" value="10">
-            </div>
-            <div>
-              <label for="max_temp">Temp. máx. (°C)</label>
-              <input type="number" id="max_temp" name="max_temp" value="32">
-            </div>
-          </div>
-          <label for="warning_anticipation">Anticipación alerta (HU-03)</label>
-          <select id="warning_anticipation" name="warning_anticipation">
-            <option>24 horas antes</option>
-            <option>12 horas antes</option>
-            <option>48 horas antes</option>
-          </select>
-        </fieldset>
+          <ul class="location-suggestions" id="location-suggestions" hidden></ul>
+        </div>
+
+        <p class="location-map-hint" id="location-map-hint" hidden>Hacé click en el mapa para fijar el punto.</p>
+
+        <div class="location-map" id="location-map" role="application" aria-label="Mapa de ubicación"></div>
+
+        <div class="location-selected" id="location-selected" hidden>
+          <p class="location-selected-label">Lugar elegido</p>
+          <p class="location-selected-name" id="location_name_display">—</p>
+        </div>
+
+        <input type="hidden" id="location_name" name="location_name" required>
+        <input type="hidden" id="latitude" name="latitude" required>
+        <input type="hidden" id="longitude" name="longitude" required>
       </section>
 
-      <!-- HU-04: política reprogramación embebida -->
-      <section class="card">
-        <fieldset>
-          <legend>Política de reprogramación (HU-04)</legend>
-          <label for="max_days_after">Días máx. hacia adelante</label>
-          <input type="number" id="max_days_after" name="max_days_after" min="1" value="3">
-
-          <div class="form-row two">
-            <div>
-              <label for="allowed_from">Horario desde</label>
-              <input type="time" id="allowed_from" name="allowed_from" value="10:00">
-            </div>
-            <div>
-              <label for="allowed_to">Horario hasta</label>
-              <input type="time" id="allowed_to" name="allowed_to" value="20:00">
-            </div>
+      <section class="card form-group">
+        <h2>3. Condiciones de clima</h2>
+        <div class="form-row two">
+          <div>
+            <label for="max_rain">Prob. lluvia máx. (%)</label>
+            <input type="number" id="max_rain" name="max_rain" min="0" max="100" value="30">
           </div>
-        </fieldset>
+          <div>
+            <label for="max_wind">Viento máx. (km/h)</label>
+            <input type="number" id="max_wind" name="max_wind" value="25">
+          </div>
+        </div>
+        <div class="form-row two">
+          <div>
+            <label for="min_temp">Temp. mín. (°C)</label>
+            <input type="number" id="min_temp" name="min_temp" value="10">
+          </div>
+          <div>
+            <label for="max_temp">Temp. máx. (°C)</label>
+            <input type="number" id="max_temp" name="max_temp" value="32">
+          </div>
+        </div>
+        <label for="warning_anticipation">Avisarme con anticipación de</label>
+        <select id="warning_anticipation" name="warning_anticipation">
+          <option>24 horas antes</option>
+          <option>12 horas antes</option>
+          <option>48 horas antes</option>
+        </select>
+      </section>
 
-        <div class="btn-group">
-          <button type="submit" class="btn btn-primary">Crear actividad</button>
-          <a href="index.html" class="btn btn-outline">Cancelar</a>
+      <section class="card form-group">
+        <h2>4. Reprogramación</h2>
+        <div class="form-row three">
+          <div>
+            <label for="max_days_after">Días máx. hacia adelante</label>
+            <input type="number" id="max_days_after" name="max_days_after" min="1" value="3">
+          </div>
+          <div>
+            <label for="allowed_from">Horario desde</label>
+            <input type="time" id="allowed_from" name="allowed_from" value="10:00">
+          </div>
+          <div>
+            <label for="allowed_to">Horario hasta</label>
+            <input type="time" id="allowed_to" name="allowed_to" value="20:00">
+          </div>
         </div>
       </section>
+      </div>
+
+      <div class="btn-group" style="margin-bottom: 2rem;">
+        <button type="submit" class="btn btn-primary">Crear actividad</button>
+        <a href="my-activities.html" class="btn btn-outline">Cancelar</a>
+      </div>
     </form>
   </main>
 
-  <footer class="site-footer">API: POST /activities — JWT requerido</footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="scripts/user-menu.js"></script>
+  <script src="scripts/location-picker.js"></script>
 </body>
 </html>

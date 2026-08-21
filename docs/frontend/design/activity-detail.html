@@ -3,26 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Running matutino — 404 Sol not found</title>
+  <title>Running matutino — PlanCast</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
   <header class="site-header">
     <div class="inner">
-      <a class="brand" href="index.html">404 <span>Sol not found</span></a>
-      <nav class="nav-links" aria-label="Principal">
+      <a class="brand-logo" href="my-activities.html" title="PlanCast">
+        <img src="../brand/logo-navbar.png" alt="PlanCast">
+      </a>
+      <nav class="nav-center" aria-label="Principal">
+        <a href="my-activities.html">Mis Actividades</a>
         <a href="index.html">Explorar</a>
-        <a href="my-activities.html">Mis actividades</a>
-        <a href="activity-create.html">Crear</a>
-        <span class="user-chip">@eze_runner</span>
+        <a href="notifications.html">Notificaciones</a>
       </nav>
+            <div class="nav-right">
+        <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
+        <div class="user-popover" id="user-menu" role="menu">
+          <p class="user-popover-name">eze_runner</p>
+          <a class="user-popover-item" href="login.html" role="menuitem"><span>Cerrar sesión</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></a>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- HU-05, HU-06, HU-07: detalle, participación, clima -->
     <header style="margin: 1.5rem 0 1rem;">
-      <span class="badge badge-confirmada">CONFIRMADA</span>
+      <span class="badge badge-confirmada">Confirmada</span>
       <h1 style="margin-top: 0.5rem;">Running matutino en Palermo</h1>
       <p class="lead">Sábado 23 ago 2026 · 08:00 · Palermo, CABA · Organiza <strong>maria_ok</strong></p>
     </header>
@@ -31,48 +38,42 @@
       <section class="card">
         <h2>Detalle</h2>
         <p>Salida grupal 5 km por el lago. Ritmo moderado.</p>
-        <p class="activity-meta">Tipo: running · 4 / 12 participantes · external_id: <code>a1b2…-uuid</code></p>
-
-        <!-- HU-06: SumarseAActividad / BajarseDeActividad — actualiza participants[] -->
+        <p class="activity-meta">Tipo: al aire libre · 4 / 12 participantes</p>
         <div class="btn-group">
           <button type="button" class="btn btn-primary">Sumarme</button>
           <button type="button" class="btn btn-outline">Bajarme</button>
         </div>
       </section>
 
-      <!-- HU-07: ConsultarPronosticoActividad -->
       <section class="card">
-        <h2>Pronóstico (HU-07)</h2>
+        <h2>Pronóstico</h2>
         <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.9rem;">
-          <li>Lluvia: 15% — dentro del umbral (30%)</li>
+          <li>Lluvia: 15%</li>
           <li>Temperatura: 18 °C</li>
           <li>Viento: 12 km/h</li>
         </ul>
-        <p class="hint" style="margin-top: 0.75rem;">Evaluación: clima aceptable según reglas embebidas.</p>
+        <p class="hint" style="margin-top: 0.75rem;">Condiciones dentro de lo aceptable para esta actividad.</p>
       </section>
     </div>
 
-    <!-- Invitación — link público con UUID de actividad -->
     <section class="card">
       <h2>Invitar participantes</h2>
-      <p class="hint">Compartí el link; el invitado inicia sesión y se suma con JWT.</p>
-      <pre class="mock-block">https://app.ejemplo.com/activities/a1b2-uuid/join</pre>
+      <p class="hint">Compartí este enlace con quienes quieras sumar.</p>
+      <pre class="mock-block" style="background: var(--muted); padding: 0.75rem; border-radius: var(--radius); font-size: 0.85rem;">https://plancast.app/join/running-palermo</pre>
       <button type="button" class="btn btn-outline">Copiar link</button>
     </section>
 
-    <!-- Organizador: acceso a votación si clima desfavorable -->
     <section class="card">
-      <h2>Votación activa (HU-09–11)</h2>
-      <div class="alert alert-warning">Clima desfavorable detectado — votación abierta hasta dom 18:00.</div>
+      <h2>Votación abierta</h2>
+      <div class="alert alert-warning">El clima no cumple las condiciones — hay alternativas para votar.</div>
       <a href="voting.html" class="btn btn-primary">Ver alternativas y votar</a>
     </section>
 
     <section class="card">
-      <h2>Reglas climáticas (embebidas)</h2>
+      <h2>Condiciones de clima</h2>
       <p class="activity-meta">Lluvia máx. 30% · Temp. 10–32 °C · Viento máx. 25 km/h · Alerta 24 h antes</p>
     </section>
   </main>
-
-  <footer class="site-footer">API: GET /activities/{external_id}, GET …/weather</footer>
+<script src="scripts/user-menu.js"></script>
 </body>
 </html>

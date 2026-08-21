@@ -3,41 +3,45 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>404 Sol not found — Actividades</title>
+  <title>Explorar — PlanCast</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
   <header class="site-header">
     <div class="inner">
-      <a class="brand" href="index.html">404 <span>Sol not found</span></a>
-      <nav class="nav-links" aria-label="Principal">
+      <a class="brand-logo" href="my-activities.html" title="PlanCast">
+        <img src="../brand/logo-navbar.png" alt="PlanCast">
+      </a>
+      <nav class="nav-center" aria-label="Principal">
+        <a href="my-activities.html">Mis Actividades</a>
         <a href="index.html" aria-current="page">Explorar</a>
-        <a href="my-activities.html">Mis actividades</a>
-        <a href="activity-create.html">Crear</a>
         <a href="notifications.html">Notificaciones</a>
-        <a href="admin-stats.html">Admin</a>
-        <span class="user-chip" title="JWT activo (mock)">@eze_runner</span>
-        <a href="login.html">Salir</a>
       </nav>
+            <div class="nav-right">
+        <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
+        <div class="user-popover" id="user-menu" role="menu">
+          <p class="user-popover-name">eze_runner</p>
+          <a class="user-popover-item" href="login.html" role="menuitem"><span>Cerrar sesión</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></a>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- HU-05: BuscarActividades -->
     <h1 class="page-title">Explorar actividades</h1>
-    <p class="lead">Buscá actividades al aire libre y consultá su estado y clima.</p>
+    <p class="lead">Encontrá actividades cerca tuyo y sumate.</p>
 
     <section class="card">
       <h2>Filtros</h2>
-      <form action="index.html" method="get">
-        <div class="form-row three">
+      <form action="index.html" method="get" class="filters-bar">
+        <div class="form-row three filters-fields">
           <div>
             <label for="type">Tipo</label>
             <select id="type" name="type">
               <option value="">Todos</option>
-              <option>running</option>
-              <option>outdoor</option>
-              <option>mixed</option>
+              <option>Al aire libre</option>
+              <option>Techada</option>
+              <option>Mixta</option>
             </select>
           </div>
           <div>
@@ -49,7 +53,9 @@
             <input type="date" id="date" name="date">
           </div>
         </div>
-        <button type="submit" class="btn btn-outline">Buscar</button>
+        <div class="filters-action">
+          <button type="submit" class="btn btn-primary">Buscar</button>
+        </div>
       </form>
     </section>
 
@@ -60,25 +66,24 @@
           <h3><a href="activity-detail.html">Running matutino en Palermo</a></h3>
           <p class="activity-meta">Sáb 23 ago · 08:00 · Palermo, CABA · 4/12 participantes</p>
         </div>
-        <span class="badge badge-confirmada">CONFIRMADA</span>
+        <span class="badge badge-confirmada">Confirmada</span>
       </article>
       <article class="activity-item">
         <div>
           <h3><a href="activity-detail.html">Fútbol 5 — Parque Centenario</a></h3>
           <p class="activity-meta">Dom 24 ago · 15:00 · Caballito · 8/10 participantes</p>
         </div>
-        <span class="badge badge-propuesta">PROPUESTA</span>
+        <span class="badge badge-propuesta">Propuesta</span>
       </article>
       <article class="activity-item">
         <div>
           <h3><a href="activity-detail.html">Trekking Costanera</a></h3>
           <p class="activity-meta">Vie 22 ago · 18:30 · Puerto Madero · reprogramada</p>
         </div>
-        <span class="badge badge-reprogramada">REPROGRAMADA</span>
+        <span class="badge badge-reprogramada">Reprogramada</span>
       </article>
     </section>
   </main>
-
-  <footer class="site-footer">Propuesta estática — API: GET /activities con JWT</footer>
+<script src="scripts/user-menu.js"></script>
 </body>
 </html>

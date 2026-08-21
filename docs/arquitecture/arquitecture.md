@@ -1,6 +1,7 @@
-# Arquitectura del sistema — 404 Sol not found
+# Arquitectura del sistema — PlanCast
 
 > Documento vivo mantenido por la skill `architecture-designer`.  
+> Producto: **PlanCast** (TP TACS 2026-C2, consigna *404 Sol not found*).  
 > Describe la arquitectura lógica y las **decisiones de implementación** cerradas (ver ADRs).  
 > Fuentes: `docs/sources/TP TACS 2026C2.pdf` (primaria), `docs/sources/tacs_2026c2_especificacion.md` (apoyo).
 

@@ -3,39 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sumarse a actividad — 404 Sol not found</title>
+  <title>Invitación — PlanCast</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
   <header class="site-header">
-    <div class="inner">
-      <a class="brand" href="index.html">404 <span>Sol not found</span></a>
+    <div class="inner" style="grid-template-columns: 1fr;">
+      <a class="brand-logo" href="login.html" title="PlanCast">
+        <img src="../brand/logo-navbar.png" alt="PlanCast">
+      </a>
     </div>
   </header>
 
   <main class="container">
-    <!-- HU-06: flujo de invitación por link — requiere sesión JWT antes de unirse -->
     <h1 class="page-title">Te invitaron a una actividad</h1>
-    <p class="lead">Link de invitación con <code>external_id</code> de la actividad.</p>
+    <p class="lead">Sumate con tu cuenta de PlanCast.</p>
 
     <section class="card">
-      <span class="badge badge-propuesta">PROPUESTA</span>
+      <span class="badge badge-propuesta">Propuesta</span>
       <h2 style="margin-top: 0.75rem;">Fútbol 5 — Parque Centenario</h2>
       <p class="activity-meta">Dom 24 ago · 15:00 · Caballito · 8/10 participantes</p>
       <p>Organiza <strong>juan_fut</strong></p>
     </section>
 
     <div class="alert alert-info">
-      Para sumarte necesitás iniciar sesión. El backend valida el JWT y agrega tu <code>user_id</code> a <code>participants[]</code>.
+      Para sumarte necesitás iniciar sesión o crear una cuenta.
     </div>
 
     <div class="btn-group">
       <a href="login.html" class="btn btn-primary">Iniciar sesión y sumarme</a>
-      <a href="register.html" class="btn btn-outline">Registrarme y sumarme</a>
-      <a href="activity-detail.html" class="btn btn-outline">Ver detalle completo</a>
+      <a href="register.html" class="btn btn-outline">Registrarme</a>
+      <a href="activity-detail.html" class="btn btn-outline">Ver detalle</a>
     </div>
   </main>
-
-  <footer class="site-footer">API: POST /activities/{external_id}/participants</footer>
 </body>
 </html>

@@ -1,6 +1,6 @@
-# 404 Sol not found — Backend
+# PlanCast — Backend
 
-Repositorio del **backend** del TP TACS 2026-C2 (*404 Sol not found*): API y lógica de dominio para organizar actividades colaborativas con evaluación climática, reprogramación y votaciones.
+Repositorio del **backend** de **PlanCast** (TP TACS 2026-C2, consigna *404 Sol not found*): API y lógica de dominio para organizar actividades colaborativas con evaluación climática, reprogramación y votaciones.
 
 El código de aplicación irá acá (entregas: esqueleto + API en memoria → **MongoDB** → despliegue en nube). La planificación del sistema vive en `docs/` y se mantiene con skills de agente en `.claude/skills/`.
 
@@ -35,6 +35,7 @@ Usamos documentos versionados y skills de IA (Cursor / Claude Code) para diseña
 | [`docs/arquitecture/arquitecture_decisions.md`](docs/arquitecture/arquitecture_decisions.md) | ADRs (decisiones cerradas y su contexto) |
 | [`docs/arquitecture/data_model.md`](docs/arquitecture/data_model.md) | Modelo de datos e identificadores |
 | [`docs/arquitecture/diagrams/`](docs/arquitecture/diagrams/) | DER normalizado (referencia) y **desnormalizado** (elegido) |
+| [`docs/frontend/brandbook.md`](docs/frontend/brandbook.md) | Identidad visual PlanCast |
 | [`docs/frontend/design/`](docs/frontend/design/) | Propuesta HTML navegable de pantallas |
 | [`docs/frontend/frontend-decisions.md`](docs/frontend/frontend-decisions.md) | Decisiones de UI (FED) |
 | [`docs/features/`](docs/features/) | Features técnicas implementables por entrega |
@@ -48,7 +49,7 @@ Las skills están en [`.claude/skills/`](.claude/skills/) (compatibles con Curso
 | Skill | Rol |
 |-------|-----|
 | `/architecture-designer` | Escribe y actualiza arquitectura, DER y ADRs a partir de la consigna |
-| `/frontend-designer` | Arma/modifica la propuesta HTML y registra decisiones de UI |
+| `/frontend-designer` | Brandbook + propuesta HTML y decisiones de UI (PlanCast) |
 | `/features-writer` | Descompone arquitectura + frontend en features con stack definido |
 
 Orden habitual:
