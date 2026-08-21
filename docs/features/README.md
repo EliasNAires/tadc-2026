@@ -1,4 +1,4 @@
-# Features — 404 Sol not found
+# Features — PlanCast
 
 Índice de features técnicas implementables. Mantenido por la skill `features-writer`.
 

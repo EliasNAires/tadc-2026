@@ -3,60 +3,129 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mis actividades — 404 Sol not found</title>
+  <title>Mis actividades — PlanCast</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
   <header class="site-header">
     <div class="inner">
-      <a class="brand" href="index.html">404 <span>Sol not found</span></a>
-      <nav class="nav-links" aria-label="Principal">
+      <a class="brand-logo" href="my-activities.html" title="PlanCast">
+        <img src="../brand/logo-navbar.png" alt="PlanCast">
+      </a>
+      <nav class="nav-center" aria-label="Principal">
+        <a href="my-activities.html" aria-current="page">Mis Actividades</a>
         <a href="index.html">Explorar</a>
-        <a href="my-activities.html" aria-current="page">Mis actividades</a>
-        <a href="activity-create.html">Crear</a>
         <a href="notifications.html">Notificaciones</a>
-        <span class="user-chip">@eze_runner</span>
       </nav>
+            <div class="nav-right">
+        <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
+        <div class="user-popover" id="user-menu" role="menu">
+          <p class="user-popover-name">eze_runner</p>
+          <a class="user-popover-item" href="login.html" role="menuitem"><span>Cerrar sesión</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></a>
+        </div>
+      </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- HU-12: ObtenerMisActividades — índice multikey participants.user_id -->
-    <h1 class="page-title">Mis actividades</h1>
-    <p class="lead">Actividades donde participás u organizás, filtradas por el <code>sub</code> del JWT.</p>
+  <main class="container-wide">
+    <div class="page-toolbar">
+      <div>
+        <h1 class="page-title">Mis actividades</h1>
+        <p class="lead" style="margin: 0.25rem 0 0;">Tu calendario de actividades en PlanCast.</p>
+      </div>
+      <a href="activity-create.html" class="btn btn-primary">Crear actividad</a>
+    </div>
 
-    <section class="card">
-      <h2>Organizo</h2>
-      <article class="activity-item">
-        <div>
-          <h3><a href="activity-detail.html">Running matutino en Palermo</a></h3>
-          <p class="activity-meta">Sáb 23 ago · 08:00 · 4 participantes</p>
+    <section class="calendar" aria-label="Calendario de actividades">
+      <div class="calendar-header">
+        <div class="calendar-nav">
+          <button type="button" class="btn btn-outline" aria-label="Mes anterior">‹</button>
+          <button type="button" class="btn btn-outline">Hoy</button>
+          <button type="button" class="btn btn-outline" aria-label="Mes siguiente">›</button>
         </div>
-        <span class="badge badge-confirmada">CONFIRMADA</span>
-      </article>
+        <h2>Agosto 2026</h2>
+        <div></div>
+      </div>
+
+      <div class="calendar-weekdays" aria-hidden="true">
+        <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+      </div>
+
+      <div class="calendar-grid">
+        <div class="calendar-cell muted"><span class="day-num">27</span></div>
+        <div class="calendar-cell muted"><span class="day-num">28</span></div>
+        <div class="calendar-cell muted"><span class="day-num">29</span></div>
+        <div class="calendar-cell muted"><span class="day-num">30</span></div>
+        <div class="calendar-cell muted"><span class="day-num">31</span></div>
+        <div class="calendar-cell"><span class="day-num">1</span></div>
+        <div class="calendar-cell"><span class="day-num">2</span></div>
+
+        <div class="calendar-cell"><span class="day-num">3</span></div>
+        <div class="calendar-cell"><span class="day-num">4</span></div>
+        <div class="calendar-cell"><span class="day-num">5</span></div>
+        <div class="calendar-cell"><span class="day-num">6</span></div>
+        <div class="calendar-cell"><span class="day-num">7</span></div>
+        <div class="calendar-cell"><span class="day-num">8</span></div>
+        <div class="calendar-cell"><span class="day-num">9</span></div>
+
+        <div class="calendar-cell"><span class="day-num">10</span></div>
+        <div class="calendar-cell"><span class="day-num">11</span></div>
+        <div class="calendar-cell"><span class="day-num">12</span></div>
+        <div class="calendar-cell"><span class="day-num">13</span></div>
+        <div class="calendar-cell"><span class="day-num">14</span></div>
+        <div class="calendar-cell"><span class="day-num">15</span></div>
+        <div class="calendar-cell"><span class="day-num">16</span></div>
+
+        <div class="calendar-cell"><span class="day-num">17</span></div>
+        <div class="calendar-cell"><span class="day-num">18</span></div>
+        <div class="calendar-cell"><span class="day-num">19</span></div>
+        <div class="calendar-cell today">
+          <span class="day-num">20</span>
+          <a class="cal-event propuesta" href="activity-detail.html">
+            <span class="cal-event-title">18:30 Trekking</span>
+            <span class="cal-event-meta">Propuesta · Puerto Madero</span>
+          </a>
+        </div>
+        <div class="calendar-cell"><span class="day-num">21</span></div>
+        <div class="calendar-cell">
+          <span class="day-num">22</span>
+          <a class="cal-event reprogramada" href="voting.html">
+            <span class="cal-event-title">18:30 Costanera</span>
+            <span class="cal-event-meta">Reprogramada · Costanera Sur</span>
+          </a>
+        </div>
+        <div class="calendar-cell">
+          <span class="day-num">23</span>
+          <a class="cal-event confirmada" href="activity-detail.html">
+            <span class="cal-event-title">08:00 Running</span>
+            <span class="cal-event-meta">Confirmada · Palermo</span>
+          </a>
+        </div>
+
+        <div class="calendar-cell">
+          <span class="day-num">24</span>
+          <a class="cal-event propuesta" href="activity-detail.html">
+            <span class="cal-event-title">15:00 Fútbol 5</span>
+            <span class="cal-event-meta">Propuesta · Parque Centenario</span>
+          </a>
+        </div>
+        <div class="calendar-cell"><span class="day-num">25</span></div>
+        <div class="calendar-cell"><span class="day-num">26</span></div>
+        <div class="calendar-cell"><span class="day-num">27</span></div>
+        <div class="calendar-cell"><span class="day-num">28</span></div>
+        <div class="calendar-cell"><span class="day-num">29</span></div>
+        <div class="calendar-cell"><span class="day-num">30</span></div>
+
+        <div class="calendar-cell"><span class="day-num">31</span></div>
+        <div class="calendar-cell muted"><span class="day-num">1</span></div>
+        <div class="calendar-cell muted"><span class="day-num">2</span></div>
+        <div class="calendar-cell muted"><span class="day-num">3</span></div>
+        <div class="calendar-cell muted"><span class="day-num">4</span></div>
+        <div class="calendar-cell muted"><span class="day-num">5</span></div>
+        <div class="calendar-cell muted"><span class="day-num">6</span></div>
+      </div>
     </section>
-
-    <section class="card">
-      <h2>Participo</h2>
-      <article class="activity-item">
-        <div>
-          <h3><a href="activity-detail.html">Fútbol 5 — Parque Centenario</a></h3>
-          <p class="activity-meta">Dom 24 ago · 15:00 · Organiza juan_fut</p>
-        </div>
-        <span class="badge badge-propuesta">PROPUESTA</span>
-      </article>
-      <article class="activity-item">
-        <div>
-          <h3><a href="voting.html">Trekking Costanera</a></h3>
-          <p class="activity-meta">Votación abierta — clima desfavorable</p>
-        </div>
-        <span class="badge badge-reprogramada">REPROGRAMADA</span>
-      </article>
-    </section>
-
-    <a href="activity-create.html" class="btn btn-primary">Crear nueva actividad</a>
   </main>
-
-  <footer class="site-footer">API: GET /users/me/activities</footer>
+<script src="scripts/user-menu.js"></script>
 </body>
 </html>

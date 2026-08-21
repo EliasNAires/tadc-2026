@@ -13,7 +13,7 @@ disable-model-invocation: true
 
 # Features Writer
 
-Skill responsable de describir **features técnicas implementables** del proyecto **404 Sol not found** (TP TACS 2026-C2).
+Skill responsable de describir **features técnicas implementables** del proyecto **PlanCast** (TP TACS 2026-C2).
 
 ## Archivos bajo responsabilidad
 

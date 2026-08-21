@@ -3,32 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Votación — Trekking Costanera</title>
+  <title>Votación — PlanCast</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
   <header class="site-header">
     <div class="inner">
-      <a class="brand" href="index.html">404 <span>Sol not found</span></a>
-      <nav class="nav-links" aria-label="Principal">
+      <a class="brand-logo" href="my-activities.html" title="PlanCast">
+        <img src="../brand/logo-navbar.png" alt="PlanCast">
+      </a>
+      <nav class="nav-center" aria-label="Principal">
+        <a href="my-activities.html">Mis Actividades</a>
         <a href="index.html">Explorar</a>
-        <a href="my-activities.html">Mis actividades</a>
-        <span class="user-chip">@eze_runner</span>
+        <a href="notifications.html">Notificaciones</a>
       </nav>
+            <div class="nav-right">
+        <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
+        <div class="user-popover" id="user-menu" role="menu">
+          <p class="user-popover-name">eze_runner</p>
+          <a class="user-popover-item" href="login.html" role="menuitem"><span>Cerrar sesión</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></a>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- HU-09, HU-10, HU-11: votación por reprogramación — documento votings con options[] -->
     <h1 class="page-title">Votación: Trekking Costanera</h1>
-    <p class="lead">Clima desfavorable. Elegí una alternativa de fecha/horario propuesta por el organizador.</p>
+    <p class="lead">El clima no ayuda. Elegí una fecha y horario alternativos.</p>
 
     <div class="alert alert-warning">
-      Quórum requerido: <strong>60%</strong> de participantes · Cierra dom 18:00 · Tu voto cuenta una sola vez.
+      Se necesita el acuerdo de la mayoría de participantes · Cierra domingo 18:00
     </div>
 
     <section class="card">
-      <h2>Alternativas (HU-10)</h2>
+      <h2>Alternativas</h2>
       <form action="activity-detail.html" method="get">
         <label class="vote-option">
           <span>
@@ -53,19 +61,17 @@
         </label>
 
         <div class="btn-group">
-          <button type="submit" class="btn btn-primary">Registrar voto (HU-11)</button>
-          <a href="activity-detail.html" class="btn btn-outline">Volver al detalle</a>
+          <button type="submit" class="btn btn-primary">Confirmar voto</button>
+          <a href="activity-detail.html" class="btn btn-outline">Volver</a>
         </div>
       </form>
     </section>
 
     <section class="card">
       <h2>Resultados parciales</h2>
-      <p class="activity-meta">Opción 1: 3 votos (25%) · Opción 2: 6 votos (50%) · Cancelar: 3 votos (25%)</p>
-      <p class="hint">12 participantes · 12 votos emitidos · quórum alcanzado cuando una opción supera 60%.</p>
+      <p class="activity-meta">Vie 29: 3 votos · Sáb 30: 6 votos · Cancelar: 3 votos</p>
     </section>
   </main>
-
-  <footer class="site-footer">API: GET/POST /votings/{external_id}/votes</footer>
+<script src="scripts/user-menu.js"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ disable-model-invocation: true
 
 # Architecture Designer
 
-Skill responsable de escribir y modificar la documentación de arquitectura del proyecto **404 Sol not found** (TP TACS 2026-C2).
+Skill responsable de escribir y modificar la documentación de arquitectura del proyecto **PlanCast** (TP TACS 2026-C2).
 
 ## Archivos bajo responsabilidad
 

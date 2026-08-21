@@ -3,29 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Estadísticas — Admin</title>
+  <title>Estadísticas — PlanCast</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
   <header class="site-header">
     <div class="inner">
-      <a class="brand" href="index.html">404 <span>Sol not found</span></a>
-      <nav class="nav-links" aria-label="Principal">
+      <a class="brand-logo" href="my-activities.html" title="PlanCast">
+        <img src="../brand/logo-navbar.png" alt="PlanCast">
+      </a>
+      <nav class="nav-center" aria-label="Principal">
+        <a href="my-activities.html">Mis Actividades</a>
         <a href="index.html">Explorar</a>
+        <a href="notifications.html">Notificaciones</a>
         <a href="admin-stats.html" aria-current="page">Admin</a>
-        <span class="user-chip" title="admin: true">@admin</span>
       </nav>
+            <div class="nav-right">
+        <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">admin</button>
+        <div class="user-popover" id="user-menu" role="menu">
+          <p class="user-popover-name">admin</p>
+          <a class="user-popover-item" href="login.html" role="menuitem"><span>Cerrar sesión</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></a>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- HU-14: ObtenerEstadisticas — requiere claim admin: true en JWT -->
-    <h1 class="page-title">Estadísticas del sistema</h1>
-    <p class="lead">Panel reservado para usuarios con <code>admin: true</code> en el JWT (asignado solo en base de datos).</p>
-
-    <div class="alert alert-info">
-      Acceso simulado con usuario admin. En productivo, el backend rechaza la ruta si el claim <code>admin</code> no es <code>true</code>.
-    </div>
+    <h1 class="page-title">Estadísticas</h1>
+    <p class="lead">Resumen de uso de la plataforma.</p>
 
     <section class="card">
       <h2>Resumen general</h2>
@@ -50,16 +55,10 @@
     </section>
 
     <section class="card">
-      <h2>Por estado de actividad</h2>
-      <p class="activity-meta">PROPUESTA: 45 · CONFIRMADA: 67 · REPROGRAMADA: 18 · CANCELADA: 8 · FINALIZADA: 4</p>
-    </section>
-
-    <section class="card">
-      <h2>Notificaciones enviadas (30 días)</h2>
-      <p class="activity-meta">WEATHER_WARNING: 34 · VOTING_OPENED: 22 · ACTIVITY_CONFIRMED: 56 · otros: 41</p>
+      <h2>Por estado</h2>
+      <p class="activity-meta">Propuesta: 45 · Confirmada: 67 · Reprogramada: 18 · Cancelada: 8 · Finalizada: 4</p>
     </section>
   </main>
-
-  <footer class="site-footer">API: GET /admin/statistics — JWT con admin: true</footer>
+<script src="scripts/user-menu.js"></script>
 </body>
 </html>
