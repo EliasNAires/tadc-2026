@@ -1,2 +1,12 @@
 .DS_Store
 **/.DS_Store
+
+# Codex (configuracion, instrucciones y worktrees locales)
+.codex/
+**/.codex/
+.agents/
+**/.agents/
+.codex-*
+**/.codex-*
+AGENTS.md
+**/AGENTS.md
