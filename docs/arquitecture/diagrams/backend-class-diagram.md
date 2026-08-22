@@ -35,14 +35,11 @@ class AuthController {
 }
 class ActivityController {
     +create(CreateActivityRequest) ActivityResponse
-    +get(UUID) ActivityResponse
-    +search(ActivityFilters) Page
     +join(UUID) void
     +leave(UUID) void
     +getWeather(UUID) WeatherResponse
 }
 class VotingController {
-    +get(UUID) VotingResponse
     +vote(UUID, VoteRequest) VoteResponse
     +addManualOption(UUID, OptionRequest) VotingOptionResponse
 }
