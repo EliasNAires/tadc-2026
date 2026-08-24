@@ -13,7 +13,7 @@ Esqueleto del servicio único Java 21 + Spring Boot con arquitectura en capas (p
 ## Alcance
 
 ### Incluye
-- Proyecto Maven/Gradle con Java 21 y Spring Boot 3.x
+- Proyecto Maven con Java 21 (LTS) y Spring Boot 4.1 (ADR-018)
 - Paquetes por capa: `api`, `application`, `domain`, `infrastructure`
 - Configuración externa (`application.yml`) para puerto, JWT secret, perfiles
 - Endpoint de salud (`/actuator/health` o equivalente)

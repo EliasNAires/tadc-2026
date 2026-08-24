@@ -8,7 +8,8 @@ El código de aplicación irá acá (entregas: esqueleto + API en memoria → **
 
 | Capa | Tecnología |
 |------|------------|
-| Backend | Java 21 + Spring Boot |
+| Backend | Java 21 (LTS) + Spring Boot 4.1 |
+| Build | Maven (con wrapper `mvnw`) |
 | Workers | Spring `@Scheduled` |
 | Persistencia E1 | En memoria |
 | Persistencia E2+ | MongoDB (DER desnormalizado) |
