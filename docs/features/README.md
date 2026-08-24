@@ -68,7 +68,7 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 
 | # | ID | Por qué va acá |
 |---|-----|----------------|
-| 1 | **F-001** Bootstrap | Proyecto, YAML, health, Security deny-all |
+| 1 | **F-001** Bootstrap | Proyecto, `.properties`, health, Security deny-all |
 | 2 | **F-003** Repos memoria | Puertos; Auth y actividades los necesitan |
 | 3 | **F-002** Auth JWT | Login/register; el resto de `/api` lleva Bearer |
 | 4 | **F-004** springdoc | `/man/swagger`; se va completando al agregar cada controller |

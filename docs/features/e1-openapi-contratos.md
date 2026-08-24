@@ -49,16 +49,15 @@ Generar **OpenAPI 3 automáticamente** desde los controllers (anotaciones + DTOs
 
 ## Contratos API
 
-Configuración (ejemplo):
+Configuración (ejemplo en `.properties`):
 
-```yaml
-springdoc:
-  api-docs:
-    path: /man/api-docs
-  swagger-ui:
-    path: /man/swagger
-    enabled: true   # false fuera de dev
+```properties
+springdoc.api-docs.path=/man/api-docs
+springdoc.swagger-ui.path=/man/swagger
+springdoc.swagger-ui.enabled=true
 ```
+
+(`enabled=false` fuera de `dev`, p. ej. en `application-prod.properties`.)
 
 ### `GET /man/swagger`
 
