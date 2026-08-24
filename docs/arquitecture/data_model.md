@@ -1,7 +1,7 @@
 # Modelo de datos conceptual (DER)
 
 > Documento vivo mantenido por la skill `architecture-designer`.  
-> Modelo conceptual alineado a documentos. Persistencia E2+: **MongoDB** (ADR-017). El DER describe agregados; el mapeo a colecciones Mongo está en [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md).
+> Modelo conceptual alineado a documentos. Persistencia E2+: **MongoDB 7.0** (ADR-017, ADR-025); en dev/test se levanta vía `spring-boot-docker-compose` (ADR-026). El DER describe agregados; el mapeo a colecciones Mongo está en [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md). Consultas que combinan o agregan datos de varias colecciones (p. ej. estadísticas de administración) se resuelven con el Aggregation Framework de Mongo, no en la aplicación (ADR-028).
 
 ---
 
@@ -47,14 +47,14 @@ Expuestas como recursos en la API:
 |----------|------|-------------|
 | `id` | string | Identificador interno de persistencia (PK). |
 | `externalId` | string (UUID) | Identificador público en API e integraciones (UK, inmutable). |
-| `username` | string | Nombre de usuario visible y único (UK). Identificador de login (ADR-016). |
+| `username` | string | Nombre de usuario visible y único (UK). Dato de perfil; ya no es el identificador de login (ver `email`, ADR-027). |
 | `passwordHash` | string | Hash de la contraseña (nunca en claro ni en JWT/API). |
 | `phone` | string (E.164) | Teléfono normalizado, único (UK). Incluido como claim en JWT. |
-| `email` | string | Correo electrónico, único (UK). Incluido como claim en JWT. |
+| `email` | string | Correo electrónico, único (UK). Identificador de login (ADR-027). Incluido como claim en JWT. |
 | `admin` | boolean | `false` por defecto. `true` solo vía actualización directa en base. Incluido como claim booleano en JWT. |
 | `createdAt` | datetime | Primer alta del usuario en el sistema. |
 
-Sesión vía **JWT** (ADR-014, ADR-015, ADR-016): claims `sub` (= `externalId`), `username`, `phone`, `email`, `admin`. Login: `username` + `password` (validación: longitud > 2). Registro siempre persiste `admin: false` y `passwordHash`. Sin cambio/recuperación de contraseña ni update de usuario en estas entregas. Organizador y participante son capacidades contextuales.
+Sesión vía **JWT** (ADR-014, ADR-015, ADR-027): claims `sub` (= `externalId`), `username`, `phone`, `email`, `admin`. Login: **`email`** + `password` (ADR-027; validación: longitud > 2). Registro siempre persiste `admin: false` y `passwordHash`. Esquema simple: sin confirmación de email, sin protección CSRF (ADR-027). Sin cambio/recuperación de contraseña ni update de usuario en estas entregas. Organizador y participante son capacidades contextuales.
 
 ### Entidades solo con `id` interno
 
@@ -73,7 +73,7 @@ Sesión vía **JWT** (ADR-014, ADR-015, ADR-016): claims `sub` (= `externalId`),
 
 | Entidad | Rol |
 |---------|-----|
-| **User** | Perfil con `username`, `passwordHash`, `phone`, `email`; `id` + `externalId`; sesión JWT (ADR-012/014/016) |
+| **User** | Perfil con `username`, `passwordHash`, `phone`, `email`; `id` + `externalId`; sesión JWT; login por `email` (ADR-012/014/027) |
 | **Activity** | Agregado raíz principal del dominio |
 | **ActivityParticipant** | Relación usuario–actividad con estado *(opción A)* |
 | **WeatherRule** | Umbrales climáticos por actividad *(opción A)* |
