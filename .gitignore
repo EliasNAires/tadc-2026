@@ -10,3 +10,12 @@
 **/.codex-*
 AGENTS.md
 **/AGENTS.md
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# Build
+target/
+**/target/
