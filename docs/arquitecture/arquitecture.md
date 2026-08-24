@@ -162,7 +162,7 @@ stateDiagram-v2
     FINALIZADA --> [*]
 ```
 
-
+La transición de `PROPUESTA` a `CONFIRMADA` ocurre de forma automática en el momento en que la cantidad de participantes activos (`participantsCount`) es mayor o igual que el mínimo de participantes configurado (`minParticipants`) (ver ADR-024). Si por la baja de un participante el conteo cae por debajo de `minParticipants`, el estado de la actividad regresa automáticamente a `PROPUESTA`.
 
 ---
 
@@ -554,8 +554,8 @@ Puntos **aún abiertos**. Lo cerrado está en ADRs (incl. ADR-018 versiones; ADR
 
 ### Actividades (pendiente)
 
-- Evento exacto `PROPUESTA` → `CONFIRMADA`.
-- ¿Mínimo de participantes afecta confirmación?
+- ~~Evento exacto `PROPUESTA` → `CONFIRMADA`~~ → automática al alcanzar `minParticipants` (ADR-024).
+- ~~¿Mínimo de participantes afecta confirmación?~~ → Sí, es la condición de confirmación automática (ADR-024).
 - Plazo para sumarse/bajarse.
 - ¿Cancelación manual por organizador?
 

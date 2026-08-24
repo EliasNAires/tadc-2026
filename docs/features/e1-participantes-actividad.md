@@ -4,7 +4,7 @@
 - **Entrega:** 1
 - **Estado:** Draft
 - **Casos de uso:** `SumarseAActividad`, `BajarseDeActividad` (HU-06)
-- **ADR relacionados:** ADR-009, ADR-013, ADR-014
+- **ADR relacionados:** ADR-009, ADR-013, ADR-014, ADR-024
 
 ## Descripción
 
@@ -18,6 +18,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 - `DELETE /api/activities/{externalId}/participants/me` — JWT; remueve participante
 - Validación: no superar `maxParticipants`, no duplicar usuario
 - Concurrencia: rechazar join si cupo lleno (409)
+- Transición automática de estado: si el nuevo participante hace que `participantsCount >= minParticipants`, el estado de la actividad pasa automáticamente a `CONFIRMADA` (ADR-024). Si la baja de un participante hace que `participantsCount < minParticipants`, el estado de la actividad regresa automáticamente a `PROPUESTA` (ADR-024).
 
 ### No incluye
 - Notificación al organizador al join *(E2 — F-014)*
@@ -26,8 +27,10 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 ## Criterios de aceptación
 
 - [ ] Join autenticado incrementa `participants[]` y respeta `maxParticipants`
+- [ ] Al alcanzar `minParticipants` de la actividad, el estado cambia a `CONFIRMADA` (ADR-024)
 - [ ] Segundo join del mismo usuario → 409
 - [ ] Delete remueve al usuario del array
+- [ ] Al descender de `minParticipants` tras un leave, el estado cambia a `PROPUESTA` (ADR-024)
 - [ ] GET join sin JWT devuelve datos mínimos para landing
 - [ ] Actividad inexistente → 404
 - [ ] Índice `participants.userId` actualizado en repositorio (F-003)
@@ -86,6 +89,12 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 **When** `POST /api/activities/{externalId}/participants`
 **Then** 201; `participantsCount` incrementado; elemento en `participants[]` con `userId` y `joinedAt`
 
+### SumarseAActividad_alcanzaMinimo — happy
+
+**Given** actividad en estado `PROPUESTA` con `minParticipants: 2` y `participantsCount: 1`
+**When** `POST /api/activities/{externalId}/participants` con JWT de otro usuario
+**Then** 201; `participantsCount` pasa a 2; la actividad cambia su estado a `CONFIRMADA` (ADR-024)
+
 ### SumarseAActividad_cupoLleno — error
 
 **Given** `participantsCount` = `maxParticipants`
@@ -97,6 +106,12 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 **Given** el usuario del JWT está inscripto
 **When** `DELETE /api/activities/{externalId}/participants/me`
 **Then** 204; el usuario ya no figura en `participants[]`
+
+### BajarseDeActividad_caeBajoMinimo — happy
+
+**Given** actividad en estado `CONFIRMADA` con `minParticipants: 3` y `participantsCount: 3`
+**When** `DELETE /api/activities/{externalId}/participants/me` por uno de los participantes (no el organizador)
+**Then** 204; `participantsCount` pasa a 2; la actividad cambia su estado a `PROPUESTA` (ADR-024)
 
 ## Frontend (React / Vite / shadcn)
 
