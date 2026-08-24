@@ -41,7 +41,7 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 | **Build** | Maven exclusivamente (wrapper `mvnw` versionado en el repo) | API REST, dominio, puertos/adaptadores, `@Scheduled` workers, **Spring Security + JWT** |
 | **Frontend** | React + Vite + shadcn/ui | SPA; consume API REST |
 | **Servidor web** | Nginx | Estáticos del frontend + reverse proxy a la API |
-| **Persistencia** | En memoria (entrega 1) → **MongoDB** (entrega 2+) | Adaptador intercambiable (ADR-002, ADR-017) |
+| **Persistencia** | En memoria (entrega 1) → **MongoDB 7.0** (entrega 2+) | Adaptador intercambiable (ADR-002, ADR-017, ADR-025); en dev/test se levanta vía `spring-boot-docker-compose` (ADR-026) |
 | **Despliegue backend** | **Servicio único** | Monitor, notificador y API en el mismo proceso JVM |
 
 Los workers de segundo plano (**Monitor**, cierre de votaciones, **Notificador**) no son procesos separados: son componentes Spring ejecutados por el scheduler del mismo servicio.
@@ -65,9 +65,9 @@ Reglas climáticas por tipo de actividad, sugerencia de mejores días, historial
 | **Canal de notificaciones** | Medio de entrega de eventos (UI, push, Telegram, etc.)                                       | Puerto de integración |
 
 
-### Identidad y acceso (ADR-012, ADR-014, ADR-015, ADR-016)
+### Identidad y acceso (ADR-012, ADR-014, ADR-015, ADR-027)
 
-Login con **`username` + `password`**. La contraseña se persiste como **`passwordHash`**. Los **endpoints exigen JWT** con claims del usuario (sin incluir el hash).
+Login con **`email` + `password`** (ADR-027; reemplaza el login por `username` de ADR-016). La contraseña se persiste como **`passwordHash`**. Los **endpoints exigen JWT** con claims del usuario (sin incluir el hash). Esquema deliberadamente simple: **sin confirmación de email**, **sin protección CSRF** (API *stateless* autenticada por `Authorization: Bearer <JWT>`, sin cookies de sesión) y sin otras medidas que agreguen fricción — la robustez del esquema de autenticación no es objetivo del TP.
 
 ```mermaid
 flowchart TD
@@ -81,7 +81,7 @@ flowchart TD
     DB[(users.admin)]
 
     Register -->|admin false + passwordHash| JWT
-    Login --> DB
+    Login -->|email + password| DB
     DB --> JWT
     JWT --> API
     JWT --> Create
@@ -94,14 +94,14 @@ flowchart TD
 
 | Flujo | Comportamiento |
 |-------|----------------|
-| **Registro** | Cliente envía `username`, `password`, `phone`, `email`; backend valida password (longitud &gt; 2), persiste `passwordHash`, `admin: false`, y devuelve **JWT**. |
-| **Login** | Cliente envía `username` + `password`; backend verifica hash y devuelve JWT con claim **`admin`** leído de base. |
+| **Registro** | Cliente envía `username`, `password`, `phone`, `email`; backend valida password (longitud &gt; 2), persiste `passwordHash`, `admin: false`, y devuelve **JWT**. `username` queda como dato de perfil (no se usa para login). |
+| **Login** | Cliente envía `email` + `password` (ADR-027); backend busca por `email`, verifica hash y devuelve JWT con claim **`admin`** leído de base. |
 | **Requests API** | Header `Authorization: Bearer <token>`; backend extrae claims. |
 | **Crear actividad** | `sub` (externalId) del JWT queda como organizador. |
 | **Invitar** | Link con `externalId` (UUID) de la actividad. |
 | **Participar** | Usuario hace login (o registro) y se suma con token autenticado. |
 | **Admin** | Claim booleano **`admin: true`** en JWT; se asigna **solo en base de datos** (sin UI ni API de promoción). |
-| **Fuera de alcance** | Cambio/recuperación de contraseña; update de usuario/perfil. |
+| **Fuera de alcance** | Cambio/recuperación de contraseña; update de usuario/perfil; confirmación de email; protección CSRF (ADR-027). |
 
 #### Claims del JWT (orientativos)
 
@@ -282,7 +282,7 @@ flowchart TB
 | Generación de alternativas   | Aplicación + Dominio | Propone fechas/horarios válidos con buen clima           | Política reprogramación, pronósticos |
 | Motor de votaciones          | Aplicación + Dominio | Abrir, registrar votos, cerrar, quórum, ganador          | Repositorio votaciones, dominio      |
 | Orquestación notificaciones  | Aplicación           | Decide qué notificar; delega entrega                     | Puerto notificaciones                |
-| Estadísticas                 | Aplicación           | Métricas admin (creadas, reprogramadas, consultas clima) | Repositorios, observaciones clima    |
+| Estadísticas                 | Aplicación           | Métricas admin (creadas, reprogramadas, consultas clima); resueltas con agregación en MongoDB (ADR-028) | Repositorios, observaciones clima    |
 | Monitor de actividades       | Worker `@Scheduled`  | Ciclo: evaluar clima → votación → notificar              | Repositorios, clima, votaciones      |
 | Planificador                 | Worker `@Scheduled`  | Dispara monitor y cierre de votaciones                     | Monitor, Votaciones                  |
 | Notificador                  | Worker `@Scheduled`  | Entrega notificaciones pendientes                        | Puerto notificaciones                |
@@ -464,7 +464,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 
 | ID    | Regla                                                          | Impacto arquitectónico                                |
 | ----- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| RB-01 | Usuarios distinguibles con credenciales                        | `User` con perfil + `passwordHash`; sesión **JWT** (`sub`, `username`, `phone`, `email`, `admin`) — ADR-012/014/015/016 |
+| RB-01 | Usuarios distinguibles con credenciales                        | `User` con perfil + `passwordHash`; login por **`email`** (ADR-027); sesión **JWT** (`sub`, `username`, `phone`, `email`, `admin`) — ADR-012/014/015/027 |
 | RB-02 | Capacidad máxima al sumarse                                    | Validación en dominio + persistencia atómica          |
 | RB-03 | Reglas climáticas propias por actividad                        | WeatherRule embebido/enlazado a Activity              |
 | RB-04 | Alternativas dentro del rango del organizador                  | ReschedulingPolicy en generador                       |
@@ -486,12 +486,12 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | Requisito                     | Implicación de diseño                                                                          |
 | ----------------------------- | ---------------------------------------------------------------------------------------------- |
 | **Testabilidad**              | Dominio de clima, alternativas y votaciones sin proveedor externo; dobles de prueba en puertos |
-| **Escalabilidad**             | Monitor stateless o con locks; caché clima; sin colas manuales (consigna)                      |
+| **Escalabilidad**             | Monitor stateless o con locks; caché clima; sin colas manuales (consigna); servidor stateless y liviano, consultas compuestas resueltas por agregación en MongoDB en vez de en la app (ADR-028) |
 | **Resiliencia clima**         | Caché, reintentos, distinguir "desfavorable" vs "no consultable"; app usable sin clima         |
 | **Idempotencia**              | No duplicar votaciones/notificaciones/resoluciones por mismo evento                            |
 | **Concurrencia**              | Capacidad, votos simultáneos, cierre vs voto, monitor concurrente                              |
-| **Seguridad**                 | JWT en endpoints; secretos por configuración; validación entrada; admin por claim booleano `admin` (ADR-015) |
-| **Portabilidad**              | Contenedor + composición local reproducible; despliegue nube sin perder local                  |
+| **Seguridad**                 | JWT en endpoints; secretos por configuración; validación entrada; admin por claim booleano `admin` (ADR-015); esquema de auth deliberadamente simple, sin CSRF ni confirmación de email (ADR-027) |
+| **Portabilidad**              | Contenedor + composición local reproducible; despliegue nube sin perder local; dev/test levanta MongoDB vía `spring-boot-docker-compose` (ADR-026) |
 | **API documentada**           | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna)                               |
 | **Usabilidad / promoción**    | Frontend + integración Telegram (condición promoción, PDF)                                     |
 | **Load test**                 | Arquitectura medible (latencia, concurrencia, monitor)                                         |
@@ -531,7 +531,7 @@ JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring 
 
 ## 10. Conflictos y decisiones pendientes
 
-Puntos **aún abiertos**. Lo cerrado está en ADRs (incl. ADR-018 versiones; ADR-019 votación; ADR-020 caché/monitor).
+Puntos **aún abiertos**. Lo cerrado está en ADRs (incl. ADR-018 versiones; ADR-019 votación; ADR-020 caché/monitor; ADR-025 versión MongoDB; ADR-026 `spring-boot-docker-compose`; ADR-027 login por email/sin CSRF; ADR-028 server liviano + agregación).
 
 ### Conflictos entre fuentes
 
@@ -685,16 +685,17 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 
 | Tema | Decisión |
 |------|----------|
-| Identidad | Perfil + login/registro con password + **JWT** (`admin` booleano) (ADR-014, ADR-015, ADR-016) |
-| Auth | Spring Security + JWT **sin expiración** (ADR-022); `passwordHash`; password longitud &gt; 2; admin solo en BD (ADR-016) |
+| Identidad | Perfil + login/registro con password + **JWT** (`admin` booleano) (ADR-014, ADR-015); login por **email** (ADR-027, reemplaza ADR-016) |
+| Auth | Spring Security + JWT **sin expiración** (ADR-022); `passwordHash`; password longitud &gt; 2; admin solo en BD; esquema simple **sin CSRF ni confirmación de email** (ADR-027) |
 | Backend | Java 21 (LTS) + Spring Boot 4.1.1, servicio único (ADR-010, ADR-011, ADR-018) |
 | Workers | `@Scheduled` en el mismo servicio: Monitor, Notificador (ADR-011) |
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |
 | DER | Desnormalizado — opción B (ADR-013) |
-| Persistencia E2+ | **MongoDB** (ADR-017) |
+| Persistencia E2+ | **MongoDB 7.0** (ADR-017, ADR-025); dev/test vía `spring-boot-docker-compose` (ADR-026) |
 | Votaciones | Quórum absoluto; un voto con cambio; cierre X h antes; reprogramar / mantener / cancelar (ADR-019) |
 | Clima / monitor | Caché geohash 5 + TTL 1 h; worker cada 10 min (ADR-020) |
 | Invitaciones | Link con UUID de actividad (ADR-009/012) |
 | JSON / persistencia | camelCase (Jackson + Mongo default, ADR-021); `id` interno no se expone |
 | Rutas HTTP | Endpoints funcionales bajo `/api`; excepciones `/actuator/**` y `/man/**` (ADR-023) |
+| Escalabilidad server-side | Server stateless liviano; consultas compuestas por agregación en MongoDB (ADR-028) |
 

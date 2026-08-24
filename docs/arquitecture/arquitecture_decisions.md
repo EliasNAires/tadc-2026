@@ -115,7 +115,8 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Alternativas descartadas:** Mantener solo teléfono como ID público — inconsistente con ADR-008.
 
 > **Nota (ADR-014):** La identificación por header `X-User-Phone` queda reemplazada por JWT con claims del usuario.  
-> **Nota (ADR-016):** Se agrega `passwordHash`; login por `username` + contraseña.
+> **Nota (ADR-016):** Se agrega `passwordHash`; login por `username` + contraseña.  
+> **Nota (ADR-027):** El login pasa de `username` a `email` + contraseña; ADR-016 queda reemplazada en ese punto.
 
 ## ADR-010 — Stack tecnológico de implementación
 
@@ -185,7 +186,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 ## ADR-016 — Login con username y contraseña (hash); sin recuperación ni update de usuario
 
 - **Fecha:** 2026-08-20
-- **Estado:** aceptada
+- **Estado:** reemplazada (ver ADR-027) — el login pasa de `username` a `email`; el resto de la decisión (hash, validación mínima, alcance excluido) se mantiene
 - **Contexto:** Se requiere autenticación con credenciales propias. El login por teléfono sin contraseña (ADR-015) no alcanza. No se contempla en estas entregas cambio/recuperación de contraseña ni update de perfil de usuario.
 - **Decisión:**
   - **`POST /api/auth/login`:** body `username` + `password`. Busca usuario por `username` (UK), verifica contraseña contra **`passwordHash`** persistido. Emite JWT (claims ADR-014/015: sin incluir el hash ni la contraseña en claro).
@@ -201,7 +202,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 ## ADR-017 — MongoDB como base de datos NoSQL
 
 - **Fecha:** 2026-08-20
-- **Estado:** aceptada
+- **Estado:** aceptada *(versión concreta: ver ADR-025; mecanismo de arranque en dev/test: ver ADR-026)*
 - **Contexto:** ADR-002 y ADR-013 definen agregados documentales sin fijar el motor. Entrega 2 exige NoSQL; el equipo eligió el producto concreto.
 - **Decisión:** Usar **MongoDB** como base de datos de persistencia a partir de entrega 2. Colecciones alineadas al DER desnormalizado (`users`, `activities`, `votings`, `votes`, `notifications`, `weatherObservations`). `id` interno puede ser `ObjectId` (o string equivalente); `externalId` sigue siendo UUID expuesto en API. En local: servicio MongoDB en `docker-compose` junto a la app; en nube: instancia/SaaS MongoDB según despliegue (E3).
 - **Consecuencias:** Adaptador Spring Data MongoDB / driver Mongo detrás de los mismos puertos que memoria (F-011). Perfil de configuración `mongodb` (o `nosql`) con URI por variables de entorno. No acoplar dominio al driver. Testcontainers Mongo recomendado para integración.
@@ -313,3 +314,54 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - Al crearse la actividad, dado que el organizador es automáticamente el primer participante, si `minParticipants == 1` se crea en estado `CONFIRMADA`. Si `minParticipants > 1`, se crea en `PROPUESTA`.
 - **Consecuencias:** El monitor de clima solo necesita procesar actividades en estado `CONFIRMADA` o `REPROGRAMADA`. Se deben actualizar las especificaciones de las features F-005 (Crear actividad) y F-007 (Participantes) para reflejar esta lógica y agregar casos de uso (GWT) de prueba.
 - **Alternativas descartadas:** Confirmación manual por el organizador exclusivamente (descartada para maximizar la automatización del flujo); confirmación automática solo al inicio del monitoreo.
+
+---
+
+## ADR-025 — Versión concreta de MongoDB: 7.0
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** ADR-017 fijó MongoDB como motor NoSQL sin comprometer una versión concreta. Al configurar el entorno local (`compose.yaml`) era necesario fijar el tag de imagen.
+- **Decisión:** Usar **MongoDB 7.0** en todos los entornos (dev, test, y como referencia para E3), por ser la última versión estable con compatibilidad amplia sobre las distribuciones de Linux vigentes. Se fija como tag de imagen `mongo:7.0` en `compose.yaml` (F-011/ADR-026).
+- **Consecuencias:** El driver de Mongo (Spring Data MongoDB) y cualquier uso de agregaciones (ver ADR-028) deben ser compatibles con features de MongoDB 7.0. En despliegue a nube (E3), si se usa un servicio administrado, elegir la oferta que soporte la versión 7.0.
+- **Alternativas descartadas:** MongoDB 8.0 — el equipo prioriza la versión con mayor tiempo de estabilidad probada sobre Linux por sobre la última release; MongoDB 6.0 — versión anterior sin necesidad de quedarse por detrás dado que 7.0 ya es estable.
+
+---
+
+## ADR-026 — `spring-boot-docker-compose` para levantar MongoDB en dev/test
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** ADR-017 definía "servicio MongoDB en `docker-compose` junto a la app" en local, sin fijar el mecanismo concreto de arranque. Se busca que levantar el entorno de desarrollo y de tests no requiera pasos manuales (`docker compose up` aparte) ni configurar la URI de conexión a mano.
+- **Decisión:** Agregar la dependencia **`spring-boot-docker-compose`** (`scope=runtime`, `optional=true`) al `pom.xml` del módulo `spring-boot-app`, junto con un `compose.yaml` en la raíz del módulo que define el servicio `mongo` (imagen `mongo:7.0`, ver ADR-025). Spring Boot detecta el archivo automáticamente al ejecutar la app o los tests, levanta el contenedor e inyecta las propiedades de conexión sin configuración manual. En `application-dev.properties`: `spring.docker.compose.lifecycle-management=start-and-stop` (arranca y detiene el contenedor junto con la app). En `application-prod.properties`: `spring.docker.compose.enabled=false` (producción usa la instancia/SaaS MongoDB real de ADR-017, nunca un contenedor efímero).
+- **Consecuencias:** Un desarrollador solo necesita correr `./mvnw spring-boot:run` (perfil `dev`) o los tests; el contenedor de Mongo se levanta y se apaga solo. No hace falta documentar una URI manual para desarrollo local. El perfil `prod` no depende de Docker Compose en absoluto.
+- **Alternativas descartadas:** `docker compose up` manual antes de levantar la app — un paso extra que además hay que recordar detener; Testcontainers como único mecanismo — cubre bien los tests de integración pero no resuelve el arranque para `spring-boot:run` en desarrollo interactivo.
+
+---
+
+## ADR-027 — Login por email + contraseña, esquema simple sin verificación ni CSRF (reemplaza ADR-016 en el campo de login)
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** ADR-016 fijaba el login por `username` + contraseña. El equipo decidió simplificar hacia `email` + contraseña como credencial de login, reafirmando además que el objetivo del TP no es tener un esquema de autenticación robusto, sino uno funcional y sencillo de mantener durante el desarrollo.
+- **Decisión:**
+  - **`POST /api/auth/login`:** body `email` + `password` (en lugar de `username`). Busca el usuario por `email` (UK, ya definido en ADR-012), verifica la contraseña contra `passwordHash`. Emite JWT con los mismos claims de ADR-014 (incluye `username` como dato de perfil, aunque deje de usarse para autenticar).
+  - Se mantiene **Spring Security + JWT** (ADR-014) como mecanismo de autenticación, por ser la opción que mejor escala para una API stateless: no hay sesión ni estado de login guardado en el servidor, cualquier instancia puede validar el token de forma independiente.
+  - El esquema se mantiene deliberadamente simple: **sin confirmación de email** (el usuario queda activo apenas se registra), **sin protección CSRF** (`http.csrf(csrf -> csrf.disable())` en la configuración de Spring Security, válido porque la API es *stateless*, sin cookies de sesión, y se autentica con `Authorization: Bearer <JWT>`), y sin ninguna otra medida adicional (rate limiting, bloqueo de cuenta, 2FA, etc.) que agregue fricción al desarrollo del TP.
+  - El resto de ADR-016 se mantiene sin cambios: hash de contraseña (BCrypt vía Spring Security), validación mínima (contraseña de más de 2 caracteres), y alcance excluido (sin cambio/recuperación de contraseña, sin `PUT`/`PATCH` de usuario).
+- **Consecuencias:** Repositorio de login pasa de `findByUsername` a `findByEmail`. `POST /api/auth/register` no cambia su body (sigue pidiendo `username`, `password`, `phone`, `email`); `username` queda como dato de perfil, no como credencial de login. Credenciales inválidas siguen respondiendo 401 `INVALID_CREDENTIALS` sin distinguir cuál campo falló.
+- **Alternativas descartadas:** Mantener `username` como login (ADR-016 original) — descartado para simplificar el flujo de login desde la UI; agregar confirmación de email o protección CSRF — fuera de alcance porque el objetivo del TP no es la robustez del esquema de autenticación, y ambas medidas agregan fricción de desarrollo sin requisito de consigna que las exija.
+
+---
+
+## ADR-028 — Server side liviano y consultas por agregación para maximizar throughput
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** Para escalar el proyecto horizontalmente sin fricción, el equipo definió un criterio general de diseño para el backend y el acceso a datos, más allá de las decisiones puntuales ya tomadas (JWT sin sesión en ADR-014/022, caché de clima en ADR-020).
+- **Decisión:**
+  - El servidor Spring Boot se mantiene **stateless** entre requests: sin sesión HTTP, sin estado de negocio en memoria de proceso más allá de la caché de clima ya definida (ADR-020). Esto permite agregar instancias detrás de un balanceador sin sticky sessions.
+  - Las consultas que combinan, filtran o agregan datos (listados con filtros compuestos, estadísticas de administración, reportes) se resuelven con el **Aggregation Framework de MongoDB** (`$match`, `$group`, `$lookup`, `$project`, etc.) ejecutado en el motor de base, en lugar de traer documentos crudos a la aplicación y procesarlos en Java.
+  - El código de aplicación (casos de uso, controllers) se mantiene lo más liviano posible: transformación de DTOs y orquestación, sin lógica de cómputo pesado sobre colecciones completas en el proceso Java.
+- **Consecuencias:** Los repositorios Spring Data MongoDB exponen métodos de agregación (`AggregationOperation` / `MongoTemplate.aggregate`) para las consultas compuestas. Se reduce el tráfico de red entre la app y la base (la base filtra/agrupa antes de devolver resultados) y la carga de CPU en el proceso Java. Facilita escalar horizontalmente agregando réplicas del backend sin coordinar estado compartido.
+- **Alternativas descartadas:** Traer documentos completos y agregarlos en Java (más tráfico de red y CPU en la aplicación, no escala bien); mantener estado de sesión o cachés de negocio en memoria del proceso (rompe el escalado horizontal sin sticky sessions).
