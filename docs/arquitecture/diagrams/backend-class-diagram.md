@@ -1,6 +1,6 @@
 # Diagramas de clases del backend — PlanCast
 
-> Vista lógica propuesta para Java 21 + Spring Boot. Los diagramas se separan por capa para mantenerlos legibles. Están alineados con la arquitectura en capas, el DER desnormalizado y los ADR vigentes.
+> Vista lógica propuesta para Java 21 + Spring Boot 4.1. Los diagramas se separan por capa para mantenerlos legibles. Están alineados con la arquitectura en capas, el DER desnormalizado y los ADR vigentes.
 
 ## Mapa de capas
 

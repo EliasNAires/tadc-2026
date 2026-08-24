@@ -41,7 +41,8 @@ Si falta información para una feature → registrar en la feature como **Pendie
 
 | Capa | Tecnología |
 |------|------------|
-| Backend | **Java 21 + Spring Boot** — API REST, dominio, adaptadores, **Spring Security + JWT** |
+| Build | **Maven** — wrapper `mvnw` versionado; comandos en features usan `./mvnw` |
+| Backend | **Java 21 (LTS) + Spring Boot 4.1** — API REST, dominio, adaptadores, **Spring Security + JWT** |
 | Workers | **`@Scheduled`** en el **mismo servicio** (Monitor, Notificador, cierre votaciones) |
 | Frontend | **React + Vite + shadcn/ui** |
 | Servidor | **Nginx** — estáticos + reverse proxy `/api` |

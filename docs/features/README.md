@@ -6,7 +6,8 @@
 
 | Capa | Tecnología |
 |------|------------|
-| Backend | Java 21 + Spring Boot (servicio único) |
+| Backend | Java 21 (LTS) + Spring Boot 4.1 (servicio único) — ADR-018 |
+| Build | Maven — wrapper `mvnw` versionado (ADR-018) |
 | Workers | Spring `@Scheduled` (Monitor, Notificador, cierre votaciones) |
 | Frontend | React + Vite + shadcn/ui |
 | Servidor | Nginx |

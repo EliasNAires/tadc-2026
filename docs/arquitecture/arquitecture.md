@@ -37,7 +37,8 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 
 | Capa | Tecnología | Rol |
 |------|------------|-----|
-| **Backend** | Java 21 + Spring Boot | API REST, dominio, puertos/adaptadores, `@Scheduled` workers, **Spring Security + JWT** |
+| **Backend** | Java 21 (LTS) + Spring Boot 4.1 |
+| **Build** | Maven (wrapper `mvnw` versionado en el repo) | API REST, dominio, puertos/adaptadores, `@Scheduled` workers, **Spring Security + JWT** |
 | **Frontend** | React + Vite + shadcn/ui | SPA; consume API REST |
 | **Servidor web** | Nginx | Estáticos del frontend + reverse proxy a la API |
 | **Persistencia** | En memoria (entrega 1) → **MongoDB** (entrega 2+) | Adaptador intercambiable (ADR-002, ADR-017) |
@@ -179,7 +180,7 @@ flowchart TB
         BOT[Canal conversacional / Telegram]
     end
 
-    subgraph Backend[Servicio único — Java 21 + Spring Boot]
+    subgraph Backend[Servicio único — Java 21 + Spring Boot 4.1]
         API[Orquestador API REST]
 
         subgraph Application[Capa de aplicación]
@@ -689,7 +690,7 @@ La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiem
 |------|----------|
 | Identidad | Perfil + login/registro con password + **JWT** (`admin` booleano) (ADR-014, ADR-015, ADR-016) |
 | Auth | Spring Security + JWT + `password_hash`; password longitud &gt; 2; admin solo en BD (ADR-016) |
-| Backend | Java 21 + Spring Boot, servicio único (ADR-010, ADR-011) |
+| Backend | Java 21 (LTS) + Spring Boot 4.1, servicio único (ADR-010, ADR-011, ADR-018) |
 | Workers | `@Scheduled` en el mismo servicio: Monitor, Notificador (ADR-011) |
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |
 | DER | Desnormalizado — opción B (ADR-013) |

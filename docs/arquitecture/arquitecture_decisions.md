@@ -120,10 +120,10 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 ## ADR-010 — Stack tecnológico de implementación
 
 - **Fecha:** 2026-08-19
-- **Estado:** aceptada
+- **Estado:** aceptada — versiones concretas refinadas por **ADR-018**
 - **Contexto:** Tras consolidar la arquitectura lógica, el equipo cerró las tecnologías para las entregas.
 - **Decisión:**
-  - **Backend:** Java 21 + Spring Boot (API REST, dominio, adaptadores de persistencia/clima/notificaciones).
+  - **Backend:** Java 21 + Spring Boot — versiones concretas en ADR-018 (API REST, dominio, adaptadores de persistencia/clima/notificaciones).
   - **Frontend:** React + Vite + shadcn/ui; servido en producción con **Nginx** (estáticos + reverse proxy hacia la API).
   - **Contenedor:** composición local reproducible (consigna entrega 1).
 - **Consecuencias:** La documentación lógica (capas, puertos) se implementa sobre Spring Boot. El frontend consume la API REST; shadcn/ui como biblioteca de componentes. Nginx termina TLS y enruta `/api` al backend en despliegue.
@@ -206,3 +206,26 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Decisión:** Usar **MongoDB** como base de datos de persistencia a partir de entrega 2. Colecciones alineadas al DER desnormalizado (`users`, `activities`, `votings`, `votes`, `notifications`, `weather_observations`). `id` interno puede ser `ObjectId` (o string equivalente); `external_id` sigue siendo UUID expuesto en API. En local: servicio MongoDB en `docker-compose` junto a la app; en nube: instancia/SaaS MongoDB según despliegue (E3).
 - **Consecuencias:** Adaptador Spring Data MongoDB / driver Mongo detrás de los mismos puertos que memoria (F-011). Perfil de configuración `mongodb` (o `nosql`) con URI por variables de entorno. No acoplar dominio al driver. Testcontainers Mongo recomendado para integración.
 - **Alternativas descartadas:** Cassandra/DynamoDB/Couchbase — más complejidad operativa sin beneficio para el alcance del TP; dejar motor indefinido — retrasa F-011 y compose.
+
+---
+
+## ADR-018 — Versiones concretas de Java y Spring Boot (Java 21 LTS + Spring Boot 4.1)
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** ADR-010 fijó el stack (Java + Spring Boot) sin comprometer versiones mayores. Al crear el módulo `spring-boot-app` se generó el proyecto con **Spring Boot 4.1.1 + Java 26**, mientras la documentación de features indicaba "Spring Boot 3.x". Era necesario cerrar ambas versiones y alinear código y documentación antes de comenzar la implementación de features.
+- **Decisión:**
+  - **Java 21 (LTS).** Se descarta Java 26: es una *feature release* de ciclo corto, **no LTS**, cuyo soporte finaliza en **septiembre de 2026** — antes del cierre del TP y del despliegue en nube de la Entrega 3.
+  - **Spring Boot 4.1.1.** Se mantiene la versión con la que se generó el proyecto. Spring Boot 4.1 requiere Java 17 como mínimo y es compatible hasta Java 26, por lo que **Java 21 es una combinación soportada**.
+  - **Maven como herramienta de build**, con el **wrapper (`mvnw` / `mvnw.cmd`) versionado en el repo**. La versión de Maven queda fijada en `spring-boot-app/.mvn/wrapper/maven-wrapper.properties` (hoy **3.9.16**), no en el `pom.xml`: así todo el equipo y el pipeline de CI compilan con la misma versión sin instalarla a mano. Los comandos documentados usan `./mvnw` (`mvnw.cmd` en Windows), nunca `mvn` del sistema.
+  - **Nombres de starters según Spring Boot 4.** La modularización de Spring Boot 4.0 renombró artefactos respecto de la serie 3.x. En este proyecto rigen los nombres nuevos: `spring-boot-starter-webmvc` (ex `-web`), `spring-boot-starter-data-mongodb`, `spring-boot-starter-mongodb`, `spring-boot-starter-security`, y los starters de test por módulo (`-webmvc-test`, `-data-mongodb-test`, `-mongodb-test`, `-security-test`) en lugar del antiguo `spring-boot-starter-test` monolítico.
+- **Consecuencias:**
+  - `spring-boot-app/pom.xml`: `<java.version>21</java.version>`; el `parent` permanece en `4.1.1`.
+  - Todo el equipo debe usar **JDK 21** localmente; la imagen base del `Dockerfile` (F-001) y el runtime de nube (F-016) también.
+  - Al buscar documentación o ejemplos, tener presente que la mayoría del material disponible asume Spring Boot 3.x: los nombres de starters y algunas APIs difieren. La referencia primaria es la documentación oficial de Spring Boot 4.1, no tutoriales de la serie 3.
+  - Se actualizan las menciones de versiones en `README.md`, `docs/features/README.md`, `docs/features/e1-bootstrap-spring-boot.md`, `docs/arquitecture/arquitecture.md`, el diagrama de clases y las skills `architecture-designer` y `features-writer`.
+  - Un cambio futuro de versión mayor requiere un ADR nuevo que supersede a este.
+- **Alternativas descartadas:**
+  - **Spring Boot 3.5 + Java 21** — coincidía con la documentación previa y cuenta con mucho más material de referencia, pero implicaba revertir el `pom.xml` ya commiteado y renunciar a la línea con soporte más largo. Sigue siendo la opción de repliegue si la escasez de material sobre Boot 4 resulta un obstáculo real durante la Entrega 1.
+  - **Spring Boot 4.1 + Java 26** — estado original del `pom.xml`; descartado por el fin de soporte de Java 26 en septiembre de 2026.
+  - **Java 25 (LTS)** — soporte más extenso que Java 21, pero sin beneficio concreto para el alcance del TP y obligaba a modificar la versión ya documentada en toda la planificación.

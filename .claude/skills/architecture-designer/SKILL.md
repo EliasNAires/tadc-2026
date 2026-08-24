@@ -100,7 +100,7 @@ Numeración secuencial (`ADR-001`, `ADR-002`, …). No borrar entradas; marcar c
 
 ## Qué NO hacer
 
-- No elegir stack distinto al decidido (Java 21/Spring Boot, React/Vite/shadcn/Nginx) salvo nueva ADR.
+- No elegir stack distinto al decidido (Java 21 LTS/Spring Boot 4.1, React/Vite/shadcn/Nginx) salvo nueva ADR.
 - No escribir código de implementación.
 - No modificar `docs/frontend/` ni `docs/features/` (otras skills).
 - No duplicar la especificación completa; `arquitecture.md` es la vista arquitectónica consolidada.
