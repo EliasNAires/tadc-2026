@@ -2,7 +2,7 @@
 
 - **ID:** F-008
 - **Entrega:** 1
-- **Estado:** lista
+- **Estado:** Draft
 - **Casos de uso:** `ConsultarPronosticoActividad` (HU-07)
 - **ADR relacionados:** ADR-005, ADR-001, ADR-020
 
@@ -92,7 +92,7 @@ No se expone el nombre del proveedor en el JSON (dominio agnóstico). Log de inf
 |----------|---------|
 | Ruta(s) | `/activities/:externalId` — sección pronóstico |
 | Componentes | `WeatherPanel`, badges aceptable/desfavorable, estado no disponible |
-| API consumida | `GET .../weather` |
+| API consumida | `GET /api/activities/{externalId}/weather` |
 
 ### Pendiente UI (wireframe)
 - Badges de veredicto (aceptable / desfavorable)

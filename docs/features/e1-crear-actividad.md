@@ -2,7 +2,7 @@
 
 - **ID:** F-005
 - **Entrega:** 1
-- **Estado:** lista
+- **Estado:** Draft
 - **Casos de uso:** `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion` (HU-01–04)
 - **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021
 
@@ -17,7 +17,7 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta y 
 - Validaciones: título, tipo, ubicación, `scheduledAt`, min/max participantes
 - Campos embebidos: `maxRainProbability`, temperaturas, viento, `warningAnticipation`, `votingClosesHoursBefore`, `requiredQuorum`, `maxDaysAfter`, `allowedFrom`/`allowedTo`
 - `organizerId` desde JWT; generación `externalId`
-- `participants[]` inicial vacío o con organizador *(definir en implementación — incluir organizador como participante recomendado)*
+- `participants[]` se inicializa con el organizador en estado `ACTIVE`; el organizador cuenta para capacidad, mínimo, quórum y votaciones
 
 ### No incluye
 - Edición parcial de reglas (`PUT .../weather-rules` — extensión E2)
@@ -27,6 +27,7 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta y 
 ## Criterios de aceptación
 
 - [ ] POST autenticado crea actividad con status `PROPUESTA`, UUID, `votingClosesHoursBefore` y `requiredQuorum` (enteros &gt; 0)
+- [ ] La actividad se crea con el organizador dentro de `participants[]` y `participantsCount: 1`
 - [ ] Sin JWT → 401
 - [ ] `maxParticipants` < `minParticipants` → 400
 - [ ] Reglas climáticas y política persistidas en el mismo documento (memoria)
@@ -96,7 +97,7 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 
 **Given** JWT válido; body con reglas, `votingClosesHoursBefore` y `requiredQuorum` &gt; 0
 **When** `POST /api/activities`
-**Then** 201; `status` `PROPUESTA`; `externalId` UUID; `organizerExternalId` = `sub`; reglas y política en el mismo documento; body camelCase (contrato GET detalle)
+**Then** 201; `status` `PROPUESTA`; `externalId` UUID; `organizerExternalId` = `sub`; organizador incluido en `participants[]`; reglas y política en el mismo documento; body camelCase (contrato GET detalle)
 
 ### CrearActividad_sinJwt — error
 

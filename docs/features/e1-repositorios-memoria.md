@@ -2,7 +2,7 @@
 
 - **ID:** F-003
 - **Entrega:** 1
-- **Estado:** lista
+- **Estado:** Ready
 - **Casos de uso:** *(infraestructura persistencia)*
 - **ADR relacionados:** ADR-002, ADR-008, ADR-013
 

@@ -1,0 +1,118 @@
+# Catálogo de errores de API — PlanCast
+
+> Contrato central de errores para todos los endpoints funcionales bajo `/api/**`. Este documento es normativo: las features pueden agregar contexto, pero no inventar otro código para una condición ya catalogada.
+
+## Formato de respuesta
+
+Toda respuesta de error funcional usa JSON en camelCase y el siguiente formato:
+
+```json
+{
+  "code": "ACTIVITY_NOT_FOUND",
+  "message": "No se encontró la actividad solicitada."
+}
+```
+
+Reglas:
+
+- `code` es estable, está escrito en `UPPER_SNAKE_CASE` y es el valor que deben interpretar frontend y tests.
+- `message` es una explicación legible; puede mejorar sin romper el contrato.
+- No se devuelven stack traces, secretos, contraseñas, tokens, nombres de clases ni identificadores internos.
+- Una misma condición debe producir el mismo `code` en todos los endpoints.
+- Los endpoints técnicos `/actuator/**` y `/man/**` pueden conservar el formato provisto por Spring Boot/springdoc.
+
+## Uso de status HTTP
+
+| Status | Uso |
+|--------|-----|
+| `400 Bad Request` | Request, body o query inválidos. |
+| `401 Unauthorized` | Falta autenticación o la credencial es inválida. |
+| `403 Forbidden` | El usuario está autenticado, pero no posee la capacidad requerida. |
+| `404 Not Found` | El recurso solicitado no existe o no pertenece al usuario autenticado. |
+| `409 Conflict` | La operación entra en conflicto con el estado actual o con una unicidad existente. |
+| `500 Internal Server Error` | Fallo inesperado no representado por un error funcional. |
+
+## Errores generales
+
+| HTTP | Código | Condición | Mensaje orientativo |
+|------|--------|-----------|---------------------|
+| 400 | `VALIDATION_ERROR` | Body incompleto, JSON válido pero datos inválidos o lista requerida vacía. | `La solicitud contiene datos inválidos.` |
+| 400 | `INVALID_QUERY_PARAMETER` | Query param desconocido, mal formado o con valor no admitido. | `Uno o más parámetros de búsqueda son inválidos.` |
+| 401 | `AUTHENTICATION_REQUIRED` | Falta el header `Authorization: Bearer`. | `Se requiere autenticación.` |
+| 401 | `INVALID_TOKEN` | JWT mal formado, firma inválida o claims requeridos ausentes. | `El token de acceso es inválido.` |
+| 403 | `ADMIN_REQUIRED` | El JWT es válido, pero `admin != true`. | `Se requiere acceso de administrador.` |
+| 500 | `INTERNAL_ERROR` | Excepción inesperada. | `Ocurrió un error interno.` |
+
+## Autenticación y usuarios
+
+| HTTP | Código | Condición | Features |
+|------|--------|-----------|----------|
+| 401 | `INVALID_CREDENTIALS` | Username inexistente o contraseña incorrecta. No se distingue cuál falló. | F-002 |
+| 409 | `USER_ALREADY_EXISTS` | Ya existe `username`, `phone` o `email`. | F-002 |
+| 401 | `INVALID_TELEGRAM_SECRET` | El webhook recibe un secreto de Telegram ausente o incorrecto. | F-018 |
+
+## Actividades y participantes
+
+| HTTP | Código | Condición | Features |
+|------|--------|-----------|----------|
+| 404 | `ACTIVITY_NOT_FOUND` | No existe la actividad identificada por `externalId`. | F-005, F-007, F-008, F-012 |
+| 409 | `ACTIVITY_FULL` | La actividad alcanzó `maxParticipants`. | F-007 |
+| 409 | `ALREADY_PARTICIPATING` | El usuario ya es participante activo de la actividad. | F-007 |
+| 404 | `PARTICIPATION_NOT_FOUND` | El usuario intenta abandonar una actividad en la que no participa activamente. | F-007 |
+| 403 | `ORGANIZER_REQUIRED` | La operación solo puede realizarla el organizador de la actividad. | F-012 |
+
+## Votaciones y reprogramación
+
+| HTTP | Código | Condición | Features |
+|------|--------|-----------|----------|
+| 404 | `VOTING_NOT_FOUND` | No existe la votación identificada por `externalId`. | F-012, F-013 |
+| 404 | `OPEN_VOTING_NOT_FOUND` | La actividad no posee una votación abierta. | F-012 |
+| 404 | `VOTING_OPTION_NOT_FOUND` | La opción indicada no pertenece a la votación. | F-013 |
+| 403 | `PARTICIPANT_REQUIRED` | El usuario no participa de la actividad asociada a la votación. | F-013 |
+| 409 | `VOTING_NOT_OPEN` | Se intenta agregar una opción o votar cuando la votación no está `OPEN`. | F-012, F-013 |
+| 409 | `RESCHEDULING_OPTION_OUTSIDE_POLICY` | La alternativa manual queda fuera de la política de reprogramación. | F-012 |
+
+## Notificaciones
+
+| HTTP | Código | Condición | Features |
+|------|--------|-----------|----------|
+| 404 | `NOTIFICATION_NOT_FOUND` | La notificación no existe o no pertenece al usuario autenticado. | F-014 |
+
+## Mapeo por endpoint
+
+| Endpoint | Códigos propios posibles |
+|----------|--------------------------|
+| `POST /api/auth/register` | `VALIDATION_ERROR`, `USER_ALREADY_EXISTS` |
+| `POST /api/auth/login` | `VALIDATION_ERROR`, `INVALID_CREDENTIALS` |
+| `POST /api/activities` | `VALIDATION_ERROR` |
+| `GET /api/activities` | `INVALID_QUERY_PARAMETER` |
+| `GET /api/activities/{externalId}` | `ACTIVITY_NOT_FOUND` |
+| `GET /api/activities/{externalId}/join` | `ACTIVITY_NOT_FOUND` |
+| `POST /api/activities/{externalId}/participants` | `ACTIVITY_NOT_FOUND`, `ACTIVITY_FULL`, `ALREADY_PARTICIPATING` |
+| `DELETE /api/activities/{externalId}/participants/me` | `ACTIVITY_NOT_FOUND`, `PARTICIPATION_NOT_FOUND` |
+| `GET /api/activities/{externalId}/weather` | `ACTIVITY_NOT_FOUND` |
+| `POST /api/activities/{externalId}/rescheduling-options` | `ACTIVITY_NOT_FOUND`, `VOTING_NOT_FOUND`, `ORGANIZER_REQUIRED`, `VOTING_NOT_OPEN`, `RESCHEDULING_OPTION_OUTSIDE_POLICY` |
+| `GET /api/votings/open?activity=...` | `ACTIVITY_NOT_FOUND`, `OPEN_VOTING_NOT_FOUND` |
+| `GET /api/votings/{externalId}` | `VOTING_NOT_FOUND`, `PARTICIPANT_REQUIRED` |
+| `POST /api/votings/{externalId}/votes` | `VOTING_NOT_FOUND`, `VOTING_OPTION_NOT_FOUND`, `PARTICIPANT_REQUIRED`, `VOTING_NOT_OPEN` |
+| `GET /api/votings/{externalId}/results` | `VOTING_NOT_FOUND`, `PARTICIPANT_REQUIRED` |
+| `PATCH /api/users/me/notifications/{externalId}/read` | `NOTIFICATION_NOT_FOUND` |
+| `POST /api/users/me/notifications/read` | `VALIDATION_ERROR`, `NOTIFICATION_NOT_FOUND` |
+| `GET /api/admin/statistics` | `ADMIN_REQUIRED` |
+| `POST /api/telegram/webhook` | `VALIDATION_ERROR`, `INVALID_TELEGRAM_SECRET` |
+
+Además de los códigos propios, todo endpoint protegido puede responder `AUTHENTICATION_REQUIRED` o `INVALID_TOKEN`. Cualquier endpoint funcional puede responder `INTERNAL_ERROR` ante un fallo inesperado.
+
+## Casos que no son errores HTTP
+
+- Una búsqueda sin resultados responde `200` con `items: []`.
+- Si los tres proveedores meteorológicos fallan, `GET /api/activities/{externalId}/weather` responde `200` con `evaluation: "UNAVAILABLE"`.
+- Cambiar un voto existente es una operación válida y responde `200`.
+- Marcar como leída una notificación ya leída es idempotente y responde `200`.
+
+## Implementación esperada
+
+- Un `@RestControllerAdvice` transforma excepciones de aplicación/dominio en este contrato.
+- Spring Security usa un `AuthenticationEntryPoint` para `AUTHENTICATION_REQUIRED` / `INVALID_TOKEN` y un `AccessDeniedHandler` para errores `403`.
+- OpenAPI declara el mismo schema `ApiError` para respuestas `4xx` y `500`.
+- Los tests verifican status HTTP y `code`; no deben depender del texto exacto de `message`.

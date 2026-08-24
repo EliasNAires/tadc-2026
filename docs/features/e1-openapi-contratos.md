@@ -2,9 +2,9 @@
 
 - **ID:** F-004
 - **Entrega:** 1
-- **Estado:** lista
+- **Estado:** Ready
 - **Casos de uso:** *(documentación API — §9 arquitecture)*
-- **ADR relacionados:** ADR-008, ADR-014, ADR-015, ADR-021
+- **ADR relacionados:** ADR-008, ADR-014, ADR-015, ADR-021, ADR-023
 
 ## Descripción
 
@@ -13,13 +13,13 @@ Generar **OpenAPI 3 automáticamente** desde los controllers (anotaciones + DTOs
 ## Alcance
 
 ### Incluye
-- Dependencia `springdoc-openapi-starter-webmvc-ui` (Spring Boot 3)
+- Dependencia `springdoc-openapi-starter-webmvc-ui` en una versión compatible con Spring Boot 4.1.1
 - Anotaciones en API (`@Operation`, `@ApiResponse`, `@Schema` en DTOs) según contratos de F-002 y F-005–F-008 (E1); E2/E3 se documentan al implementar esos controllers
 - Security scheme JWT Bearer (`Authorization`)
 - Register DTO **sin** campo `admin`
 - Swagger UI en `GET /man/swagger`
 - JSON OpenAPI en `GET /man/api-docs`
-- Habilitado en perfil `dev`; deshabilitado (o no publicado) en prod
+- Habilitado en perfil `dev`; no publicado en perfil `prod` (responde 404)
 - Rutas `/man/swagger/**` y `/man/api-docs/**` públicas en `dev` (F-001 Security)
 
 ### No incluye
@@ -33,7 +33,7 @@ Generar **OpenAPI 3 automáticamente** desde los controllers (anotaciones + DTOs
 - [ ] `GET /man/api-docs` devuelve OpenAPI 3 generado (no archivo estático)
 - [ ] Cada endpoint E1 implementado aparece con request, response y JWT sí/no
 - [ ] Schema de register no incluye `admin`
-- [ ] Errores 4xx/5xx documentan `{ "code", "message" }`
+- [ ] Errores 4xx/5xx reutilizan el schema `ApiError` (`code`, `message`) y los códigos de [`error_catalog.md`](../arquitecture/error_catalog.md)
 - [ ] En prod Swagger no queda expuesto (propiedad `springdoc.swagger-ui.enabled=false` o equivalente)
 
 ## Backend (Java 21 / Spring Boot)
@@ -91,13 +91,13 @@ Permitir también subpaths que springdoc use (`/man/swagger/**`, `/man/api-docs/
 
 **Given** controllers E1 con anotaciones
 **When** `GET /man/api-docs`
-**Then** 200 OpenAPI 3; paths de auth/activities; schema register **sin** `admin`; schemas camelCase; errores `{ code, message }`
+**Then** 200 OpenAPI 3; paths de auth/activities; schema register **sin** `admin`; schemas camelCase; errores con schema `ApiError`
 
 ### Swagger_prodHidden — error
 
 **Given** perfil distinto de `dev` (swagger deshabilitado)
 **When** `GET /man/swagger`
-**Then** 404 (o no publicado)
+**Then** 404
 
 ## Frontend (React / Vite / shadcn)
 

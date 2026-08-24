@@ -6,8 +6,8 @@
 
 | Capa | Tecnología |
 |------|------------|
-| Backend | Java 21 (LTS) + Spring Boot 4.1 (servicio único) — ADR-018 |
-| Build | Maven — wrapper `mvnw` versionado (ADR-018) |
+| Backend | Java 21 (LTS) + Spring Boot 4.1.1 (servicio único) — ADR-018 |
+| Build | Maven exclusivamente — wrapper `mvnw` / `mvnw.cmd` versionado (ADR-018) |
 | Workers | Spring `@Scheduled` (Monitor, Notificador, cierre votaciones) |
 | Frontend | React + Vite + shadcn/ui |
 | Servidor | Nginx |
@@ -28,37 +28,46 @@
 ## Identidad
 
 - Sesión **JWT** (`Authorization: Bearer`); claims: `sub`, `username`, `phone`, `email`, `admin` (boolean), `iat`. **Sin `exp`** (ADR-022).
-- Emisión: `POST /auth/login` (`username` + `password`) o `POST /auth/register` (perfil + `password`; siempre `admin: false`).
+- Emisión: `POST /api/auth/login` (`username` + `password`) o `POST /api/auth/register` (perfil + `password`; siempre `admin: false`).
 - Contraseña: longitud &gt; 2; persistida como `passwordHash`. Sin cambio/recuperación ni update de usuario en estas entregas.
 - Recursos en API por `externalId` (UUID).
-- Invitación: link `/activities/{externalId}/join`.
+- Invitación: link `/api/activities/{externalId}/join`.
 
 ## Contratos API
 
-Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / When / Then)** para armar tests 1:1. JWT, Request, Response. Prefijo `/api` salvo health y `/man/*`. Errores: `{ "code", "message" }`. `id` interno no se expone. Naming **camelCase** (ADR-021). Swagger: F-004.
+Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / When / Then)** para armar tests 1:1. JWT, Request, Response. Todos los endpoints funcionales usan `/api` (ADR-023); solo health `/actuator/**` y documentación `/man/**` quedan fuera. Errores: `{ "code", "message" }` según el catálogo normativo [`error_catalog.md`](../arquitecture/error_catalog.md). `id` interno no se expone. Naming **camelCase** (ADR-021). Swagger: F-004.
+
+## Estados SDD
+
+| Estado | Significado |
+|--------|-------------|
+| **Draft** | La especificación todavía contiene decisiones, contratos o dependencias funcionales abiertas. |
+| **Ready** | La especificación está cerrada y puede implementarse cuando sus dependencias estén disponibles. No significa que ya esté programada. |
+| **In Progress** | La implementación está en curso. |
+| **Done** | Implementación, tests, contrato OpenAPI y documentación cumplen la Definition of Done. |
 
 ## Índice de features
 
 | ID | Archivo | Entrega | Estado | Casos de uso / foco |
 |----|---------|---------|--------|---------------------|
-| F-001 | [e1-bootstrap-spring-boot.md](e1-bootstrap-spring-boot.md) | 1 | lista | Capas, contenedor, health |
-| F-002 | [e1-auth-session-jwt.md](e1-auth-session-jwt.md) | 1 | lista | Login, registro, JWT (`admin`) |
-| F-003 | [e1-repositorios-memoria.md](e1-repositorios-memoria.md) | 1 | lista | Puertos + adaptador memoria |
-| F-004 | [e1-openapi-contratos.md](e1-openapi-contratos.md) | 1 | lista | springdoc + `/man/swagger` |
-| F-005 | [e1-crear-actividad.md](e1-crear-actividad.md) | 1 | lista | HU-01–04 |
-| F-006 | [e1-buscar-actividades.md](e1-buscar-actividades.md) | 1 | lista | HU-05 |
-| F-007 | [e1-participantes-actividad.md](e1-participantes-actividad.md) | 1 | lista | HU-06 |
-| F-008 | [e1-consultar-pronostico.md](e1-consultar-pronostico.md) | 1 | lista | HU-07 |
-| F-009 | [e2-spa-react-nginx.md](e2-spa-react-nginx.md) | 2 | lista | React + Vite + shadcn + Nginx |
-| F-010 | [e2-ui-actividades-core.md](e2-ui-actividades-core.md) | 2 | lista | HU-01–07 UI |
-| F-011 | [e2-adaptador-nosql.md](e2-adaptador-nosql.md) | 2 | lista | Persistencia MongoDB |
-| F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | lista | HU-08–09, `@Scheduled` Monitor |
-| F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | lista | HU-10–11 |
-| F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | lista | HU-13 (+ entrega HU-08) |
-| F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | lista | HU-12 |
-| F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | lista | Cloud + compose local |
-| F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | lista | HU-14 |
-| F-018 | [e3-telegram-opcional.md](e3-telegram-opcional.md) | 3 | borrador | ADR-006 promoción |
+| F-001 | [e1-bootstrap-spring-boot.md](e1-bootstrap-spring-boot.md) | 1 | Ready | Capas, contenedor, health |
+| F-002 | [e1-auth-session-jwt.md](e1-auth-session-jwt.md) | 1 | Ready | Login, registro, JWT (`admin`) |
+| F-003 | [e1-repositorios-memoria.md](e1-repositorios-memoria.md) | 1 | Ready | Puertos + adaptador memoria |
+| F-004 | [e1-openapi-contratos.md](e1-openapi-contratos.md) | 1 | Ready | springdoc + `/man/swagger` |
+| F-005 | [e1-crear-actividad.md](e1-crear-actividad.md) | 1 | Draft | HU-01–04; falta cerrar transición de estado |
+| F-006 | [e1-buscar-actividades.md](e1-buscar-actividades.md) | 1 | Ready | HU-05 |
+| F-007 | [e1-participantes-actividad.md](e1-participantes-actividad.md) | 1 | Draft | HU-06; falta cerrar plazo de join/leave |
+| F-008 | [e1-consultar-pronostico.md](e1-consultar-pronostico.md) | 1 | Draft | HU-07; falta cerrar observación/geocodificación |
+| F-009 | [e2-spa-react-nginx.md](e2-spa-react-nginx.md) | 2 | Ready | React + Vite + shadcn + Nginx |
+| F-010 | [e2-ui-actividades-core.md](e2-ui-actividades-core.md) | 2 | Draft | HU-01–07 UI; depende de decisiones de F-005 |
+| F-011 | [e2-adaptador-nosql.md](e2-adaptador-nosql.md) | 2 | Ready | Persistencia MongoDB |
+| F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | Draft | HU-08–09; inicio del monitor pendiente |
+| F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | Draft | HU-10–11; desempate pendiente |
+| F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Draft | HU-13; entrega e historial pendientes |
+| F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Ready | HU-12 |
+| F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Draft | Cloud + compose local; proveedor pendiente |
+| F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Draft | HU-14; completar especificación UI |
+| F-018 | [e3-telegram-opcional.md](e3-telegram-opcional.md) | 3 | Draft | ADR-006 promoción |
 
 ## Orden de implementación
 
@@ -83,7 +92,7 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 |---|-----|----------------|
 | 9 | **F-009** SPA + Nginx | Shell React, proxy `/api`, interceptor JWT |
 | 10 | **F-010** UI core | Login, explorar, crear, detalle, join (API E1) |
-| 11 | **F-015** Mis actividades | Calendario; API `GET /users/me/activities` |
+| 11 | **F-015** Mis actividades | Calendario; API `GET /api/users/me/activities` |
 | 12 | **F-011** MongoDB | Mismos puertos; default `plancast.persistence=mongodb` |
 | 13 | **F-014** Notificaciones | Modelo + bandeja **antes** del monitor (el job escribe acá) |
 | 14 | **F-012** Monitor | Reusa `WeatherProvider` de F-008; abre votaciones |

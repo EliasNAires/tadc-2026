@@ -37,8 +37,8 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 
 | Capa | Tecnología | Rol |
 |------|------------|-----|
-| **Backend** | Java 21 (LTS) + Spring Boot 4.1 |
-| **Build** | Maven (wrapper `mvnw` versionado en el repo) | API REST, dominio, puertos/adaptadores, `@Scheduled` workers, **Spring Security + JWT** |
+| **Backend** | Java 21 (LTS) + Spring Boot 4.1.1 |
+| **Build** | Maven exclusivamente (wrapper `mvnw` versionado en el repo) | API REST, dominio, puertos/adaptadores, `@Scheduled` workers, **Spring Security + JWT** |
 | **Frontend** | React + Vite + shadcn/ui | SPA; consume API REST |
 | **Servidor web** | Nginx | Estáticos del frontend + reverse proxy a la API |
 | **Persistencia** | En memoria (entrega 1) → **MongoDB** (entrega 2+) | Adaptador intercambiable (ADR-002, ADR-017) |
@@ -71,8 +71,8 @@ Login con **`username` + `password`**. La contraseña se persiste como **`passwo
 
 ```mermaid
 flowchart TD
-    Register[POST /auth/register]
-    Login[POST /auth/login]
+    Register[POST /api/auth/register]
+    Login[POST /api/auth/login]
     JWT[JWT con claims del usuario]
     API[Endpoints protegidos]
     Create[Crear actividad]
@@ -180,7 +180,7 @@ flowchart TB
         BOT[Canal conversacional / Telegram]
     end
 
-    subgraph Backend[Servicio único — Java 21 + Spring Boot 4.1]
+    subgraph Backend[Servicio único — Java 21 + Spring Boot 4.1.1]
         API[Orquestador API REST]
 
         subgraph Application[Capa de aplicación]
@@ -502,21 +502,21 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 
 Recursos expuestos con `{externalId}` (UUID). Endpoints protegidos con **`Authorization: Bearer <JWT>`** salvo rutas públicas documentadas.
 
-JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring Data por defecto (ADR-021). La API no expone `id` interno; usa `externalId`.
+JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring Data por defecto (ADR-021). La API no expone `id` interno; usa `externalId`. Todos los endpoints funcionales usan el prefijo `/api` (ADR-023); solo `/actuator/**` y `/man/**` quedan fuera.
 
 
 | Área           | Operaciones conceptuales                                                                       |
 | -------------- | ---------------------------------------------------------------------------------------------- |
-| Auth           | `POST /auth/login`, `POST /auth/register` — emiten JWT *(públicos)*                            |
-| Usuarios       | `GET /users/{externalId}`, `GET /users/{externalId}/activities`                              |
-| Actividades    | `POST/GET /activities`, `GET /activities/{externalId}`                                      |
-| Participantes  | `POST/DELETE /activities/{externalId}/participants`                                           |
-| Invitación     | `GET /activities/{externalId}/join` *(público)* → luego JWT para sumarse                      |
-| Clima          | `GET /activities/{externalId}/weather`, `PUT /activities/{externalId}/weather-rules`         |
-| Reprogramación | `PUT /activities/{externalId}/rescheduling-policy`, `POST .../rescheduling-options`           |
-| Votaciones     | `GET .../votings/open`, `POST /votings/{externalId}/votes`, `GET .../results`                 |
-| Notificaciones | `GET /users/{externalId}/notifications`                                                       |
-| Admin          | `GET /admin/statistics` — requiere claim `admin: true`                                         |
+| Auth           | `POST /api/auth/login`, `POST /api/auth/register` — emiten JWT *(públicos)*                    |
+| Usuarios       | `GET /api/users/me/activities`, `GET /api/users/me/notifications`                            |
+| Actividades    | `POST /api/activities`, `GET /api/activities`, `GET /api/activities/{externalId}`            |
+| Participantes  | `POST /api/activities/{externalId}/participants`, `DELETE /api/activities/{externalId}/participants/me` |
+| Invitación     | `GET /api/activities/{externalId}/join` *(público)* → luego JWT para sumarse                  |
+| Clima          | `GET /api/activities/{externalId}/weather`, `PUT /api/activities/{externalId}/weather-rules` |
+| Reprogramación | `PUT /api/activities/{externalId}/rescheduling-policy`, `POST /api/activities/{externalId}/rescheduling-options` |
+| Votaciones     | `GET /api/votings/open`, `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes`, `GET /api/votings/{externalId}/results` |
+| Notificaciones | `GET /api/users/me/notifications`, `PATCH /api/users/me/notifications/{externalId}/read`      |
+| Admin          | `GET /api/admin/statistics` — requiere claim `admin: true`                                    |
 
 
 ### Criterios de aceptación arquitectónicos
@@ -687,7 +687,7 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 |------|----------|
 | Identidad | Perfil + login/registro con password + **JWT** (`admin` booleano) (ADR-014, ADR-015, ADR-016) |
 | Auth | Spring Security + JWT **sin expiración** (ADR-022); `passwordHash`; password longitud &gt; 2; admin solo en BD (ADR-016) |
-| Backend | Java 21 (LTS) + Spring Boot 4.1, servicio único (ADR-010, ADR-011, ADR-018) |
+| Backend | Java 21 (LTS) + Spring Boot 4.1.1, servicio único (ADR-010, ADR-011, ADR-018) |
 | Workers | `@Scheduled` en el mismo servicio: Monitor, Notificador (ADR-011) |
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |
 | DER | Desnormalizado — opción B (ADR-013) |
@@ -696,4 +696,5 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 | Clima / monitor | Caché geohash 5 + TTL 1 h; worker cada 10 min (ADR-020) |
 | Invitaciones | Link con UUID de actividad (ADR-009/012) |
 | JSON / persistencia | camelCase (Jackson + Mongo default, ADR-021); `id` interno no se expone |
+| Rutas HTTP | Endpoints funcionales bajo `/api`; excepciones `/actuator/**` y `/man/**` (ADR-023) |
 

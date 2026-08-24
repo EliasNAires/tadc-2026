@@ -2,7 +2,7 @@
 
 - **ID:** F-013
 - **Entrega:** 2
-- **Estado:** lista
+- **Estado:** Draft
 - **Casos de uso:** `RegistrarVoto`, `ConsultarResultadoVotacion`, `CerrarVotacion`, `ReprogramarActividad`, `MantenerActividad`, `CancelarActividad` (HU-10–11)
 - **ADR relacionados:** ADR-004, ADR-011, ADR-019
 
@@ -118,7 +118,7 @@ Cierre por job: no es endpoint HTTP.
 |----------|---------|
 | Ruta(s) | `/votings/:externalId` |
 | Componentes | `VotingPage`, radios por opción (incl. mantener fecha), `QuorumIndicator` (entero absoluto) |
-| API consumida | GET voting, POST vote, GET results |
+| API consumida | `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes`, `GET /api/votings/{externalId}/results` |
 
 ## Modelo de datos (desnormalizado)
 

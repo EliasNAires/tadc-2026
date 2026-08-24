@@ -8,20 +8,32 @@ El código de aplicación irá acá (entregas: esqueleto + API en memoria → **
 
 | Capa | Tecnología |
 |------|------------|
-| Backend | Java 21 (LTS) + Spring Boot 4.1 |
-| Build | Maven (con wrapper `mvnw`) |
+| Backend | Java 21 (LTS) + Spring Boot 4.1.1 |
+| Build | Maven exclusivamente, mediante el wrapper versionado (`mvnw` / `mvnw.cmd`) |
 | Workers | Spring `@Scheduled` |
 | Persistencia E1 | En memoria (`plancast.persistence=memory`) |
 | Persistencia E2+ | MongoDB (`plancast.persistence=mongodb`) |
 | Frontend (E2) | React + Vite + shadcn; Nginx reverse proxy `/api` |
 | Clima | Puerto `WeatherProvider` + 3 adapters con failover (F-008) |
 | API docs (dev) | springdoc — `/man/swagger` |
+| Rutas HTTP | Endpoints funcionales bajo `/api/**`; excepciones técnicas `/actuator/**` y `/man/**` |
 
 Backlog y **orden de implementación**: [`docs/features/README.md`](docs/features/README.md).
 
+### Comandos oficiales de backend
+
+El backend se construye únicamente con Maven Wrapper desde `spring-boot-app/`. No se usa Gradle ni el Maven instalado globalmente.
+
+```powershell
+.\mvnw.cmd test
+.\mvnw.cmd spring-boot:run
+```
+
+En Linux/macOS, usar `./mvnw` en lugar de `.\mvnw.cmd`.
+
 ## Estado actual
 
-Documentación de diseño lista. Aún no hay código de aplicación; se implementa feature por feature con `/features-implementer`.
+Documentación de diseño y esqueleto inicial de Spring Boot versionados. La aplicación se implementa feature por feature siguiendo los estados SDD y el orden del backlog.
 
 ---
 
@@ -38,6 +50,7 @@ Flujo: **consigna → arquitectura → UI → features → implementación**.
 | [`docs/arquitecture/arquitecture.md`](docs/arquitecture/arquitecture.md) | Arquitectura viva: actores, casos de uso, componentes, flujos |
 | [`docs/arquitecture/arquitecture_decisions.md`](docs/arquitecture/arquitecture_decisions.md) | ADRs (decisiones cerradas y su contexto) |
 | [`docs/arquitecture/data_model.md`](docs/arquitecture/data_model.md) | Modelo de datos e identificadores |
+| [`docs/arquitecture/error_catalog.md`](docs/arquitecture/error_catalog.md) | Catálogo normativo de errores HTTP y códigos de API |
 | [`docs/arquitecture/diagrams/backend-class-diagram.md`](docs/arquitecture/diagrams/backend-class-diagram.md) | Diagrama de clases lógico del backend |
 | [`docs/arquitecture/diagrams/`](docs/arquitecture/diagrams/) | DER normalizado (referencia) y **desnormalizado** (elegido) |
 | [`docs/frontend/brandbook.md`](docs/frontend/brandbook.md) | Identidad visual PlanCast |

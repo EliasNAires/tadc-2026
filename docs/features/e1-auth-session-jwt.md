@@ -2,13 +2,13 @@
 
 - **ID:** F-002
 - **Entrega:** 1
-- **Estado:** lista
+- **Estado:** Ready
 - **Casos de uso:** *(identidad — ADR-014, ADR-015, ADR-016, ADR-022)*
-- **ADR relacionados:** ADR-009, ADR-012, ADR-014, ADR-015, ADR-016, ADR-021, ADR-022
+- **ADR relacionados:** ADR-009, ADR-012, ADR-014, ADR-015, ADR-016, ADR-021, ADR-022, ADR-023
 
 ## Descripción
 
-Implementar `POST /auth/register` y `POST /auth/login` (públicos). Registro crea `User` con `admin: false` y `passwordHash`. Login identifica por `username` y verifica `password` contra el hash. Emite JWT con claim booleano `admin` leído de base. Filtro Spring Security valida `Authorization: Bearer` en el resto de endpoints.
+Implementar `POST /api/auth/register` y `POST /api/auth/login` (públicos). Registro crea `User` con `admin: false` y `passwordHash`. Login identifica por `username` y verifica `password` contra el hash. Emite JWT con claim booleano `admin` leído de base. Filtro Spring Security valida `Authorization: Bearer` en el resto de endpoints.
 
 ## Alcance
 
@@ -19,7 +19,7 @@ Implementar `POST /auth/register` y `POST /auth/login` (públicos). Registro cre
 - Hash de contraseña (p. ej. BCrypt vía Spring Security); nunca persistir ni devolver la contraseña en claro
 - JWT con claims: `sub`, `username`, `phone`, `email`, `admin`, `iat` (sin `exp`, sin `password` / `passwordHash`). **El token no expira** (ADR-022)
 - Filtro que extrae claims al contexto de seguridad; valida firma, no tiempo
-- Guard admin: endpoints `/admin/**` exigen `admin == true`
+- Guard admin: endpoints `/api/admin/**` exigen `admin == true`
 - Respuestas 401/403/409/400 coherentes
 
 ### No incluye
@@ -33,14 +33,14 @@ Implementar `POST /auth/register` y `POST /auth/login` (públicos). Registro cre
 
 ## Criterios de aceptación
 
-- [ ] `POST /auth/register` crea usuario con `admin: false`, `passwordHash` y devuelve JWT
+- [ ] `POST /api/auth/register` crea usuario con `admin: false`, `passwordHash` y devuelve JWT
 - [ ] Registro con `username` o `phone` o `email` duplicado → 409
 - [ ] Registro con `password` de longitud ≤ 2 → 400
-- [ ] `POST /auth/login` con `username` + `password` correctos → JWT con `admin` de BD
+- [ ] `POST /api/auth/login` con `username` + `password` correctos → JWT con `admin` de BD
 - [ ] Login con credenciales inválidas → 401
 - [ ] Usuario con `admin: true` en BD recibe `"admin": true` en JWT al login
 - [ ] Request a endpoint protegido sin header → 401
-- [ ] `GET /admin/statistics` con `admin: false` → 403
+- [ ] `GET /api/admin/statistics` con `admin: false` → 403
 - [ ] JWT emitido **sin** claim `exp`; request con token antiguo de firma válida → 200 (no 401 por tiempo)
 - [ ] Respuestas de API no incluyen `password` ni `passwordHash`
 
