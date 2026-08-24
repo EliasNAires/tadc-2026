@@ -13,7 +13,7 @@ Generar **OpenAPI 3 automáticamente** desde los controllers (anotaciones + DTOs
 ## Alcance
 
 ### Incluye
-- Dependencia `springdoc-openapi-starter-webmvc-ui` (Spring Boot 3)
+- Dependencia `springdoc-openapi-starter-webmvc-ui` (compatible con Spring Boot 4.1)
 - Anotaciones en API (`@Operation`, `@ApiResponse`, `@Schema` en DTOs) según contratos de F-002 y F-005–F-008 (E1); E2/E3 se documentan al implementar esos controllers
 - Security scheme JWT Bearer (`Authorization`)
 - Register DTO **sin** campo `admin`
