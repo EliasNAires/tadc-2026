@@ -113,4 +113,4 @@ Estados de actividad: `PROPUESTA`, `CONFIRMADA`, `REPROGRAMADA`, `CANCELADA`, `F
 
 Entidades conceptuales clave: User, Activity, ActivityParticipant, WeatherRule, ReschedulingPolicy, Voting, VotingOption, Vote, Notification, WeatherObservation.
 
-Identificadores: entidades expuestas en API llevan `id` (interno) + `external_id` (UUID público), incluido `User` (ADR-008, ADR-012).
+Identificadores: entidades expuestas en API llevan `id` (interno) + `externalId` (UUID público), incluido `User` (ADR-008, ADR-012).

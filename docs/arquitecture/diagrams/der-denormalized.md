@@ -10,14 +10,14 @@ Ver diccionario de atributos y convenciones en [`../data_model.md`](../data_mode
 |-------------------|---------|--------|
 | `WeatherRule` | `Activity` | Relación 1:1; siempre se configura y consulta junto con la actividad |
 | `ReschedulingPolicy` | `Activity` | Relación 1:1; mismo ciclo de vida que la actividad |
-| `ActivityParticipant` | `Activity.participants[]` | Siempre se accede vía actividad; volumen acotado por `max_participants` |
+| `ActivityParticipant` | `Activity.participants[]` | Siempre se accede vía actividad; volumen acotado por `maxParticipants` |
 | `VotingOption` | `Voting.options[]` | Siempre se listan con la votación; volumen acotado de alternativas |
 
 **Sin fusionar** (permanecen como entidades separadas):
 
 | Entidad | Motivo de mantener separada |
 |---------|----------------------------|
-| `Vote` | Escrituras concurrentes, unicidad `voting_id + user_id`, ciclo de vida independiente del documento Voting |
+| `Vote` | Escrituras concurrentes, unicidad `votingId + userId`, ciclo de vida independiente del documento Voting |
 | `WeatherObservation` | Histórico 1:N que crece con el monitoreo; no pertenece al agregado Activity en lectura/escritura conjunta |
 | `Notification` | Muchas por usuario/actividad, entrega asíncrona e historial independiente |
 
@@ -31,88 +31,90 @@ erDiagram
 
     ACTIVITY ||--o{ VOTING : generates
     ACTIVITY ||--o{ NOTIFICATION : causes
-    ACTIVITY ||--o{ WEATHER_OBSERVATION : monitored_with
+    ACTIVITY ||--o{ WEATHER_OBSERVATION : monitoredWith
 
     VOTING ||--o{ VOTE : receives
 
     USER {
         string id PK
-        string external_id UK
+        string externalId UK
         string username UK
-        string password_hash
+        string passwordHash
         string phone UK
         string email UK
         boolean admin
-        datetime created_at
+        datetime createdAt
     }
 
     ACTIVITY {
         string id PK
-        string external_id UK
-        string organizer_id FK
+        string externalId UK
+        string organizerId FK
         string title
         string description
-        string activity_type
-        string location_name
+        string activityType
+        string locationName
         decimal latitude
         decimal longitude
-        datetime scheduled_at
-        int min_participants
-        int max_participants
+        datetime scheduledAt
+        int minParticipants
+        int maxParticipants
         string status
-        duration warning_anticipation
-        decimal max_rain_probability
-        decimal min_temperature
-        decimal max_temperature
-        decimal max_wind_speed
-        int max_days_after
-        time allowed_from
-        time allowed_to
+        duration warningAnticipation
+        int votingClosesHoursBefore
+        int requiredQuorum
+        decimal maxRainProbability
+        decimal minTemperature
+        decimal maxTemperature
+        decimal maxWindSpeed
+        int maxDaysAfter
+        time allowedFrom
+        time allowedTo
         json participants
-        datetime created_at
-        datetime updated_at
+        datetime createdAt
+        datetime updatedAt
     }
 
     VOTING {
         string id PK
-        string external_id UK
-        string activity_id FK
+        string externalId UK
+        string activityId FK
         string status
-        datetime opened_at
-        datetime closes_at
-        decimal required_quorum
+        datetime openedAt
+        datetime closesAt
+        int requiredQuorum
         json options
     }
 
     VOTE {
         string id PK
-        string external_id UK
-        string voting_id FK
-        string option_external_id FK
-        string user_id FK
-        datetime created_at
+        string externalId UK
+        string votingId FK
+        string optionExternalId FK
+        string userId FK
+        datetime createdAt
     }
 
     WEATHER_OBSERVATION {
         string id PK
-        string activity_id FK
-        datetime forecast_for
-        datetime fetched_at
-        decimal rain_probability
+        string activityId FK
+        datetime forecastFor
+        datetime fetchedAt
+        decimal rainProbability
         decimal temperature
-        decimal wind_speed
-        string evaluation_result
+        decimal windSpeed
+        string evaluationResult
     }
 
     NOTIFICATION {
         string id PK
-        string external_id UK
-        string user_id FK
-        string activity_id FK
+        string externalId UK
+        string userId FK
+        string activityId FK
         string type
         string status
-        datetime created_at
-        datetime sent_at
+        datetime createdAt
+        datetime sentAt
     }
 ```
 
@@ -124,8 +126,8 @@ Cada elemento reemplaza a un registro de `ActivityParticipant`:
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `user_id` | string FK → User.id | Participante inscripto |
-| `joined_at` | datetime | Momento de inscripción |
+| `userId` | string FK → User.id | Participante inscripto |
+| `joinedAt` | datetime | Momento de inscripción |
 | `status` | string | `ACTIVE`, `LEFT`, `REMOVED` |
 
 ### `Voting.options[]`
@@ -134,11 +136,11 @@ Cada elemento reemplaza a un registro de `VotingOption`:
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `external_id` | string (UUID) | Identificador público de la alternativa |
-| `proposed_at` | datetime | Fecha/horario alternativo propuesto |
-| `source` | string | `AUTOMATIC` o `MANUAL` |
+| `externalId` | string (UUID) | Identificador público de la alternativa |
+| `proposedAt` | datetime | Fecha/horario propuesto |
+| `source` | string | `AUTOMATIC`, `MANUAL` o `KEEP` |
 
-En `Vote`, la referencia pasa de `option_id` (interno) a `option_external_id` porque las opciones ya no tienen fila propia.
+En `Vote`, la referencia pasa de `optionId` (interno) a `optionExternalId` porque las opciones ya no tienen fila propia.
 
 ## Características
 
@@ -156,7 +158,7 @@ En `Vote`, la referencia pasa de `option_id` (interno) a `option_external_id` po
 | `votings` | Voting (incluye `options[]`) |
 | `votes` | Vote |
 | `notifications` | Notification |
-| `weather_observations` | WeatherObservation |
-| `users` | User (`admin` boolean, default `false`; `password_hash`) |
+| `weatherObservations` | WeatherObservation |
+| `users` | User (`admin` boolean, default `false`; `passwordHash`) |
 
-**Índices recomendados adicionales:** `activities.participants.user_id` (multikey) para soportar HU-12 ("mis actividades") sin escanear toda la colección.
+**Índices recomendados adicionales:** `activities.participants.userId` (multikey) para soportar HU-12 ("mis actividades") sin escanear toda la colección.

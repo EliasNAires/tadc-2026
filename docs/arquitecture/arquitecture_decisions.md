@@ -44,7 +44,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Fecha:** 2026-08-19
 - **Estado:** aceptada
 - **Contexto:** Una actividad puede reprogramarse más de una vez (`REPROGRAMADA` → `REPROGRAMADA`). Cada evento de clima desfavorable puede generar una votación distinta.
-- **Decisión:** Modelar `Voting`, `VotingOption` y `Vote` como entidades/colecciones separadas de `Activity`, vinculadas por `activity_id`.
+- **Decisión:** Modelar `Voting`, `VotingOption` y `Vote` como entidades/colecciones separadas de `Activity`, vinculadas por `activityId`.
 - **Consecuencias:** Historial de votaciones posible para extensiones futuras. Idempotencia del monitor debe evitar abrir dos votaciones para el mismo evento climático.
 - **Alternativas descartadas:** Votación embebida única en Activity — no soporta múltiples reprogramaciones ni trazabilidad.
 
@@ -88,8 +88,8 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Fecha:** 2026-08-19
 - **Estado:** aceptada
 - **Contexto:** Las entidades expuestas por la API REST (UI, Telegram) necesitan identificadores estables y no predecibles. Usar el id interno de persistencia en URLs y JSON acopla la API al motor de base y expone secuencias internas.
-- **Decisión:** Toda entidad que actúa como **recurso de API** lleva `id` (PK interna, solo persistencia y FK) y `external_id` (UUID, único, inmutable, expuesto en contratos y rutas). Entidades embebidas o puramente internas (`WeatherRule`, `ReschedulingPolicy`, `WeatherObservation`, `ActivityParticipant`) usan solo `id` interno. Las FK del DER referencian `id`; la capa API traduce a/desde `external_id`.
-- **Consecuencias:** Los repositorios resuelven entradas de API por `external_id`. Los diagramas y diccionario de atributos en §6 documentan qué entidades tienen doble identificador. Índice único obligatorio en `external_id` por colección expuesta.
+- **Decisión:** Toda entidad que actúa como **recurso de API** lleva `id` (PK interna, solo persistencia y FK) y `externalId` (UUID, único, inmutable, expuesto en contratos y rutas). Entidades embebidas o puramente internas (`WeatherRule`, `ReschedulingPolicy`, `WeatherObservation`, `ActivityParticipant`) usan solo `id` interno. Las FK del DER referencian `id`; la capa API traduce a/desde `externalId`.
+- **Consecuencias:** Los repositorios resuelven entradas de API por `externalId`. Los diagramas y diccionario de atributos en §6 documentan qué entidades tienen doble identificador. Índice único obligatorio en `externalId` por colección expuesta.
 - **Alternativas descartadas:** Exponer solo `id` interno — acoplamiento y riesgo de enumeración; generar UUID como único identificador sin separar capas — complica joins y migraciones entre motores NoSQL.
 
 ---
@@ -99,8 +99,8 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Fecha:** 2026-08-19
 - **Estado:** reemplazada (ver ADR-012)
 - **Contexto:** La consigna no exige registro con usuario/contraseña, pero sí identidad distinguible (RB-01). El equipo definió que la identidad del usuario es su **número de teléfono**, sin credenciales.
-- **Decisión:** No hay login con contraseña. `User.phone` (formato normalizado, p. ej. E.164) es el identificador público y único del usuario. Alta implícita al primer uso. El organizador queda asociado a su teléfono al crear una actividad. La invitación a participar se hace mediante **link con `external_id` (UUID) de la actividad**; quien abre el link se identifica con su teléfono al sumarse.
-- **Consecuencias:** API expone rutas por teléfono (`/users/{phone}/...`). No hay sesiones JWT/OAuth en el diseño base. Validación de ownership: solo el teléfono del organizador puede editar su actividad. `display_name` es opcional (alias visible). Rol `ADMIN` pendiente de mecanismo (p. ej. lista de teléfonos en configuración).
+- **Decisión:** No hay login con contraseña. `User.phone` (formato normalizado, p. ej. E.164) es el identificador público y único del usuario. Alta implícita al primer uso. El organizador queda asociado a su teléfono al crear una actividad. La invitación a participar se hace mediante **link con `externalId` (UUID) de la actividad**; quien abre el link se identifica con su teléfono al sumarse.
+- **Consecuencias:** API expone rutas por teléfono (`/users/{phone}/...`). No hay sesiones JWT/OAuth en el diseño base. Validación de ownership: solo el teléfono del organizador puede editar su actividad. `displayName` es opcional (alias visible). Rol `ADMIN` pendiente de mecanismo (p. ej. lista de teléfonos en configuración).
 - **Alternativas descartadas:** Auth completa con email/contraseña — fuera de alcance central; UUID anónimo sin teléfono — no permite invitar contactos ni notificar de forma estable.
 
 ---
@@ -109,13 +109,13 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 
 - **Fecha:** 2026-08-19
 - **Estado:** aceptada *(credenciales: ver ADR-016)*
-- **Contexto:** ADR-009 reducía `User` a teléfono como único identificador público. Se requiere un perfil más completo y alinear `User` con ADR-008 (`id` interno + `external_id` UUID en API).
-- **Decisión:** `User` persiste `id` (PK interna), `external_id` (UUID, UK, expuesto en API), `username` (UK), `phone` (UK, E.164), `email` (UK) y `admin` (boolean). Rutas de usuario usan `/users/{external_id}/...`.
-- **Consecuencias:** Repositorios resuelven usuarios por `external_id` en API y por `phone`/`email`/`username` según búsqueda. Invitaciones a actividades siguen usando UUID de actividad.
+- **Contexto:** ADR-009 reducía `User` a teléfono como único identificador público. Se requiere un perfil más completo y alinear `User` con ADR-008 (`id` interno + `externalId` UUID en API).
+- **Decisión:** `User` persiste `id` (PK interna), `externalId` (UUID, UK, expuesto en API), `username` (UK), `phone` (UK, E.164), `email` (UK) y `admin` (boolean). Rutas de usuario usan `/users/{externalId}/...`.
+- **Consecuencias:** Repositorios resuelven usuarios por `externalId` en API y por `phone`/`email`/`username` según búsqueda. Invitaciones a actividades siguen usando UUID de actividad.
 - **Alternativas descartadas:** Mantener solo teléfono como ID público — inconsistente con ADR-008.
 
 > **Nota (ADR-014):** La identificación por header `X-User-Phone` queda reemplazada por JWT con claims del usuario.  
-> **Nota (ADR-016):** Se agrega `password_hash`; login por `username` + contraseña.
+> **Nota (ADR-016):** Se agrega `passwordHash`; login por `username` + contraseña.
 
 ## ADR-010 — Stack tecnológico de implementación
 
@@ -148,7 +148,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Estado:** aceptada
 - **Contexto:** Existían dos variantes de DER (normalizado y desnormalizado). Entrega 2 exige NoSQL; el equipo prioriza lecturas en un acceso y agregados alineados a documentos.
 - **Decisión:** Adoptar **opción B — desnormalizado** (`docs/arquitecture/diagrams/der-denormalized.md`). Fusionar en `Activity`: reglas climáticas, política de reprogramación y `participants[]`. Fusionar en `Voting`: `options[]`. Mantener separados: `Vote`, `WeatherObservation`, `Notification`, `User`.
-- **Consecuencias:** Seis colecciones principales. Índice multikey en `activities.participants.user_id` para consultas por usuario. Actualizaciones de participante u opción reescriben documento padre. Opción A queda como referencia histórica, no para implementación.
+- **Consecuencias:** Seis colecciones principales. Índice multikey en `activities.participants.userId` para consultas por usuario. Actualizaciones de participante u opción reescriben documento padre. Opción A queda como referencia histórica, no para implementación.
 - **Alternativas descartadas:** DER normalizado (opción A) — más joins/lecturas compuestas sin beneficio en NoSQL documental.
 
 ---
@@ -158,8 +158,8 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Fecha:** 2026-08-19
 - **Estado:** aceptada
 - **Contexto:** ADR-012 identificaba al actor con header `X-User-Phone` sin token. Se requiere proteger los endpoints REST y transportar el perfil del usuario autenticado de forma estándar.
-- **Decisión:** Todos los endpoints de la API (salvo rutas públicas explícitas) exigen **`Authorization: Bearer <JWT>`**. El token incluye claims del usuario: `sub` (`external_id`), `username`, `phone`, `email`, `admin` (boolean). Spring Boot valida firma/expiración (Spring Security + filtro JWT). Tras login o registro, el backend emite el JWT; el frontend lo persiste y lo envía en cada request.
-- **Consecuencias:** No se usa `X-User-Phone` como mecanismo principal. Autorización de panel admin: claim `admin === true` (sin RBAC elaborado). Organizador/participante se resuelven en dominio. Workers `@Scheduled` no usan JWT. Rutas públicas: health, `POST /auth/login`, `POST /auth/register`, vista previa de invitación (`GET /activities/{external_id}/join`).
+- **Decisión:** Todos los endpoints de la API (salvo rutas públicas explícitas) exigen **`Authorization: Bearer <JWT>`**. El token incluye claims del usuario: `sub` (`externalId`), `username`, `phone`, `email`, `admin` (boolean). Spring Boot valida la **firma** (Spring Security + filtro JWT). **Sin expiración:** ADR-022. Tras login o registro, el backend emite el JWT; el frontend lo persiste y lo envía en cada request.
+- **Consecuencias:** No se usa `X-User-Phone` como mecanismo principal. Autorización de panel admin: claim `admin === true` (sin RBAC elaborado). Organizador/participante se resuelven en dominio. Workers `@Scheduled` no usan JWT. Rutas públicas: health, `POST /auth/login`, `POST /auth/register`, vista previa de invitación (`GET /activities/{externalId}/join`).
 - **Alternativas descartadas:** Header plano `X-User-Phone` — sin integridad ni expiración; sesión opaca server-side — más estado en backend sin ventaja clara para SPA.
 
 > **Nota (ADR-015):** El claim `role` queda reemplazado por `admin` booleano; login y registro son endpoints separados.
@@ -188,12 +188,12 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Estado:** aceptada
 - **Contexto:** Se requiere autenticación con credenciales propias. El login por teléfono sin contraseña (ADR-015) no alcanza. No se contempla en estas entregas cambio/recuperación de contraseña ni update de perfil de usuario.
 - **Decisión:**
-  - **`POST /auth/login`:** body `username` + `password`. Busca usuario por `username` (UK), verifica contraseña contra **`password_hash`** persistido. Emite JWT (claims ADR-014/015: sin incluir el hash ni la contraseña en claro).
-  - **`POST /auth/register`:** body `username`, `password`, `phone`, `email`. Persiste `password_hash` (nunca la contraseña en claro), `admin: false`. Emite JWT.
+  - **`POST /auth/login`:** body `username` + `password`. Busca usuario por `username` (UK), verifica contraseña contra **`passwordHash`** persistido. Emite JWT (claims ADR-014/015: sin incluir el hash ni la contraseña en claro).
+  - **`POST /auth/register`:** body `username`, `password`, `phone`, `email`. Persiste `passwordHash` (nunca la contraseña en claro), `admin: false`. Emite JWT.
   - **Validación de contraseña:** longitud **mayor a 2 caracteres** (es decir, al menos 3). Sin requisitos de mayúsculas, dígitos ni símbolos.
   - Hash con algoritmo de password hashing de Spring Security (p. ej. BCrypt); el algoritmo concreto es detalle de implementación.
   - **Fuera de alcance en estas entregas:** cambio de contraseña, recuperación (“forgot password”), `PUT`/`PATCH` de usuario/perfil.
-- **Consecuencias:** Reemplaza login por `phone`. Repositorio: `findByUsername`. API/UI no exponen `password_hash`. Credenciales inválidas → 401 (sin distinguir si falló username o password, o 404 de username si el equipo prefiere el criterio actual de F-002 — preferir **401** genérico).
+- **Consecuencias:** Reemplaza login por `phone`. Repositorio: `findByUsername`. API/UI no exponen `passwordHash`. Credenciales inválidas → 401 (sin distinguir si falló username o password, o 404 de username si el equipo prefiere el criterio actual de F-002 — preferir **401** genérico).
 - **Alternativas descartadas:** Login solo por teléfono — decisión previa del equipo; políticas de complejidad de password — no requeridas; flujos de recovery/update — explicitamente fuera de alcance.
 
 ---
@@ -203,9 +203,11 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Fecha:** 2026-08-20
 - **Estado:** aceptada
 - **Contexto:** ADR-002 y ADR-013 definen agregados documentales sin fijar el motor. Entrega 2 exige NoSQL; el equipo eligió el producto concreto.
-- **Decisión:** Usar **MongoDB** como base de datos de persistencia a partir de entrega 2. Colecciones alineadas al DER desnormalizado (`users`, `activities`, `votings`, `votes`, `notifications`, `weather_observations`). `id` interno puede ser `ObjectId` (o string equivalente); `external_id` sigue siendo UUID expuesto en API. En local: servicio MongoDB en `docker-compose` junto a la app; en nube: instancia/SaaS MongoDB según despliegue (E3).
+- **Decisión:** Usar **MongoDB** como base de datos de persistencia a partir de entrega 2. Colecciones alineadas al DER desnormalizado (`users`, `activities`, `votings`, `votes`, `notifications`, `weatherObservations`). `id` interno puede ser `ObjectId` (o string equivalente); `externalId` sigue siendo UUID expuesto en API. En local: servicio MongoDB en `docker-compose` junto a la app; en nube: instancia/SaaS MongoDB según despliegue (E3).
 - **Consecuencias:** Adaptador Spring Data MongoDB / driver Mongo detrás de los mismos puertos que memoria (F-011). Perfil de configuración `mongodb` (o `nosql`) con URI por variables de entorno. No acoplar dominio al driver. Testcontainers Mongo recomendado para integración.
 - **Alternativas descartadas:** Cassandra/DynamoDB/Couchbase — más complejidad operativa sin beneficio para el alcance del TP; dejar motor indefinido — retrasa F-011 y compose.
+
+---
 
 ---
 
@@ -229,3 +231,60 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Spring Boot 3.5 + Java 21** — coincidía con la documentación previa y cuenta con mucho más material de referencia, pero implicaba revertir el `pom.xml` ya commiteado y renunciar a la línea con soporte más largo. Sigue siendo la opción de repliegue si la escasez de material sobre Boot 4 resulta un obstáculo real durante la Entrega 1.
   - **Spring Boot 4.1 + Java 26** — estado original del `pom.xml`; descartado por el fin de soporte de Java 26 en septiembre de 2026.
   - **Java 25 (LTS)** — soporte más extenso que Java 21, pero sin beneficio concreto para el alcance del TP y obligaba a modificar la versión ya documentada en toda la planificación.
+
+---
+
+## ADR-019 — Resolución de votación: mantener, quórum absoluto, un voto con cambio, cierre configurable
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** El PDF (p. 2, objetivo) dice que según la votación la actividad se reprograma, **se mantiene** o se cancela. La HU-11 solo habla de reprogramar o cancelar por quórum. Había que fijar unidad de quórum, unicidad de voto, cambio de voto y cuándo cierra la votación. El número **018** ya estaba tomado por versiones de Java/Spring Boot.
+- **Decisión:**
+  - **Tres resultados:** reprogramar (alternativa con quórum), **mantener fecha original** (opción explícita `KEEP_ORIGINAL` / `source: KEEP` en `options[]` con `proposedAt` = `scheduledAt` actual), o cancelar si **ninguna** opción alcanza quórum (HU-11).
+  - `requiredQuorum` es **cantidad absoluta** de votos (entero), no porcentaje. Se define en la actividad al crear y se copia a la votación al abrirla.
+  - **Un voto por usuario** por votación (UK `votingId` + `userId`). **Cambio de voto permitido:** un POST posterior actualiza `optionExternalId` (no 409).
+  - La votación **cierra** `votingClosesHoursBefore` horas antes de `scheduledAt`. Ese entero lo configura el organizador **al crear** la actividad. Al abrir votación: `closesAt = scheduledAt − votingClosesHoursBefore`.
+- **Consecuencias:** Generador de alternativas incluye siempre la opción mantener. `VotingCloserJob` evalúa quórum absoluto. Dominio de voto: upsert. Campos en Activity (ver `data_model.md`).
+- **Alternativas descartadas:** Sin quórum → mantener (chocaría HU-11 cancelar); quórum porcentual; voto inmutable; duración fija global de votación.
+
+---
+
+## ADR-020 — Caché clima geohash 5 / TTL 1 h; monitor cada 10 minutos
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** La consigna exige caché y uso responsable del API de clima, y un monitor periódico. §10 dejaba TTL, grilla y frecuencia abiertos.
+- **Decisión:**
+  - Clave de caché: **geohash precisión 5** (celda ≈ 5 km) + bucket horario del instante de pronóstico.
+  - **TTL = 1 hora**.
+  - **WeatherMonitorJob** cada **10 minutos**.
+- **Consecuencias:** El puerto de clima (infra) aplica geohash y TTL; el dominio no. El monitor agrupa actividades por clave antes de consultar proveedores. Failover de 3 adapters (F-008) es independiente de esta ADR.
+- **Alternativas descartadas:** TTL variable por horizonte; grilla nativa de cada proveedor (acopla la caché); monitor cada hora (demasiado laxo vs anticipación de alerta).
+
+---
+
+## ADR-021 — Naming camelCase: Jackson y persistencia (default)
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** Convenía un solo naming en API, DTOs Java, documentos Mongo y DER, el que ya traen Jackson y Spring Data Mongo por defecto.
+- **Decisión:**
+  - **camelCase en todos lados:** request/response HTTP, DTOs de `api`, campos de dominio persistidos y documentos Mongo (`externalId`, `scheduledAt`, `passwordHash`, `organizerId`). Colección de observaciones: `weatherObservations`.
+  - Usar **Jackson** vía `spring-boot-starter-webmvc` (`HttpMessageConverter` JSON por defecto). No Gson ni JSON-B.
+  - **No** configurar `PropertyNamingStrategies.SNAKE_CASE`. No hace falta `@JsonProperty` / `@Field` solo para renombrar.
+  - Claims JWT registrados (`sub`, `iat`, `exp`) no se camelCasean.
+  - Errores: `{ "code", "message" }`.
+  - La API sigue **sin exponer** `id` interno; traduce a/desde `externalId`. Eso no es un cambio de naming.
+- **Consecuencias:** Un mismo nombre de campo en OpenAPI, frontend y Mongo. El adaptador de persistencia no mapea snake ↔ camel.
+- **Alternativas descartadas:** snake_case en Mongo y camelCase en API (traducción extra); `SNAKE_CASE` global en Jackson.
+
+---
+
+## ADR-022 — JWT sin expiración
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** ADR-014 no fijaba TTL. Para el alcance del TP (SPA + Telegram, sin refresh) un token que caduca obliga a re-login y a configurar TTL/refresh sin requisito de consigna.
+- **Decisión:** El JWT **no expira**. Al emitir: incluir `iat`; **no** incluir `exp`. El filtro valida firma (y claims requeridos); **no** rechaza por tiempo. No hay refresh token ni logout server-side (el cliente descarta el token en “Salir”).
+- **Consecuencias:** Un token robado vale hasta cambiar el secreto de firma. Aceptable para el TP. Configurar el decoder de Spring Security para **no** exigir `exp` (p. ej. desactivar `JwtTimestampValidator` o equivalente).
+- **Alternativas descartadas:** TTL corto + refresh — fuera de alcance (F-002 ya excluye refresh); `exp` lejano (años) — sigue habiendo caducidad artificial.

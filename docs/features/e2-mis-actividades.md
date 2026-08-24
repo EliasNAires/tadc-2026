@@ -8,7 +8,7 @@
 
 ## Descripción
 
-Listar actividades donde el usuario participa u organiza. Backend usa índice `participants.user_id` y filtro `organizer_id`. UI: calendario con rol, estado y señal de votación abierta (FED-017).
+Listar actividades donde el usuario participa u organiza. Backend usa índice `participants.userId` y filtro `organizerId`. UI: calendario con rol, estado y señal de votación abierta (FED-017).
 
 ## Alcance
 
@@ -42,6 +42,31 @@ Listar actividades donde el usuario participa u organiza. Backend usa índice `p
 | Scheduler | no |
 | Colección(es) | `activities` |
 
+## Contratos API
+
+### `GET /api/users/me/activities`
+
+| | |
+|--|--|
+| **JWT** | sí — `me` = `sub` |
+| **Request** | query `filter` = `all` (default) \| `organizer` \| `participant`; header Bearer |
+| **Response 200** | `{ "items": [ { "externalId", "title", "scheduledAt", "locationName", "status", "role": "ORGANIZER" \| "PARTICIPANT", "openVotingExternalId": null } ] }` — sin duplicar si organiza y participa (`role`: `ORGANIZER`) |
+| **Errores** | 401 |
+
+## Casos de uso (Given / When / Then)
+
+### ObtenerMisActividades — happy
+
+**Given** JWT; el usuario organiza A y participa en B (y en A también)
+**When** `GET /api/users/me/activities?filter=all`
+**Then** 200; A y B sin duplicar A; en A `role` `ORGANIZER`
+
+### ObtenerMisActividades_sinJwt — error
+
+**Given** sin Bearer
+**When** GET me/activities
+**Then** 401
+
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
@@ -52,7 +77,7 @@ Listar actividades donde el usuario participa u organiza. Backend usa índice `p
 
 ## Modelo de datos (desnormalizado)
 
-Consulta por `organizer_id` + índice `participants.user_id`.
+Consulta por `organizerId` + índice `participants.userId`.
 
 ## Dependencias
 

@@ -4,7 +4,7 @@
 - **Entrega:** 1
 - **Estado:** lista
 - **Casos de uso:** `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion` (HU-01–04)
-- **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014
+- **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021
 
 ## Descripción
 
@@ -14,9 +14,9 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta y 
 
 ### Incluye
 - `POST /api/activities` con JWT
-- Validaciones: título, tipo, ubicación, `scheduled_at`, min/max participantes
-- Campos embebidos: `max_rain_probability`, temperaturas, viento, `warning_anticipation`, `max_days_after`, `allowed_from`/`allowed_to`
-- `organizer_id` desde JWT; generación `external_id`
+- Validaciones: título, tipo, ubicación, `scheduledAt`, min/max participantes
+- Campos embebidos: `maxRainProbability`, temperaturas, viento, `warningAnticipation`, `votingClosesHoursBefore`, `requiredQuorum`, `maxDaysAfter`, `allowedFrom`/`allowedTo`
+- `organizerId` desde JWT; generación `externalId`
 - `participants[]` inicial vacío o con organizador *(definir en implementación — incluir organizador como participante recomendado)*
 
 ### No incluye
@@ -26,23 +26,95 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta y 
 
 ## Criterios de aceptación
 
-- [ ] POST autenticado crea actividad con status `PROPUESTA` y UUID en respuesta
+- [ ] POST autenticado crea actividad con status `PROPUESTA`, UUID, `votingClosesHoursBefore` y `requiredQuorum` (enteros &gt; 0)
 - [ ] Sin JWT → 401
-- [ ] `max_participants` < `min_participants` → 400
+- [ ] `maxParticipants` < `minParticipants` → 400
 - [ ] Reglas climáticas y política persistidas en el mismo documento (memoria)
-- [ ] `GET /api/activities/{external_id}` devuelve actividad creada con reglas embebidas
+- [ ] `GET /api/activities/{externalId}` devuelve actividad creada con reglas embebidas
 - [ ] OpenAPI actualizado (F-004)
 
 ## Backend (Java 21 / Spring Boot)
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | `POST /api/activities`, `GET /api/activities/{external_id}` |
+| Endpoints | `POST /api/activities`, `GET /api/activities/{externalId}` |
 | Auth | JWT requerido |
 | Capa | application (CreateActivityUseCase), domain (Activity aggregate), infra (ActivityRepository) |
 | Puertos | `ActivityRepository`, `Clock` |
 | Scheduler | no |
 | Colección(es) | `activities` — insert completo |
+
+## Contratos API
+
+Header autenticado: `Authorization: Bearer <JWT>`.
+
+### `POST /api/activities`
+
+| | |
+|--|--|
+| **JWT** | sí |
+| **Request** | body JSON abajo; `organizerId` **no** se envía (sale de `sub`); header `Authorization: Bearer` |
+| **Response 201** | actividad creada (mismo shape que GET detalle); `status`: `PROPUESTA`; `externalId` UUID |
+| **Errores** | 401 sin/invalid JWT; 400 validación (p. ej. `maxParticipants` &lt; `minParticipants`) |
+
+```json
+{
+  "title": "string",
+  "description": "string",
+  "activityType": "string",
+  "locationName": "string",
+  "latitude": 0,
+  "longitude": 0,
+  "scheduledAt": "2026-08-23T08:00:00Z",
+  "minParticipants": 1,
+  "maxParticipants": 20,
+  "warningAnticipation": "PT24H",
+  "votingClosesHoursBefore": 6,
+  "requiredQuorum": 3,
+  "maxRainProbability": 40,
+  "minTemperature": 10,
+  "maxTemperature": 32,
+  "maxWindSpeed": 30,
+  "maxDaysAfter": 7,
+  "allowedFrom": "08:00",
+  "allowedTo": "20:00"
+}
+```
+
+### `GET /api/activities/{externalId}`
+
+| | |
+|--|--|
+| **JWT** | sí |
+| **Request** | path `externalId`; sin body |
+| **Response 200** | `{ "externalId", "title", "description", "activityType", "locationName", "latitude", "longitude", "scheduledAt", "minParticipants", "maxParticipants", "status", "warningAnticipation", "votingClosesHoursBefore", "requiredQuorum", "maxRainProbability", "minTemperature", "maxTemperature", "maxWindSpeed", "maxDaysAfter", "allowedFrom", "allowedTo", "organizerExternalId", "participantsCount", "createdAt", "updatedAt" }` |
+| **Errores** | 401; 404 |
+
+## Casos de uso (Given / When / Then)
+
+### CrearActividad — happy
+
+**Given** JWT válido; body con reglas, `votingClosesHoursBefore` y `requiredQuorum` &gt; 0
+**When** `POST /api/activities`
+**Then** 201; `status` `PROPUESTA`; `externalId` UUID; `organizerExternalId` = `sub`; reglas y política en el mismo documento; body camelCase (contrato GET detalle)
+
+### CrearActividad_sinJwt — error
+
+**Given** sin `Authorization`
+**When** `POST /api/activities`
+**Then** 401
+
+### CrearActividad_cupoInvalido — error
+
+**Given** JWT y `maxParticipants` &lt; `minParticipants`
+**When** `POST /api/activities`
+**Then** 400
+
+### ConsultarActividad — happy
+
+**Given** una actividad persistida
+**When** `GET /api/activities/{externalId}` con JWT
+**Then** 200 con reglas embebidas; no incluye `id` interno
 
 ## Frontend (React / Vite / shadcn)
 
@@ -59,13 +131,13 @@ Documento `activities` según DER-B: campos de WeatherRule y ReschedulingPolicy 
 ## Dependencias
 
 - **Features:** F-002, F-003
-- **Pendientes arquitectura:** evento PROPUESTA → CONFIRMADA (§10 Actividades)
+- **Pendientes arquitectura:** evento PROPUESTA → CONFIRMADA (§10 Actividades). Cierre de votación / quórum: ADR-019.
 
 ## Notas técnicas
 
 - Alinear formulario con `activity-create.html` (FED-005, FED-015).
 - Tests dominio: validación rangos climáticos sin infraestructura.
-- `scheduled_at` en UTC o zona configurable; documentar en API.
+- `scheduledAt` en UTC o zona configurable; documentar en API.
 
 ## Trazabilidad
 

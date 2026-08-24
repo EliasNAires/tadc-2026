@@ -60,16 +60,16 @@ Usar **opción B** (`der-denormalized.md`) sobre **MongoDB** (ADR-017). Coleccio
 | `votings` | Voting | `options[]` |
 | `votes` | Vote | — |
 | `notifications` | Notification | — |
-| `weather_observations` | WeatherObservation | — |
+| `weatherObservations` | WeatherObservation | — |
 
-**Índice obligatorio:** `activities.participants.user_id` (multikey) para HU-12.
+**Índice obligatorio:** `activities.participants.userId` (multikey) para HU-12.
 
 **Identificadores (ADR-008, ADR-012):**
 
-- Recursos API: `id` (interno) + `external_id` (UUID en URLs/JSON).
-- `User`: `username`, `password_hash`, `phone` (E.164), `email` — `username`/`phone`/`email` UK.
-- FK internas apuntan a `id`; API traduce `external_id`.
-- Autenticación: **`Authorization: Bearer <JWT>`** con claims del usuario; claim **`admin`** booleano (ADR-014, ADR-015, ADR-016).
+- Recursos API: `id` (interno) + `externalId` (UUID en URLs y JSON). Naming **camelCase** en API y persistencia (ADR-021).
+- `User`: `username`, `passwordHash`, `phone` (E.164), `email` — `username`/`phone`/`email` UK.
+- FK internas apuntan a `id`; API traduce `externalId`.
+- Autenticación: **`Authorization: Bearer <JWT>`** con claims del usuario; claim **`admin`** booleano (ADR-014, ADR-015, ADR-016). JWT **sin `exp`** (ADR-022).
 
 ### Identidad y flujos clave (ADR-012, ADR-014, ADR-015, ADR-016)
 
@@ -77,8 +77,8 @@ Usar **opción B** (`der-denormalized.md`) sobre **MongoDB** (ADR-017). Coleccio
 - Validación password: longitud **> 2**; sin recovery ni update de usuario en estas entregas.
 - Campo `User.admin` (boolean); promoción solo en BD.
 - Organizador = `sub` del JWT al crear actividad.
-- Invitación = link con `external_id` (UUID) de la actividad.
-- Voto referencia `option_external_id` (opciones embebidas en `Voting`).
+- Invitación = link con `externalId` (UUID) de la actividad.
+- Voto referencia `optionExternalId` (opciones embebidas en `Voting`).
 
 ### Arquitectura lógica (ADR-001, ADR-005)
 
@@ -106,7 +106,7 @@ Ejemplo: `docs/features/e1-crear-actividad.md`
 - **ID:** F-{NNN}
 - **Entrega:** 1 | 2 | 3
 - **Estado:** borrador | lista | en progreso | hecha
-- **Casos de uso:** `{CasoDeUso}` (HU-XX)
+- **Casos de uso:** `{CasoDeUso}` (HU-XX) — nombres de dominio; el detalle GWT va en la sección homónima
 - **ADR relacionados:** ADR-00X, ...
 
 ## Descripción
@@ -131,11 +131,32 @@ Ejemplo: `docs/features/e1-crear-actividad.md`
 | Elemento | Detalle |
 |----------|---------|
 | Endpoints | `{METHOD} /api/...` — JWT requerido salvo rutas públicas |
-| Auth | Filtro JWT; claims: `sub`, `username`, `phone`, `email`, `admin` |
+| Auth | Filtro JWT; claims: `sub`, `username`, `phone`, `email`, `admin`; **sin `exp`** (ADR-022) |
 | Capa | aplicación / dominio / infraestructura |
 | Puertos | {interfaces a implementar o consumir} |
 | Scheduler | sí/no — componente `@Scheduled` |
 | Colección(es) | {activities, users, ...} — campos tocados |
+
+## Contratos API
+
+**Obligatorio.** Prefijo `/api` salvo health y `/man/*`. JSON **camelCase** (ADR-021). Errores `{ "code", "message" }`. No exponer `id` interno.
+
+Si no hay HTTP propio: una línea `Sin endpoints HTTP.` (o “reutiliza contratos de F-00X”).
+
+Por cada operación, una subsección `### {METHOD} /api/...` con tabla **JWT / Request / Response / Errores**.
+
+## Casos de uso (Given / When / Then)
+
+**Obligatorio.** Un bloque = un test. Given = precondiciones; When = acción; Then = resultado alineado al contrato.
+
+Ejemplo de bloque:
+
+- Título: `{NombrePascal}` — happy|error
+- **Given** {precondición}
+- **When** {acción}
+- **Then** {status, body camelCase, persistencia o UI}
+
+Cubrir happy path y errores de los CA (401, 400, 409, 403). Jobs: Given datos; When tick del scheduler; Then persistencia/notificación.
 
 ## Frontend (React / Vite / shadcn)
 
@@ -201,7 +222,7 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 | Feature (borrador) | HU | Foco |
 |--------------------|-----|------|
 | Despliegue cloud + local reproducible | — | Contenedor, env vars |
-| Estadísticas admin | HU-14 | `weather_observations` |
+| Estadísticas admin | HU-14 | `weatherObservations` |
 | Telegram (opcional promoción) | — | ADR-006 |
 
 ---
@@ -210,7 +231,7 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 
 1. Leer arquitectura, ADRs y DER desnormalizado.
 2. Verificar si la feature toca un punto **pendiente** de `arquitecture.md` §10 → marcarlo en la feature, no decidirlo.
-3. Crear o actualizar archivo en `docs/features/`.
+3. Crear o actualizar archivo en `docs/features/` **con Contratos API y GWT**.
 4. Actualizar `docs/features/README.md` (tabla índice con ID, entrega, estado).
 5. Si la feature cierra una decisión de §10 → pedir actualización vía `architecture-designer`, no decidir en silo.
 
@@ -218,7 +239,8 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 
 - No usar el DER normalizado (opción A) salvo nueva ADR.
 - No microservicios ni workers en procesos separados (ADR-011).
-- No omitir `password_hash` / validación longitud &gt; 2 en features de auth (ADR-016).
+- No omitir **Contratos API** ni **Casos de uso (Given / When / Then)**.
+- No omitir `passwordHash` / validación longitud &gt; 2 en features de auth (ADR-016).
 - No inventar flujos de recovery/cambio de password ni update de usuario.
 - No acoplar dominio al driver MongoDB ni al motor en reglas de negocio (solo infraestructura).
 - No duplicar `arquitecture.md`; la feature es **implementación**, no rediseño.
@@ -234,7 +256,7 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 | 004 | Votaciones independientes |
 | 005 | Clima normalizado en dominio |
 | 006 | UI y Telegram misma API |
-| 008 | id + external_id |
+| 008 | id + externalId |
 | 010 | Stack Java/React/Nginx |
 | 011 | Servicio único + `@Scheduled` |
 | 012 | User: username, phone, email |
@@ -243,3 +265,8 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 | 015 | `admin` booleano; login/registro separados |
 | 016 | Login username + password (hash); sin recovery/update user |
 | 017 | MongoDB como base NoSQL |
+| 018 | Java 21 LTS + Spring Boot 4.1 + `mvnw` |
+| 019 | Votación: mantener, quórum absoluto, un voto con cambio |
+| 020 | Caché clima geohash 5 / TTL 1 h; monitor 10 min |
+| 021 | camelCase API + persistencia (Jackson default) |
+| 022 | JWT sin expiración (`iat`, sin `exp`) |

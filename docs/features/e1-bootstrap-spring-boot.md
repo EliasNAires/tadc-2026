@@ -4,7 +4,7 @@
 - **Entrega:** 1
 - **Estado:** lista
 - **Casos de uso:** *(infraestructura)*
-- **ADR relacionados:** ADR-001, ADR-010, ADR-011, ADR-015
+- **ADR relacionados:** ADR-001, ADR-010, ADR-011, ADR-015, ADR-018, ADR-021
 
 ## Descripción
 
@@ -15,10 +15,10 @@ Esqueleto del servicio único Java 21 + Spring Boot con arquitectura en capas (p
 ### Incluye
 - Proyecto Maven con Java 21 (LTS) y Spring Boot 4.1 (ADR-018)
 - Paquetes por capa: `api`, `application`, `domain`, `infrastructure`
-- Configuración externa (`application.yml`) para puerto, JWT secret, perfiles
+- Configuración externa en dos YAML: `application.yml` (general) y `application-dev.yml` (desarrollo local)
 - Endpoint de salud (`/actuator/health` o equivalente)
 - `Dockerfile` + `docker-compose.yml` mínimo (API sola en E1)
-- Spring Security configurado con rutas públicas: `/auth/login`, `/auth/register`, `/activities/*/join`
+- Spring Security configurado con rutas públicas: `/auth/login`, `/auth/register`, `/activities/*/join`, `/actuator/health`, y en `dev` `/man/swagger/**` + `/man/api-docs/**` (F-004)
 
 ### No incluye
 - Lógica de negocio de actividades
@@ -32,7 +32,9 @@ Esqueleto del servicio único Java 21 + Spring Boot con arquitectura en capas (p
 - [ ] Estructura de paquetes refleja capas ADR-001 sin acoplar dominio a Spring Web
 - [ ] Contenedor levanta la API en puerto configurable
 - [ ] Health check responde 200
-- [ ] Perfil `dev` documentado para desarrollo local
+- [ ] `application.yml` define defaults compartidos (puerto, actuator, JWT secret vía env)
+- [ ] `application-dev.yml` activa el perfil `dev` para desarrollo local (logging, overrides de puerto/CORS si aplica)
+- [ ] Arranque local usa el perfil `dev` (`spring.profiles.active=dev` o equivalente)
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -44,6 +46,36 @@ Esqueleto del servicio único Java 21 + Spring Boot con arquitectura en capas (p
 | Puertos | Interfaces vacías de repositorio en `domain` o `application` |
 | Scheduler | no |
 | Colección(es) | — |
+
+## Contratos API
+
+### `GET /actuator/health`
+
+| | |
+|--|--|
+| **JWT** | no (público) |
+| **Request** | sin body |
+| **Response 200** | `{ "status": "UP" }` (formato Actuator) |
+
+## Casos de uso (Given / When / Then)
+
+### HealthUp — happy
+
+**Given** la aplicación arrancó con perfil `dev`
+**When** `GET /actuator/health` sin JWT
+**Then** 200 y body con `status` `UP`
+
+### ContextLoads — smoke
+
+**Given** `pom.xml` con Java 21 y Spring Boot 4.1
+**When** se ejecuta `@SpringBootTest`
+**Then** el contexto carga; paquetes `api` / `application` / `domain` / `infrastructure` existen; dominio no importa Spring Web
+
+### DenyAllUnprotected — error
+
+**Given** Security deny-all salvo rutas públicas
+**When** `GET /api/activities` sin JWT
+**Then** 401
 
 ## Frontend (React / Vite / shadcn)
 
@@ -66,6 +98,9 @@ Sin persistencia en esta feature; preparar interfaces de puertos para `users` (i
 
 - Un solo artefacto JAR (ADR-011); reservar paquete `scheduler` para E2.
 - Secret JWT vía variable de entorno, nunca en repo.
+- JSON y persistencia: camelCase (Jackson / Spring Data Mongo default); **no** `SNAKE_CASE` global (ADR-021).
+- `src/main/resources/application.yml`: configuración general (server, actuator, `plancast.persistence: memory`, JWT secret vía env).
+- `src/main/resources/application-dev.yml`: overrides de desarrollo local; no commitear secretos. Persistencia se cambia con `plancast.persistence`, no con otro perfil Spring (F-003 / F-011).
 - Tests: contexto Spring carga sin errores (`@SpringBootTest` smoke).
 
 ## Trazabilidad

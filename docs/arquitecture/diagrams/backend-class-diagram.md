@@ -519,10 +519,6 @@ NotificationDeliveryJob --> NotificationService
 
 ## Decisiones todavía abiertas
 
-Estas decisiones pueden modificar algunas operaciones, pero no la separación general en capas:
-
-- Regla de transición de `PROPUESTA` a `CONFIRMADA`.
-- Unidad del quórum, cierre, desempate y cambio de voto.
-- Opción de mantener la fecha original ante clima desfavorable.
-- Proveedor meteorológico, geocodificación y estrategia definitiva de caché.
-- Política temporal para sumarse o bajarse de una actividad.
+- Transición `PROPUESTA` → `CONFIRMADA`; cupo mínimo; plazos join/leave; cancelación manual.
+- Desempate si dos opciones empatan con quórum.
+- Geocodificación si la actividad no tiene lat/lng.

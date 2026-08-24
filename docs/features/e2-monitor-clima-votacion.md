@@ -4,20 +4,20 @@
 - **Entrega:** 2
 - **Estado:** lista
 - **Casos de uso:** `NotificarClimaDesfavorable`, `AbrirVotacion`, `AgregarAlternativaManual` (HU-08–09)
-- **ADR relacionados:** ADR-003, ADR-004, ADR-011
+- **ADR relacionados:** ADR-003, ADR-004, ADR-011, ADR-019, ADR-020
 
 ## Descripción
 
-Worker `@Scheduled` (Monitor) reevalúa actividades activas según reglas y anticipación, persiste `WeatherObservation`, detecta clima desfavorable, genera alternativas de reprogramación y abre documento `votings` con `options[]` embebidas. Idempotente: no duplicar votación por mismo evento.
+Worker `@Scheduled` cada 10 min (ADR-020). Si el clima es desfavorable, abre `votings` con alternativas automáticas **y** la opción `KEEP` (mantener fecha original, ADR-019). `closesAt` y `requiredQuorum` se copian de la actividad.
 
 ## Alcance
 
 ### Incluye
-- Componente `WeatherMonitorJob` con cron configurable
-- Agrupación de consultas clima por clave de caché *(según §10 cuando se cierre)*
-- Generador de alternativas automáticas según `ReschedulingPolicy` embebida
-- Caso de uso `AbrirVotacion` → insert `votings`
-- Endpoint organizador: `POST /api/activities/{external_id}/rescheduling-options` (alternativa manual)
+- Componente `WeatherMonitorJob` cada **10 minutos** (ADR-020)
+- Agrupación de consultas por geohash 5 + bucket horario; **mismo** `WeatherProvider` failover de F-008
+- Generador de alternativas automáticas según `ReschedulingPolicy` + opción `KEEP` (`proposedAt` = `scheduledAt`, ADR-019)
+- Caso de uso `AbrirVotacion` → insert `votings` con `closesAt` y `requiredQuorum` copiados de la actividad
+- Endpoint organizador: `POST /api/activities/{externalId}/rescheduling-options` (alternativa manual)
 - Emisión de eventos/notificaciones hacia F-014
 - UI: banner “votación abierta” en detalle + link a votar (FED-007)
 
@@ -33,10 +33,11 @@ Worker `@Scheduled` (Monitor) reevalúa actividades activas según reglas y anti
 
 - [ ] Monitor no crea segunda votación OPEN para misma actividad y mismo ciclo
 - [ ] Clima favorable → no abre votación
-- [ ] Clima desfavorable → crea `voting` con ≥1 opción automática
+- [ ] Clima desfavorable → crea `voting` con ≥1 opción `AUTOMATIC` **y** una `KEEP`
+- [ ] `closesAt` = `scheduledAt − votingClosesHoursBefore`; `requiredQuorum` entero copiado de la actividad
 - [ ] Organizador puede agregar alternativa manual mientras votación abierta *(API + UI pendiente wireframe)*
-- [ ] Observaciones append en `weather_observations`
-- [ ] Proveedor caído → log + reintento; no corrompe estado
+- [ ] Observaciones append en `weatherObservations`
+- [ ] Proveedor caído: failover F-008; si fallan los tres, no abre votación ni corrompe estado (log + reintento en el próximo ciclo)
 - [ ] Detalle muestra alert de votación abierta con enlace a `/votings/:id`
 
 ## Backend (Java 21 / Spring Boot)
@@ -46,9 +47,53 @@ Worker `@Scheduled` (Monitor) reevalúa actividades activas según reglas y anti
 | Endpoints | `POST .../rescheduling-options`, `GET /api/votings/open?activity=...` |
 | Auth | JWT; alternativas manuales solo organizador |
 | Capa | scheduler (Monitor), application, domain (AlternativesGenerator) |
-| Puertos | `WeatherProvider`, `ActivityRepository`, `VotingRepository`, `NotificationPort` |
+| Puertos | `WeatherProvider` (failover F-008), `ActivityRepository`, `VotingRepository`, `NotificationPort` |
 | Scheduler | **sí** — `WeatherMonitorJob` |
-| Colección(es) | `activities`, `votings`, `weather_observations` |
+| Colección(es) | `activities`, `votings`, `weatherObservations` |
+
+## Contratos API
+
+Workers `@Scheduled` **no** usan JWT.
+
+### `POST /api/activities/{externalId}/rescheduling-options`
+
+| | |
+|--|--|
+| **JWT** | sí — solo organizador (`sub` = organizador) |
+| **Request** | body `{ "proposedAt": "2026-08-30T09:00:00Z" }`; path `externalId`; JWT organizador |
+| **Response 201** | `{ "votingExternalId", "option": { "externalId", "proposedAt", "source": "MANUAL" } }` |
+| **Errores** | 401; 403 no organizador; 404; 409 votación no OPEN o opción fuera de política *(rangos: ReschedulingPolicy)* |
+
+### `GET /api/votings/open`
+
+| | |
+|--|--|
+| **JWT** | sí |
+| **Request** | query `activity` = `externalId` de la actividad (requerido); header Bearer |
+| **Response 200** | `{ "externalId", "activityExternalId", "status": "OPEN", "openedAt", "closesAt", "requiredQuorum", "options": [ { "externalId", "proposedAt", "source" } ] }` o `null`/404 si no hay votación abierta |
+| **Errores** | 401; 404 actividad |
+
+`requiredQuorum` es entero absoluto; `closesAt` = `scheduledAt` − `votingClosesHoursBefore` (ADR-019). `options[].source` incluye `KEEP`.
+
+## Casos de uso (Given / When / Then)
+
+### MonitorAbreVotacion — happy
+
+**Given** actividad a observar; pronóstico desfavorable; no hay votación OPEN
+**When** corre `WeatherMonitorJob` (tick 10 min)
+**Then** se inserta `votings` con `KEEP` + automáticas; `closesAt` = `scheduledAt − votingClosesHoursBefore`; `requiredQuorum` copiado; no duplica si re-ejecuta
+
+### AgregarOpcionManual — happy
+
+**Given** JWT del organizador y votación OPEN
+**When** `POST /api/activities/{externalId}/rescheduling-options` con `proposedAt`
+**Then** 201; opción `source` `MANUAL`
+
+### AgregarOpcionManual_noOrganizador — error
+
+**Given** JWT de un participante no organizador
+**When** POST rescheduling-options
+**Then** 403
 
 ## Frontend (React / Vite / shadcn)
 
@@ -60,16 +105,16 @@ Worker `@Scheduled` (Monitor) reevalúa actividades activas según reglas y anti
 
 ## Modelo de datos (desnormalizado)
 
-Crea `votings` con `options[]` `{ option_external_id, scheduled_at, label }`; FK `activity_id` interno.
+Crea `votings` con `options[]` `{ externalId, proposedAt, source }` (`AUTOMATIC` | `KEEP`; luego `MANUAL`).
 
 ## Dependencias
 
 - **Features:** F-008, F-005, F-011, F-014
-- **Pendientes arquitectura:** frecuencia monitor, max alternativas, granularidad slots (§10 Monitoreo / Reprogramación)
+- **Pendientes arquitectura:** cuándo empieza el monitor respecto a la fecha de la actividad (§10).
 
 ## Notas técnicas
 
-- Idempotencia: clave `(activity_id, weather_event_id)` o hash de observación.
+- Idempotencia: clave `(activityId, weatherEventId)` o hash de observación.
 - ADR-003: monitor desacoplado lógicamente, mismo JVM (ADR-011).
 - Wireframe parcial: `activity-detail.html` (banner); falta bloque organizador.
 

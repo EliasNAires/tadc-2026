@@ -8,15 +8,15 @@
 
 ## Descripción
 
-Persistir notificaciones en `notifications` ante eventos de ciclo de vida (clima desfavorable, votación abierta, reprogramación, cancelación, actividad por empezar). Worker `@Scheduled` entrega por canal UI (in-app); preparar puerto para Telegram (E3).
+Persistir notificaciones ante clima desfavorable, votación abierta, reprogramación, **actividad mantenida** (ADR-019), cancelación y actividad por empezar.
 
 ## Alcance
 
 ### Incluye
-- Modelo `Notification`: tipo, payload, `user_id`, leída/no leída
+- Modelo `Notification`: tipo, payload, `userId`, leída/no leída
 - Emisión desde casos de uso (monitor, cierre votación, recordatorios)
 - `GET /api/users/me/notifications` — JWT; query `read=false|true` (default no leídas)
-- `PATCH .../notifications/{external_id}/read` y/o marcado masivo de seleccionadas
+- `PATCH .../notifications/{externalId}/read` y/o marcado masivo de seleccionadas
 - `NotificationDeliveryJob` — marca entregadas *(in-app = inmediato)*
 - Puerto `NotificationChannel` con implementación in-app
 - UI (FED-016): filtro No vistas / Vistas; checkbox por ítem; “Marcar como leídas”; CTAs por tipo
@@ -33,7 +33,7 @@ Persistir notificaciones en `notifications` ante eventos de ciclo de vida (clima
 
 - [ ] Clima desfavorable genera notificación para cada participante
 - [ ] Apertura votación notifica participantes
-- [ ] Reprogramación/cancelación notifica participantes
+- [ ] Reprogramación, **mantener fecha** o cancelación notifica participantes
 - [ ] Listado filtrable por leída/no leída; default no leídas
 - [ ] Marcar leída (una o seleccionadas) persiste estado
 - [ ] No duplicar notificación idéntica (idempotencia)
@@ -43,12 +43,63 @@ Persistir notificaciones en `notifications` ante eventos de ciclo de vida (clima
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | `GET /api/users/me/notifications`, `PATCH .../{external_id}/read` *(y opcional batch)* |
+| Endpoints | `GET /api/users/me/notifications`, `PATCH .../{externalId}/read` *(y opcional batch)* |
 | Auth | JWT; `me` = `sub` del token |
 | Capa | application, scheduler (Notificador), infra (InAppChannel) |
 | Puertos | `NotificationRepository`, `NotificationChannel` |
 | Scheduler | **sí** — entrega/reintentos si canal externo |
 | Colección(es) | `notifications` |
+
+## Contratos API
+
+### `GET /api/users/me/notifications`
+
+| | |
+|--|--|
+| **JWT** | sí — `me` = `sub` |
+| **Request** | query `read` = `false` (default) \| `true`; header Bearer |
+| **Response 200** | `{ "items": [ { "externalId", "type", "read", "createdAt", "activityExternalId", "votingExternalId", "title", "cta": "VIEW_ACTIVITY" \| "VOTE" \| null } ] }` |
+| **Errores** | 401 |
+
+`type`: `STARTING_SOON`, `RESCHEDULED`, `MAINTAINED`, `CANCELLED`, `UNFAVORABLE_WEATHER`, `VOTING_OPENED`. CTA: Ver actividad / Ir a votar / sin acción si cancelada. `MAINTAINED` → Ver actividad.
+
+### `PATCH /api/users/me/notifications/{externalId}/read`
+
+| | |
+|--|--|
+| **JWT** | sí — solo dueño |
+| **Request** | path `externalId`; body vacío |
+| **Response 200** | `{ "externalId", "read": true }` |
+| **Errores** | 401; 404 |
+
+### `POST /api/users/me/notifications/read`
+
+| | |
+|--|--|
+| **JWT** | sí |
+| **Request** | body `{ "externalIds": ["uuid", "..."] }`; header Bearer |
+| **Response 200** | `{ "updated": 2 }` |
+| **Errores** | 401; 400 lista vacía |
+
+## Casos de uso (Given / When / Then)
+
+### ListarNoLeidas — happy
+
+**Given** JWT y notificaciones mixtas leídas/no leídas
+**When** `GET /api/users/me/notifications` (default `read=false`)
+**Then** 200 solo no leídas; camelCase; `cta` según `type`
+
+### MarcarLeida — happy
+
+**Given** una notificación del usuario
+**When** `PATCH /api/users/me/notifications/{externalId}/read`
+**Then** 200 `read` true
+
+### NotificarClimaDesfavorable — happy
+
+**Given** el monitor abre votación por clima
+**When** se emite el evento de notificación
+**Then** un documento por participante; idempotente si el job reintenta
 
 ## Frontend (React / Vite / shadcn)
 
@@ -60,7 +111,7 @@ Persistir notificaciones en `notifications` ante eventos de ciclo de vida (clima
 
 ## Modelo de datos (desnormalizado)
 
-Documentos `notifications` separados; referencia `activity_id` / `voting_id` internos.
+Documentos `notifications` separados; referencia `activityId` / `votingId` internos.
 
 ## Dependencias
 

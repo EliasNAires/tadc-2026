@@ -67,7 +67,7 @@ Reglas climáticas por tipo de actividad, sugerencia de mejores días, historial
 
 ### Identidad y acceso (ADR-012, ADR-014, ADR-015, ADR-016)
 
-Login con **`username` + `password`**. La contraseña se persiste como **`password_hash`**. Los **endpoints exigen JWT** con claims del usuario (sin incluir el hash).
+Login con **`username` + `password`**. La contraseña se persiste como **`passwordHash`**. Los **endpoints exigen JWT** con claims del usuario (sin incluir el hash).
 
 ```mermaid
 flowchart TD
@@ -80,13 +80,13 @@ flowchart TD
     Join[Sumarse a actividad]
     DB[(users.admin)]
 
-    Register -->|admin false + password_hash| JWT
+    Register -->|admin false + passwordHash| JWT
     Login --> DB
     DB --> JWT
     JWT --> API
     JWT --> Create
     Create --> Org[Organizador = sub del JWT]
-    Create --> Act[Actividad external_id UUID]
+    Create --> Act[Actividad externalId UUID]
     Org --> Link
     Link --> Join
     Join --> Login
@@ -94,11 +94,11 @@ flowchart TD
 
 | Flujo | Comportamiento |
 |-------|----------------|
-| **Registro** | Cliente envía `username`, `password`, `phone`, `email`; backend valida password (longitud &gt; 2), persiste `password_hash`, `admin: false`, y devuelve **JWT**. |
+| **Registro** | Cliente envía `username`, `password`, `phone`, `email`; backend valida password (longitud &gt; 2), persiste `passwordHash`, `admin: false`, y devuelve **JWT**. |
 | **Login** | Cliente envía `username` + `password`; backend verifica hash y devuelve JWT con claim **`admin`** leído de base. |
 | **Requests API** | Header `Authorization: Bearer <token>`; backend extrae claims. |
-| **Crear actividad** | `sub` (external_id) del JWT queda como organizador. |
-| **Invitar** | Link con `external_id` (UUID) de la actividad. |
+| **Crear actividad** | `sub` (externalId) del JWT queda como organizador. |
+| **Invitar** | Link con `externalId` (UUID) de la actividad. |
 | **Participar** | Usuario hace login (o registro) y se suma con token autenticado. |
 | **Admin** | Claim booleano **`admin: true`** en JWT; se asigna **solo en base de datos** (sin UI ni API de promoción). |
 | **Fuera de alcance** | Cambio/recuperación de contraseña; update de usuario/perfil. |
@@ -107,12 +107,12 @@ flowchart TD
 
 | Claim | Contenido |
 |-------|-----------|
-| `sub` | `User.external_id` (UUID) |
+| `sub` | `User.externalId` (UUID) |
 | `username` | Nombre de usuario |
 | `phone` | Teléfono E.164 |
 | `email` | Email |
 | `admin` | `true` \| `false` — copiado de `User.admin` al emitir token |
-| `exp` / `iat` | Expiración y emisión estándar JWT |
+| `iat` | Emisión. **Sin `exp`** — el token no caduca (ADR-022) |
 
 Formato de teléfono: **E.164** (`+54911...`), normalizado en backend antes de persistir y emitir token. Contraseña: longitud **mayor a 2**; sin otras reglas de complejidad.
 
@@ -133,7 +133,7 @@ Historias de la consigna (PDF) mapeadas a casos de uso del sistema.
 | HU-08 | Recibir notificación por clima desfavorable                 | `NotificarClimaDesfavorable`                                  | Entrega 2+  |
 | HU-09 | Abrir votación con alternativas auto/manuales               | `AbrirVotacion`, `AgregarAlternativaManual`                   | Entrega 2+  |
 | HU-10 | Votar alternativa y ver resultado parcial                   | `RegistrarVoto`, `ConsultarResultadoVotacion`                 | Entrega 2+  |
-| HU-11 | Reprogramar automáticamente o cancelar por quórum           | `CerrarVotacion`, `ReprogramarActividad`, `CancelarActividad` | Entrega 2+  |
+| HU-11 | Reprogramar, **mantener** fecha original o cancelar por quórum | `CerrarVotacion`, `ReprogramarActividad`, `MantenerActividad`, `CancelarActividad` | Entrega 2+  |
 | HU-12 | Ver mis actividades, votaciones y estados                   | `ObtenerMisActividades`                                       | Entrega 2   |
 | HU-13 | Notificaciones de inicio, reprogramación y cancelación      | `NotificarEventoActividad`                                    | Entrega 2+  |
 | HU-14 | Estadísticas de administración                              | `ObtenerEstadisticas`                                         | Entrega 2+  |
@@ -412,6 +412,10 @@ sequenceDiagram
         Vote->>Act: Actualizar fecha + estado REPROGRAMADA
         Act->>Repo: Persistir
         Vote->>Notif: Notificar reprogramación
+    else Opción mantener fecha original con quórum
+        Dom-->>Vote: Mantener
+        Vote->>Act: Conservar scheduledAt (no cancelar)
+        Vote->>Notif: Notificar que se mantiene
     else Sin quórum
         Dom-->>Vote: Cancelar
         Vote->>Act: Estado CANCELADA
@@ -435,7 +439,7 @@ sequenceDiagram
     User->>API: SumarseAActividad
     API->>Part: Solicitar inscripción
     Part->>Repo: Obtener actividad y conteo participantes
-    Part->>Dom: Validar capacidad (max_participants)
+    Part->>Dom: Validar capacidad (maxParticipants)
     alt Hay lugar
         Dom-->>Part: OK
         Part->>Repo: Insertar ActivityParticipant (transacción/condicional)
@@ -460,13 +464,17 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 
 | ID    | Regla                                                          | Impacto arquitectónico                                |
 | ----- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| RB-01 | Usuarios distinguibles con credenciales                        | `User` con perfil + `password_hash`; sesión **JWT** (`sub`, `username`, `phone`, `email`, `admin`) — ADR-012/014/015/016 |
+| RB-01 | Usuarios distinguibles con credenciales                        | `User` con perfil + `passwordHash`; sesión **JWT** (`sub`, `username`, `phone`, `email`, `admin`) — ADR-012/014/015/016 |
 | RB-02 | Capacidad máxima al sumarse                                    | Validación en dominio + persistencia atómica          |
 | RB-03 | Reglas climáticas propias por actividad                        | WeatherRule embebido/enlazado a Activity              |
 | RB-04 | Alternativas dentro del rango del organizador                  | ReschedulingPolicy en generador                       |
 | RB-05 | Alternativas auto solo con clima aceptable                     | Evaluador en generador, testeable sin red             |
 | RB-06 | Solo participantes votan                                       | Autorización en RegistrarVoto                         |
-| RB-07 | Resolución automática al cerrar votación                       | Motor de votaciones + planificador                    |
+| RB-07 | Resolución al cerrar: reprogramar, **mantener** o cancelar (ADR-019) | Motor de votaciones + planificador; `closesAt` = `scheduledAt` − horas configuradas |
+| RB-09 | Un voto por usuario; **cambio de voto permitido** (ADR-019) | Unicidad `(votingId, userId)`; update, no segundo insert |
+| RB-10 | Quórum = cantidad absoluta de votos (ADR-019) | `requiredQuorum` entero en Activity/Voting |
+| RB-11 | Caché clima: geohash 5, TTL 1 h (ADR-020) | Puerto de clima; agrupación en monitor |
+| RB-12 | Monitor cada 10 minutos (ADR-020) | `WeatherMonitorJob` `@Scheduled` |
 | RB-08 | Consistencia actividad–participantes–votaciones–notificaciones | Transacciones o compensación; idempotencia en monitor |
 
 
@@ -492,20 +500,22 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 
 ### Contratos API orientativos (entrega 1+)
 
-Recursos expuestos con `{external_id}` (UUID). Endpoints protegidos con **`Authorization: Bearer <JWT>`** salvo rutas públicas documentadas.
+Recursos expuestos con `{externalId}` (UUID). Endpoints protegidos con **`Authorization: Bearer <JWT>`** salvo rutas públicas documentadas.
+
+JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring Data por defecto (ADR-021). La API no expone `id` interno; usa `externalId`.
 
 
 | Área           | Operaciones conceptuales                                                                       |
 | -------------- | ---------------------------------------------------------------------------------------------- |
 | Auth           | `POST /auth/login`, `POST /auth/register` — emiten JWT *(públicos)*                            |
-| Usuarios       | `GET /users/{external_id}`, `GET /users/{external_id}/activities`                              |
-| Actividades    | `POST/GET /activities`, `GET /activities/{external_id}`                                      |
-| Participantes  | `POST/DELETE /activities/{external_id}/participants`                                           |
-| Invitación     | `GET /activities/{external_id}/join` *(público)* → luego JWT para sumarse                      |
-| Clima          | `GET /activities/{external_id}/weather`, `PUT /activities/{external_id}/weather-rules`         |
-| Reprogramación | `PUT /activities/{external_id}/rescheduling-policy`, `POST .../rescheduling-options`           |
-| Votaciones     | `GET .../votings/open`, `POST /votings/{external_id}/votes`, `GET .../results`                 |
-| Notificaciones | `GET /users/{external_id}/notifications`                                                       |
+| Usuarios       | `GET /users/{externalId}`, `GET /users/{externalId}/activities`                              |
+| Actividades    | `POST/GET /activities`, `GET /activities/{externalId}`                                      |
+| Participantes  | `POST/DELETE /activities/{externalId}/participants`                                           |
+| Invitación     | `GET /activities/{externalId}/join` *(público)* → luego JWT para sumarse                      |
+| Clima          | `GET /activities/{externalId}/weather`, `PUT /activities/{externalId}/weather-rules`         |
+| Reprogramación | `PUT /activities/{externalId}/rescheduling-policy`, `POST .../rescheduling-options`           |
+| Votaciones     | `GET .../votings/open`, `POST /votings/{externalId}/votes`, `GET .../results`                 |
+| Notificaciones | `GET /users/{externalId}/notifications`                                                       |
 | Admin          | `GET /admin/statistics` — requiere claim `admin: true`                                         |
 
 
@@ -514,36 +524,33 @@ Recursos expuestos con `{external_id}` (UUID). Endpoints protegidos con **`Autho
 - ¿Testeo reglas climáticas sin Internet? **Sí** (dominio + pronósticos ficticios).
 - ¿Reemplazo proveedor clima sin tocar dominio? **Sí** (puerto/adaptador).
 - ¿Reemplazo memoria por MongoDB sin reescribir casos de uso? **Sí** (puertos persistencia).
-- ¿Evito votaciones duplicadas por mismo evento? **Diseño con idempotencia** (pendiente detalle §10).
-- ¿Caída del proveedor deja operativas funciones no climáticas? **Sí** (degradación graceful).
+- ¿Evito votaciones duplicadas por mismo evento? **Sí** (idempotencia del monitor).
+- ¿Caída del proveedor deja operativas funciones no climáticas? **Sí** (degradación graceful; failover F-008).
 
 ---
 
 ## 10. Conflictos y decisiones pendientes
 
-Puntos abiertos de la consigna que **no** se cierran en este documento. Las decisiones cerradas están en `arquitecture_decisions.md`.
+Puntos **aún abiertos**. Lo cerrado está en ADRs (incl. ADR-018 versiones; ADR-019 votación; ADR-020 caché/monitor).
 
 ### Conflictos entre fuentes
 
-
-| Tema                  | PDF                                           | Especificación                    | Estado                                                                                           |
-| --------------------- | --------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Resultado de votación | Menciona reprogramar, **mantener** o cancelar | Reprogramar o cancelar por quórum | **Pendiente** — validar con cátedra si "mantener" implica no reprogramar ante clima desfavorable |
-| Telegram              | Obligatorio para **promoción**                | Mencionado como canal             | Alineado — arquitectura prevé canal conversacional desde diseño                                  |
-
+| Tema | PDF | Especificación | Estado |
+|------|-----|----------------|--------|
+| Resultado de votación | p. 2 objetivo: reprogramar, **mantener** o cancelar; HU-11 solo reprogramar o cancelar | Solo reprogramar o cancelar por quórum | **Cerrado (ADR-019)** — las tres salidas; opción explícita “mantener fecha original” en la votación; sin quórum → cancelar (HU-11) |
+| Telegram | Obligatorio para **promoción** | Mencionado como canal | Alineado |
 
 ### Modelo de datos
 
-- ~~Elegir entre DER normalizado y desnormalizado~~ → **desnormalizado (ADR-013)**.
-- Unidad de `required_quorum` en Voting: cantidad absoluta vs porcentaje de participantes.
+- ~~DER~~ → desnormalizado (ADR-013).
+- ~~Unidad de `requiredQuorum`~~ → cantidad absoluta (ADR-019).
 
-### Votaciones (pendiente equipo/cátedra)
+### Votaciones
 
-- Duración de votación abierta y momento de cierre.
-- Definición de quórum (cantidad absoluta, porcentaje participantes, otro).
-- Desempate entre alternativas.
-- ¿Cambio de voto permitido?
-- ¿Un voto por usuario por votación?
+- ~~Cierre~~ → `closesAt` = inicio de actividad menos `votingClosesHoursBefore` (configurable al crear; ADR-019).
+- ~~Quórum~~ → entero absoluto (ADR-019).
+- ~~Un voto / cambio~~ → un voto por usuario; cambio permitido (ADR-019).
+- **Pendiente:** desempate si dos opciones empatan en votos y ambas alcanzan quórum.
 
 ### Actividades (pendiente)
 
@@ -552,23 +559,27 @@ Puntos abiertos de la consigna que **no** se cierran en este documento. Las deci
 - Plazo para sumarse/bajarse.
 - ¿Cancelación manual por organizador?
 
-### Monitoreo (pendiente)
+### Monitoreo
 
-- Frecuencia de reevaluación del pronóstico.
-- Inicio del monitoreo respecto a la fecha de actividad.
-- Comportamiento si proveedor no responde cerca del horario.
+- ~~Frecuencia~~ → cada **10 minutos** (ADR-020).
+- **Pendiente:** inicio del monitoreo respecto a la fecha de actividad; comportamiento si el clima no responde *cerca* del horario (failover ya cubre fallo de proveedores).
 
-### Caché meteorológica (pendiente)
+### Caché meteorológica
 
-La consigna exige caché y agrupación de consultas, pero no define granularidad ni TTL. La caché es **independiente** de `WeatherObservation`: la caché es efímera y compartida; la observación es bitácora por actividad (auditoría, idempotencia, HU-14).
+- ~~TTL / grilla~~ → TTL **1 hora**; clave **geohash precisión 5** (≈ 5 km) + bucket temporal horario (ADR-020).
+- Caché efímera e independiente de `WeatherObservation` (bitácora).
+- Agrupar actividades por clave de caché en el monitor.
+- **Pendiente:** geocodificación si solo hay `locationName` (el alta con mapa ya persiste lat/lng).
 
-#### Estrategia de clave de caché — opciones en evaluación
+La matriz A–D y proveedores candidatos de más abajo queda como **contexto**; la estrategia **cerrada** es C2 (geohash 5) + TTL 1 h. Cadena de 3 proveedores: F-008 / implementación.
+
+#### Estrategia de clave de caché — referencia (opción elegida: C2)
 
 | Opción | Descripción | Pros | Contras |
 |--------|-------------|------|---------|
-| **A — Por ciudad** | Clave = `location_name` + bucket temporal | Simple | Imprecisa; dos puntos distintos de la misma ciudad comparten pronóstico; no aplica si la actividad solo tiene coordenadas |
+| **A — Por ciudad** | Clave = `locationName` + bucket temporal | Simple | Imprecisa; dos puntos distintos de la misma ciudad comparten pronóstico; no aplica si la actividad solo tiene coordenadas |
 | **B — Por coordenada exacta** | Clave = `(lat, lon)` sin normalizar + bucket temporal | Máxima precisión | Casi sin hits de caché; actividades cercanas no comparten entrada |
-| **C — Por grilla geográfica** *(recomendada)* | Clave = `(geo_cell, forecast_time_bucket)` | Balance precisión/reutilización; alineada con APIs meteorológicas | Hay que definir resolución de celda |
+| **C — Por grilla geográfica** *(recomendada)* | Clave = `(geoCell, forecastTimeBucket)` | Balance precisión/reutilización; alineada con APIs meteorológicas | Hay que definir resolución de celda |
 | **D — Grilla del proveedor** | Misma resolución que la grilla nativa del proveedor externo | Cero discrepancia caché ↔ API | Acopla la clave al adaptador del proveedor |
 
 #### Sub-opciones para grilla geográfica (opción C)
@@ -579,24 +590,17 @@ La consigna exige caché y agrupación de consultas, pero no define granularidad
 | **C2 — Geohash** | String geohash de precisión fija | Precisión 5 ≈ 5 km; precisión 6 ≈ 1,2 km |
 | **C3 — H3** | Índice hexagonal (Uber) | Resolución 7 ≈ 1,2 km; más uniforme, mayor complejidad |
 
-#### Otros puntos pendientes de la caché
+#### Notas de caché (cerradas salvo geocoder)
 
-- **Bucket temporal:** truncar `scheduled_at` a hora (`2026-08-22T15`) u otra resolución según el proveedor.
-- **Geocodificación:** si la actividad solo tiene `location_name`, geocodificar una vez y luego aplicar la grilla elegida sobre las coordenadas resultantes.
-- **TTL por horizonte del pronóstico** *(valores orientativos, no cerrados)*:
+- **Bucket temporal:** truncar `scheduledAt` a hora.
+- **TTL:** 1 hora (único), no por horizonte.
+- **Agrupación en el monitor** por clave de caché.
+- Caché en el **puerto de clima**; dominio solo ve pronóstico normalizado.
+- **Pendiente:** geocodificar si solo hay `locationName`.
 
-  | Horizonte | TTL sugerido |
-  |-----------|--------------|
-  | Mismo día / &lt; 24 h | 15–30 min |
-  | 1–3 días | 1–2 h |
-  | &gt; 3 días | 4–6 h |
+#### Proveedores HTTP
 
-- **Agrupación en el monitor:** antes de llamar al proveedor, agrupar actividades por clave de caché para minimizar consultas externas (requerimiento de uso responsable de la API).
-- **Capa de responsabilidad:** la grilla y la caché viven en el **puerto de clima** (infraestructura); el dominio solo recibe pronóstico normalizado.
-
-#### Proveedores candidatos (pendiente)
-
-Opciones viables para el **puerto de clima** (adaptador intercambiable). Cuotas free tier sujetas a cambio; verificar licencia comercial antes de producción.
+Cadena con failover (implementación F-008): Open-Meteo → OpenWeatherMap → Visual Crossing. Tabla de cuotas a continuación: referencia, no decisión de “un solo proveedor”.
 
 | Proveedor | Free tier orientativo | Ubicación | Pronóstico | Geocodificación | Notas para el TP |
 |-----------|----------------------|-----------|------------|-----------------|------------------|
@@ -606,7 +610,7 @@ Opciones viables para el **puerto de clima** (adaptador intercambiable). Cuotas 
 | **[Tomorrow.io](https://www.tomorrow.io/weather-api/)** | ~500 req/día (free) | `location=lat,lon` (Basic); polígonos en planes superiores | Timeline 1 h / 1 d; hasta 14 d; capas hiperlocales | No incluida en free; requiere coords | Modelos propios; respuesta incluye coords ajustadas del punto consultado |
 | **Weatherstack / AccuWeather** | 50–100 req/día | Variable | Limitado en free | Parcial | Cuota muy baja para monitor periódico + muchas actividades — **descartados** para uso principal |
 
-**Pendiente:** elegir proveedor (o primario + fallback) según cuota estimada del monitor, licencia del TP y variables requeridas (`pop`, temperatura, viento).
+**Nota:** el fallback entre estos tres está cerrado en F-008; no hay que elegir un único proveedor.
 
 #### Caché por proveedor × estrategia
 
@@ -619,7 +623,7 @@ La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiem
 | **A — Por ciudad** | ❌ | No acepta nombre de ciudad; exige coordenadas |
 | **B — Coordenada exacta** | ⚠️ | Funciona, pero el API **snappea** a una celda de modelo; dos coords cercanas generan la misma respuesta y duplican llamadas |
 | **C — Grilla propia** | ✅ | Buena opción genérica (geohash 5 o 2 decimales) |
-| **D — Grilla del proveedor** | ✅ **Preferida** | La respuesta devuelve `latitude`/`longitude` de la **celda real** usada ([docs](https://open-meteo.com/en/docs)); usar esas coords + `forecast_time_bucket` como clave. Parámetro `cell_selection` (`land`/`sea`/`nearest`) alinea selección de celda |
+| **D — Grilla del proveedor** | ✅ **Preferida** | La respuesta devuelve `latitude`/`longitude` de la **celda real** usada ([docs](https://open-meteo.com/en/docs)); usar esas coords + `forecastTimeBucket` como clave. Parámetro `cell_selection` (`land`/`sea`/`nearest`) alinea selección de celda |
 | **TTL** | 15–60 min | Modelos se actualizan cada hora (Europa/NA); cuota alta permite TTL más corto |
 | **Batch** | ⚠️ | Una request por ubicación; la agrupación por clave de caché en el monitor es **crítica** |
 
@@ -632,7 +636,7 @@ La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiem
 | **C — Grilla propia** | ✅ | Redondeo a 2 decimales (~1,1 km) alinea bien con grilla ~0,25° (~28 km) del modelo — celda propia más fina que la del modelo |
 | **D — Grilla del proveedor** | ✅ | Redondear `lat/lon` al paso **0,25°** (horario) o **0,6°** (5 días / 3 h) según endpoint elegido |
 | **TTL** | **≥ 10 min** por ubicación | Límite explícito de uso responsable; cuota 1 000/día exige agrupación agresiva |
-| **Batch** | ❌ | Un `lat/lon` por request; Geocoding es llamada aparte → cachear también resultados de geocodificación (`location_name` → coords) |
+| **Batch** | ❌ | Un `lat/lon` por request; Geocoding es llamada aparte → cachear también resultados de geocodificación (`locationName` → coords) |
 
 ##### Visual Crossing
 
@@ -641,7 +645,7 @@ La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiem
 | **A — Por ciudad** | ⚠️ | Acepta `"Buenos Aires, Argentina"` en el path; geocodifica internamente. Caché por string de ciudad **funciona** pero es frágil (ambigüedad, typos, acentos) |
 | **B — Coordenada exacta** | ⚠️ | Acepta `lat,lon`; respuesta devuelve coords ligeramente distintas (`latitude`/`longitude` efectivas) |
 | **C — Grilla propia** | ✅ | Normalizar antes de armar el path |
-| **D — Grilla del proveedor** | ✅ **Preferida** | Clave = (`latitude`, `longitude` **de la respuesta**) + rango de fechas/`forecast_time_bucket`. Evita repetir llamadas cuando distintas coords resuelven al mismo punto |
+| **D — Grilla del proveedor** | ✅ **Preferida** | Clave = (`latitude`, `longitude` **de la respuesta**) + rango de fechas/`forecastTimeBucket`. Evita repetir llamadas cuando distintas coords resuelven al mismo punto |
 | **TTL** | 30–60 min | Cuota 1 000 registros/día; un registro puede ser multi-ubicación con `timelinemulti` |
 | **Batch** | ✅ **Nativo** | `timelinemulti` con locations separadas por `\|` — reduce necesidad de caché para muchas actividades distintas en el mismo ciclo del monitor |
 
@@ -656,23 +660,16 @@ La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiem
 | **TTL** | 30–60 min | Cuota más baja; priorizar agrupación |
 | **Batch** | ⚠️ | Una ubicación por Timeline Basic; polígonos solo en planes pagos |
 
-#### Resumen: decisión compuesta pendiente
+#### Resumen: decisión de caché **cerrada** (ADR-020)
 
-| Decisión | Opciones |
-|----------|----------|
-| **Proveedor** | Open-Meteo · OpenWeatherMap · Visual Crossing · Tomorrow.io |
-| **Estrategia de caché** | A · B · C · D (ver matriz por proveedor arriba) |
-| **Geocoder externo** | Necesario si proveedor no geocodifica y Activity solo tiene `location_name` (Open-Meteo, Tomorrow.io); OpenWeatherMap y Visual Crossing lo cubren parcialmente |
-| **Estimación de cuota** | `(actividades activas / keys de caché únicas) × (ciclos del monitor por día)` + consultas bajo demanda HU-07 — calcular antes de elegir proveedor |
+| Decisión | Valor |
+|----------|-------|
+| **Estrategia** | Geohash precisión **5** (≈ 5 km) + bucket horario de `scheduledAt` |
+| **TTL** | **1 hora** |
+| **Monitor** | Cada **10 minutos** |
+| **Proveedores HTTP** | Cadena failover (F-008): Open-Meteo → OpenWeatherMap → Visual Crossing |
 
-**Combinaciones sugeridas para evaluar en implementación:**
-
-| Combo | Proveedor | Caché | Por qué |
-|-------|-----------|-------|---------|
-| **1 — TP / dev** | Open-Meteo | **D** (celda devuelta) + bucket horario | Sin API key, cuota generosa, ideal entrega 1 |
-| **2 — Cuota ajustada** | OpenWeatherMap | **D** (0,25°) + TTL 10 min + geocoding cacheado | Ecosistema maduro; exige disciplina de cuota |
-| **3 — Batch monitor** | Visual Crossing | **D** + `timelinemulti` por ciclo | Menos dependencia de caché si el monitor agrupa en una sola request |
-| **4 — Hiperlocal** | Tomorrow.io | **C/D** + agrupación estricta | Solo si la cuota estimada entra en 500/día |
+La matriz por proveedor de más arriba es contexto de cuota; no redefine la clave de caché.
 
 
 - Cantidad máxima de alternativas automáticas.
@@ -689,11 +686,14 @@ La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiem
 | Tema | Decisión |
 |------|----------|
 | Identidad | Perfil + login/registro con password + **JWT** (`admin` booleano) (ADR-014, ADR-015, ADR-016) |
-| Auth | Spring Security + JWT + `password_hash`; password longitud &gt; 2; admin solo en BD (ADR-016) |
+| Auth | Spring Security + JWT **sin expiración** (ADR-022); `passwordHash`; password longitud &gt; 2; admin solo en BD (ADR-016) |
 | Backend | Java 21 (LTS) + Spring Boot 4.1, servicio único (ADR-010, ADR-011, ADR-018) |
 | Workers | `@Scheduled` en el mismo servicio: Monitor, Notificador (ADR-011) |
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |
 | DER | Desnormalizado — opción B (ADR-013) |
 | Persistencia E2+ | **MongoDB** (ADR-017) |
+| Votaciones | Quórum absoluto; un voto con cambio; cierre X h antes; reprogramar / mantener / cancelar (ADR-019) |
+| Clima / monitor | Caché geohash 5 + TTL 1 h; worker cada 10 min (ADR-020) |
 | Invitaciones | Link con UUID de actividad (ADR-009/012) |
+| JSON / persistencia | camelCase (Jackson + Mongo default, ADR-021); `id` interno no se expone |
 
