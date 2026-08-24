@@ -115,7 +115,7 @@ Documentos `notifications` separados; referencia `activityId` / `votingId` inter
 
 ## Dependencias
 
-- **Features:** F-012, F-013, F-002, F-011
+- **Features:** F-002, F-011 
 - **Pendientes arquitectura:** canales, confirmación entrega (§10 Notificaciones)
 
 ## Notas técnicas
