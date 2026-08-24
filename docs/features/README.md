@@ -18,20 +18,24 @@
 
 | Colección | Contenido embebido |
 |-----------|-------------------|
-| `users` | Perfil: `username`, `password_hash`, `phone`, `email`, `external_id`, `admin` (boolean) |
+| `users` | Perfil: `username`, `passwordHash`, `phone`, `email`, `externalId`, `admin` (boolean) |
 | `activities` | Reglas climáticas, política reprogramación, `participants[]` |
 | `votings` | `options[]` |
 | `votes` | — |
 | `notifications` | — |
-| `weather_observations` | — |
+| `weatherObservations` | — |
 
 ## Identidad
 
-- Sesión **JWT** (`Authorization: Bearer`); claims: `sub`, `username`, `phone`, `email`, `admin` (boolean).
+- Sesión **JWT** (`Authorization: Bearer`); claims: `sub`, `username`, `phone`, `email`, `admin` (boolean), `iat`. **Sin `exp`** (ADR-022).
 - Emisión: `POST /auth/login` (`username` + `password`) o `POST /auth/register` (perfil + `password`; siempre `admin: false`).
-- Contraseña: longitud &gt; 2; persistida como `password_hash`. Sin cambio/recuperación ni update de usuario en estas entregas.
-- Recursos en API por `external_id` (UUID).
-- Invitación: link `/activities/{external_id}/join`.
+- Contraseña: longitud &gt; 2; persistida como `passwordHash`. Sin cambio/recuperación ni update de usuario en estas entregas.
+- Recursos en API por `externalId` (UUID).
+- Invitación: link `/activities/{externalId}/join`.
+
+## Contratos API
+
+Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / When / Then)** para armar tests 1:1. JWT, Request, Response. Prefijo `/api` salvo health y `/man/*`. Errores: `{ "code", "message" }`. `id` interno no se expone. Naming **camelCase** (ADR-021). Swagger: F-004.
 
 ## Índice de features
 
@@ -40,7 +44,7 @@
 | F-001 | [e1-bootstrap-spring-boot.md](e1-bootstrap-spring-boot.md) | 1 | lista | Capas, contenedor, health |
 | F-002 | [e1-auth-session-jwt.md](e1-auth-session-jwt.md) | 1 | lista | Login, registro, JWT (`admin`) |
 | F-003 | [e1-repositorios-memoria.md](e1-repositorios-memoria.md) | 1 | lista | Puertos + adaptador memoria |
-| F-004 | [e1-openapi-contratos.md](e1-openapi-contratos.md) | 1 | lista | OpenAPI E1 |
+| F-004 | [e1-openapi-contratos.md](e1-openapi-contratos.md) | 1 | lista | springdoc + `/man/swagger` |
 | F-005 | [e1-crear-actividad.md](e1-crear-actividad.md) | 1 | lista | HU-01–04 |
 | F-006 | [e1-buscar-actividades.md](e1-buscar-actividades.md) | 1 | lista | HU-05 |
 | F-007 | [e1-participantes-actividad.md](e1-participantes-actividad.md) | 1 | lista | HU-06 |
@@ -56,47 +60,74 @@
 | F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | lista | HU-14 |
 | F-018 | [e3-telegram-opcional.md](e3-telegram-opcional.md) | 3 | borrador | ADR-006 promoción |
 
-## Orden sugerido de implementación
+## Orden de implementación
+
+Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. clima antes de crear actividad).
+
+### Entrega 1 — API
+
+| # | ID | Por qué va acá |
+|---|-----|----------------|
+| 1 | **F-001** Bootstrap | Proyecto, YAML, health, Security deny-all |
+| 2 | **F-003** Repos memoria | Puertos; Auth y actividades los necesitan |
+| 3 | **F-002** Auth JWT | Login/register; el resto de `/api` lleva Bearer |
+| 4 | **F-004** springdoc | `/man/swagger`; se va completando al agregar cada controller |
+| 5 | **F-005** Crear actividad | Agregado `activities` |
+| 6 | **F-006** Buscar | Listado sobre lo creado |
+| 7 | **F-007** Participantes | Join/leave + preview público |
+| 8 | **F-008** Pronóstico | 3 adapters + failover; hace falta lat/lng de F-005 |
+
+### Entrega 2 — UI + Mongo + workers
+
+| # | ID | Por qué va acá |
+|---|-----|----------------|
+| 9 | **F-009** SPA + Nginx | Shell React, proxy `/api`, interceptor JWT |
+| 10 | **F-010** UI core | Login, explorar, crear, detalle, join (API E1) |
+| 11 | **F-015** Mis actividades | Calendario; API `GET /users/me/activities` |
+| 12 | **F-011** MongoDB | Mismos puertos; default `plancast.persistence=mongodb` |
+| 13 | **F-014** Notificaciones | Modelo + bandeja **antes** del monitor (el job escribe acá) |
+| 14 | **F-012** Monitor | Reusa `WeatherProvider` de F-008; abre votaciones |
+| 15 | **F-013** Votaciones | Voto + cierre `@Scheduled`; notifica vía F-014 |
+
+### Entrega 3 — Nube
+
+| # | ID | Por qué va acá |
+|---|-----|----------------|
+| 16 | **F-016** Deploy | Compose + cloud con Mongo y SPA |
+| 17 | **F-017** Admin stats | JWT `admin`; métricas sobre datos E2 |
+| 18 | **F-018** Telegram | Borrador/promoción; misma API; después de F-014 |
 
 ```mermaid
-flowchart LR
-  subgraph E1["Entrega 1 — API"]
-    F001[F-001 Bootstrap]
-    F003[F-003 Repos memoria]
-    F002[F-002 Auth JWT]
-    F005[F-005 Crear actividad]
-    F006[F-006 Buscar]
-    F007[F-007 Participantes]
-    F008[F-008 Pronóstico]
-    F004[F-004 OpenAPI]
-    F001 --> F003 --> F002
-    F002 --> F005 --> F006
-    F005 --> F007
-    F005 --> F008
-    F008 --> F004
+flowchart TB
+  subgraph E1["Entrega 1"]
+    F001[F-001 Bootstrap] --> F003[F-003 Repos memoria]
+    F003 --> F002[F-002 Auth JWT]
+    F002 --> F004[F-004 Swagger]
+    F004 --> F005[F-005 Crear]
+    F005 --> F006[F-006 Buscar]
+    F005 --> F007[F-007 Participantes]
+    F005 --> F008[F-008 Clima failover]
   end
 
-  subgraph E2["Entrega 2 — UI + MongoDB + Workers"]
-    F009[F-009 SPA]
-    F010[F-010 UI core]
-    F011[F-011 MongoDB]
-    F012[F-012 Monitor]
-    F013[F-013 Votaciones]
-    F014[F-014 Notificaciones]
-    F015[F-015 Mis actividades]
-    F009 --> F010
-    F011 --> F012 --> F013 --> F014
-    F007 --> F015
+  subgraph E2["Entrega 2"]
+    F009[F-009 SPA] --> F010[F-010 UI core]
+    F010 --> F015[F-015 Mis actividades]
+    F003 --> F011[F-011 MongoDB]
+    F011 --> F014[F-014 Notificaciones]
+    F008 --> F012[F-012 Monitor]
+    F014 --> F012
+    F011 --> F012
+    F012 --> F013[F-013 Votaciones]
   end
 
-  subgraph E3["Entrega 3 — Nube"]
+  subgraph E3["Entrega 3"]
     F016[F-016 Deploy]
-    F017[F-017 Admin]
-    F018[F-018 Telegram]
-    F016 --> F017
-    F014 --> F018
+    F016 --> F017[F-017 Admin]
+    F014 --> F018[F-018 Telegram]
   end
 
+  F008 --> F009
+  F007 --> F015
   E1 --> E2 --> E3
 ```
 
@@ -128,20 +159,20 @@ Mantener como **Pendiente UI** en la feature afectada hasta actualizar el HTML:
 | F-017 | Métricas clima y notificaciones en admin |
 | F-006 / F-010 | Paginación y estados empty/loading/error en explorar |
 | F-008 / F-010 | Badges veredicto clima + estado UNAVAILABLE |
+| F-010 | Campos `votingClosesHoursBefore` y `requiredQuorum` en crear actividad |
+| F-013 | Opción “mantener fecha original” en `voting.html` |
 
 ## Pendientes arquitectura (no decidir en features)
 
 Registrar en cada feature afectada; resolver vía `architecture-designer`:
 
-- §10 Votaciones: quórum, duración, desempate, cambio de voto
-- §10 Actividades: PROPUESTA → CONFIRMADA, plazos join/leave
-- §10 Monitoreo: frecuencia, fallo proveedor
-- §10 Caché clima: proveedor, grilla, TTL
-- Conflicto PDF: opción "mantener" en votación
+- §10 Votaciones: **desempate**
+- §10 Actividades: PROPUESTA → CONFIRMADA, plazos join/leave, cancelación manual
+- §10 Monitoreo: cuándo empieza a observar una actividad
 
 ## Convención de nombres
 
 - Archivo: `docs/features/e{N}-{nombre-kebab}.md`
 - ID interno: `F-{NNN}` secuencial
 
-Ver plantilla completa en `.claude/skills/features-writer/SKILL.md`.
+Ver plantilla completa en `.claude/skills/features-writer/SKILL.md` (incluye Contratos API y Given / When / Then).

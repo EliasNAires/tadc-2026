@@ -1,70 +1,129 @@
-# Feature: OpenAPI y contratos REST
+# Feature: OpenAPI y Swagger (springdoc)
 
 - **ID:** F-004
 - **Entrega:** 1
 - **Estado:** lista
 - **Casos de uso:** *(documentación API — §9 arquitecture)*
-- **ADR relacionados:** ADR-008, ADR-014, ADR-015
+- **ADR relacionados:** ADR-008, ADR-014, ADR-015, ADR-021
 
 ## Descripción
 
-Documentar contratos REST de entrega 1 con OpenAPI 3: auth (login/registro), actividades, participantes, clima bajo demanda. Esquemas con `external_id` en respuestas; seguridad `bearerAuth` JWT con claim `admin`.
+Generar **OpenAPI 3 automáticamente** desde los controllers (anotaciones + DTOs) con **springdoc-openapi**. La UI Swagger vive en **`/man/swagger`**. La fuente de verdad de request/response es el código alineado a **Contratos API** de cada feature; no un `openapi.yaml` escrito a mano.
 
 ## Alcance
 
 ### Incluye
-- `openapi.yaml` (o generado vía springdoc) versionado en repo
-- Schemas: User (sin exponer manipulación de `admin` en register), Activity, Participant, WeatherForecast, Error
-- Security scheme JWT Bearer; documentar claim `admin`
-- Rutas públicas marcadas: `/auth/login`, `/auth/register`, `/activities/{external_id}/join` (GET preview)
-- Swagger UI en dev (opcional, deshabilitable en prod)
+- Dependencia `springdoc-openapi-starter-webmvc-ui` (Spring Boot 3)
+- Anotaciones en API (`@Operation`, `@ApiResponse`, `@Schema` en DTOs) según contratos de F-002 y F-005–F-008 (E1); E2/E3 se documentan al implementar esos controllers
+- Security scheme JWT Bearer (`Authorization`)
+- Register DTO **sin** campo `admin`
+- Swagger UI en `GET /man/swagger`
+- JSON OpenAPI en `GET /man/api-docs`
+- Habilitado en perfil `dev`; deshabilitado (o no publicado) en prod
+- Rutas `/man/swagger/**` y `/man/api-docs/**` públicas en `dev` (F-001 Security)
 
 ### No incluye
+- OpenAPI YAML mantenido a mano como fuente de verdad
 - Endpoint para cambiar `admin`
-- Endpoints de votaciones/notificaciones/admin completos (E2/E3)
+- UI Swagger en producción
 
 ## Criterios de aceptación
 
-- [ ] OpenAPI describe todos los endpoints implementados en E1 (F-002, F-005–F-008)
-- [ ] Schema RegisterUser no incluye campo `admin`
-- [ ] Respuestas JWT documentan claim `admin` booleano
-- [ ] Errores 4xx/5xx con cuerpo consistente (`code`, `message`)
-- [ ] CI o build valida que OpenAPI es sintácticamente válido
+- [ ] Con perfil `dev`, `GET /man/swagger` abre Swagger UI
+- [ ] `GET /man/api-docs` devuelve OpenAPI 3 generado (no archivo estático)
+- [ ] Cada endpoint E1 implementado aparece con request, response y JWT sí/no
+- [ ] Schema de register no incluye `admin`
+- [ ] Errores 4xx/5xx documentan `{ "code", "message" }`
+- [ ] En prod Swagger no queda expuesto (propiedad `springdoc.swagger-ui.enabled=false` o equivalente)
 
 ## Backend (Java 21 / Spring Boot)
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | documentación de todos los de E1 |
-| Auth | `bearerAuth` en OpenAPI |
-| Capa | api (anotaciones) + artefacto `openapi.yaml` |
+| Endpoints | `GET /man/swagger`, `GET /man/api-docs` *(públicos en `dev`)* |
+| Auth | documenta `bearerAuth`; las rutas `/man/**` no piden JWT |
+| Capa | api (controllers + DTOs) + config springdoc |
 | Puertos | — |
 | Scheduler | no |
 | Colección(es) | — |
+
+## Contratos API
+
+Configuración (ejemplo):
+
+```yaml
+springdoc:
+  api-docs:
+    path: /man/api-docs
+  swagger-ui:
+    path: /man/swagger
+    enabled: true   # false fuera de dev
+```
+
+### `GET /man/swagger`
+
+| | |
+|--|--|
+| **JWT** | no (público en `dev`) |
+| **Request** | sin body; sin query requerida |
+| **Response 200** | HTML de Swagger UI (springdoc; puede redirigir internamente a recursos de swagger-ui) |
+| **Errores** | 404 si está deshabilitado |
+
+### `GET /man/api-docs`
+
+| | |
+|--|--|
+| **JWT** | no (público en `dev`) |
+| **Request** | sin body |
+| **Response 200** | documento OpenAPI 3 JSON (`openapi`, `info`, `paths`, `components`) generado desde controllers |
+| **Errores** | 404 si está deshabilitado |
+
+Permitir también subpaths que springdoc use (`/man/swagger/**`, `/man/api-docs/**`, webjars de swagger-ui si aplica).
+
+## Casos de uso (Given / When / Then)
+
+### SwaggerUi_dev — happy
+
+**Given** perfil `dev` y springdoc habilitado
+**When** `GET /man/swagger` sin JWT
+**Then** 200 HTML de Swagger UI
+
+### ApiDocs_generated — happy
+
+**Given** controllers E1 con anotaciones
+**When** `GET /man/api-docs`
+**Then** 200 OpenAPI 3; paths de auth/activities; schema register **sin** `admin`; schemas camelCase; errores `{ code, message }`
+
+### Swagger_prodHidden — error
+
+**Given** perfil distinto de `dev` (swagger deshabilitado)
+**When** `GET /man/swagger`
+**Then** 404 (o no publicado)
 
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
 |----------|---------|
-| Ruta(s) | — |
-| Componentes | Cliente HTTP tipado manual o openapi-typescript *(opcional E2)* |
-| API consumida | contratos de E1 |
+| Ruta(s) | — (herramienta de desarrollo, no SPA) |
+| Componentes | — |
+| API consumida | — |
 
 ## Modelo de datos (desnormalizado)
 
-Schemas reflejan campos embebidos de Activity (reglas climáticas, política, `participants[]`). User incluye `admin` solo en respuestas internas/token, no en body de registro.
+Schemas OpenAPI = DTOs de API (Activity embebida, User público sin `passwordHash`). No exponer `id` interno.
 
 ## Dependencias
 
-- **Features:** F-001; actualizar al cerrar F-005–F-008
+- **Features:** F-001; se actualiza solo al implementar cada controller (F-002, F-005–F-008, luego E2/E3)
 - **Pendientes arquitectura:** —
 
 ## Notas técnicas
 
-- Mantener sincronizado con `arquitecture.md` §9.
+- Contratos de cada feature mandan; springdoc los refleja, no los redefine. Schemas = camelCase (ADR-021).
+- No versionar `openapi.yaml` a mano. Si hace falta un artefacto, exportar desde `/man/api-docs`.
 
 ## Trazabilidad
 
 | HU | Pantalla / flujo UI |
 |----|---------------------|
-| — | — |
+| — | `/man/swagger` (dev) |

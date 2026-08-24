@@ -44,6 +44,36 @@ Bootstrap del frontend productivo: React 18+, Vite, shadcn/ui, React Router, cli
 | Scheduler | no |
 | Colección(es) | — |
 
+## Contratos API
+
+Sin endpoints HTTP propios. CORS en backend para el origen del SPA. El cliente llama `/api` (contratos de F-002+).
+
+## Casos de uso (Given / When / Then)
+
+### SpaDevServer — happy
+
+**Given** dependencias npm instaladas
+**When** `npm run dev`
+**Then** SPA con HMR; layout con header
+
+### NginxProxyApi — happy
+
+**Given** compose con nginx + API
+**When** el browser pide `/api/actuator/health` vía nginx
+**Then** llega al backend; SPA en `/`
+
+### InterceptorJwt — happy
+
+**Given** token en `AuthProvider`
+**When** el `apiClient` hace un GET autenticado
+**Then** header `Authorization: Bearer …`
+
+### Interceptor401 — happy
+
+**Given** la API responde 401
+**When** el interceptor lo captura
+**Then** redirige a `/login`
+
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |

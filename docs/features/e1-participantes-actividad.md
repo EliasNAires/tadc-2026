@@ -13,10 +13,10 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 ## Alcance
 
 ### Incluye
-- `GET /api/activities/{external_id}/join` — preview público (título, fecha, cupos)
-- `POST /api/activities/{external_id}/participants` — JWT; agrega `{ user_id, joined_at }` embebido
-- `DELETE /api/activities/{external_id}/participants/me` — JWT; remueve participante
-- Validación: no superar `max_participants`, no duplicar usuario
+- `GET /api/activities/{externalId}/join` — preview público (título, fecha, cupos)
+- `POST /api/activities/{externalId}/participants` — JWT; agrega `{ userId, joinedAt }` embebido
+- `DELETE /api/activities/{externalId}/participants/me` — JWT; remueve participante
+- Validación: no superar `maxParticipants`, no duplicar usuario
 - Concurrencia: rechazar join si cupo lleno (409)
 
 ### No incluye
@@ -25,12 +25,12 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 
 ## Criterios de aceptación
 
-- [ ] Join autenticado incrementa `participants[]` y respeta `max_participants`
+- [ ] Join autenticado incrementa `participants[]` y respeta `maxParticipants`
 - [ ] Segundo join del mismo usuario → 409
 - [ ] Delete remueve al usuario del array
 - [ ] GET join sin JWT devuelve datos mínimos para landing
 - [ ] Actividad inexistente → 404
-- [ ] Índice `participants.user_id` actualizado en repositorio (F-003)
+- [ ] Índice `participants.userId` actualizado en repositorio (F-003)
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -43,6 +43,61 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 | Scheduler | no |
 | Colección(es) | `activities.participants[]` |
 
+## Contratos API
+
+### `GET /api/activities/{externalId}/join`
+
+| | |
+|--|--|
+| **JWT** | no (público) |
+| **Request** | path `externalId` |
+| **Response 200** | `{ "externalId", "title", "scheduledAt", "locationName", "status", "participantsCount", "maxParticipants" }` |
+| **Errores** | 404 |
+
+### `POST /api/activities/{externalId}/participants`
+
+| | |
+|--|--|
+| **JWT** | sí — `userId` desde `sub` |
+| **Request** | path `externalId`; body vacío |
+| **Response 201** | `{ "activityExternalId", "participantsCount", "joinedAt" }` |
+| **Errores** | 401; 404; 409 duplicado o cupo lleno |
+
+### `DELETE /api/activities/{externalId}/participants/me`
+
+| | |
+|--|--|
+| **JWT** | sí — baja al usuario del token |
+| **Request** | path `externalId`; sin body |
+| **Response 204** | sin body |
+| **Errores** | 401; 404 actividad o no inscripto |
+
+## Casos de uso (Given / When / Then)
+
+### PreviewJoin_publico — happy
+
+**Given** una actividad existente
+**When** `GET /api/activities/{externalId}/join` sin JWT
+**Then** 200 con título, fecha, cupos; sin datos internos
+
+### SumarseAActividad — happy
+
+**Given** JWT de un usuario no inscripto y cupo disponible
+**When** `POST /api/activities/{externalId}/participants`
+**Then** 201; `participantsCount` incrementado; elemento en `participants[]` con `userId` y `joinedAt`
+
+### SumarseAActividad_cupoLleno — error
+
+**Given** `participantsCount` = `maxParticipants`
+**When** `POST .../participants`
+**Then** 409
+
+### BajarseDeActividad — happy
+
+**Given** el usuario del JWT está inscripto
+**When** `DELETE /api/activities/{externalId}/participants/me`
+**Then** 204; el usuario ya no figura como `ACTIVE`
+
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
@@ -53,7 +108,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 
 ## Modelo de datos (desnormalizado)
 
-Actualización atómica del array embebido `participants[]` con `user_id` (interno) resuelto desde JWT `sub`.
+Actualización atómica del array embebido `participants[]` con `userId` (interno) resuelto desde JWT `sub`.
 
 ## Dependencias
 
@@ -64,7 +119,7 @@ Actualización atómica del array embebido `participants[]` con `user_id` (inter
 
 - Wireframes: `activity-join.html`, `activity-detail.html` (FED-006).
 - Tests concurrencia: N joins paralelos con cupo limitado.
-- Link invitación usa `external_id` de actividad (UUID).
+- Link invitación usa `externalId` de actividad (UUID).
 
 ## Trazabilidad
 

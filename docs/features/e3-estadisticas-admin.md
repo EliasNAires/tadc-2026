@@ -8,7 +8,7 @@
 
 ## Descripción
 
-Panel admin con métricas agregadas: actividades por estado, usuarios, notificaciones, uso de API clima vía `weather_observations`. Requiere JWT con claim **`admin: true`**.
+Panel admin con métricas agregadas: actividades por estado, usuarios, notificaciones, uso de API clima vía `weatherObservations`. Requiere JWT con claim **`admin: true`**.
 
 ## Alcance
 
@@ -24,7 +24,7 @@ Panel admin con métricas agregadas: actividades por estado, usuarios, notificac
 - Export CSV
 
 ### Pendiente UI (wireframe)
-- Cards / métricas de **consultas clima** (`weather_observations`) y **notificaciones** en `admin-stats.html` (hoy solo totales, activas, usuarios, reprogramadas y breakdown por estado)
+- Cards / métricas de **consultas clima** (`weatherObservations`) y **notificaciones** en `admin-stats.html` (hoy solo totales, activas, usuarios, reprogramadas y breakdown por estado)
 
 ## Criterios de aceptación
 
@@ -43,7 +43,32 @@ Panel admin con métricas agregadas: actividades por estado, usuarios, notificac
 | Capa | application (StatisticsQuery), infra (aggregations) |
 | Puertos | repositorios lectura |
 | Scheduler | no |
-| Colección(es) | `activities`, `users`, `notifications`, `weather_observations` |
+| Colección(es) | `activities`, `users`, `notifications`, `weatherObservations` |
+
+## Contratos API
+
+### `GET /api/admin/statistics`
+
+| | |
+|--|--|
+| **JWT** | sí — claim **`admin: true`** |
+| **Request** | sin query/body |
+| **Response 200** | `{ "activitiesTotal", "activitiesActiveToday", "usersTotal", "rescheduledLast7d", "byStatus": { "PROPUESTA", "CONFIRMADA", "REPROGRAMADA", "CANCELADA", "FINALIZADA" }, "weatherObservationsTotal", "notificationsTotal" }` |
+| **Errores** | 401; 403 si `admin` es false |
+
+## Casos de uso (Given / When / Then)
+
+### ObtenerEstadisticas_admin — happy
+
+**Given** JWT con `admin` `true` y datos seed
+**When** `GET /api/admin/statistics`
+**Then** 200 camelCase (`activitiesTotal`, `byStatus`, `weatherObservationsTotal`, …)
+
+### ObtenerEstadisticas_noAdmin — error
+
+**Given** JWT con `admin` `false`
+**When** GET admin/statistics
+**Then** 403
 
 ## Frontend (React / Vite / shadcn)
 

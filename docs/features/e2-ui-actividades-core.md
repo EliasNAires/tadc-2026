@@ -4,7 +4,7 @@
 - **Entrega:** 2
 - **Estado:** lista
 - **Casos de uso:** `BuscarActividades`, `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion`, `SumarseAActividad`, `BajarseDeActividad`, `ConsultarPronosticoActividad` (HU-01–07)
-- **ADR relacionados:** ADR-010, ADR-013, ADR-014, ADR-015, ADR-016
+- **ADR relacionados:** ADR-010, ADR-013, ADR-014, ADR-015, ADR-016, ADR-021
 
 ## Descripción
 
@@ -16,7 +16,7 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 - `/login` — username + password → `POST /auth/login` (layout auth split)
 - `/register` — perfil + password → `POST /auth/register` (sin campo admin; `admin: false`)
 - `/` — explorar + filtros tipo/ubicación/fecha → `GET /activities`
-- `/activities/new` — formulario en grupos (datos, ubicación con mapa, clima, reprogramación) → `POST /activities` (FED-015)
+- `/activities/new` — formulario: datos, ubicación/mapa, clima, reprogramación, **cierre de votación (horas) y quórum absoluto** → `POST /activities` (FED-015, ADR-019)
 - `/activities/:externalId` — detalle, pronóstico, join/leave, link invitar, banner votación si aplica
 - `/activities/:externalId/join` — landing invitación → login/register (FED-006)
 - Badges de estado (FED-004)
@@ -32,6 +32,7 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 - Estados loading / error / empty en explorar y flujos core
 - UI de paginación en explorar (API ya tiene `page`/`size` en F-006)
 - Badges de veredicto climático y estado `UNAVAILABLE` en detalle (F-008)
+- Campos **horas de cierre de votación** y **quórum absoluto** en `activity-create.html`
 
 ## Criterios de aceptación
 
@@ -40,6 +41,7 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 - [ ] Header oculta enlace Admin si `admin` es false
 - [ ] Join desde link ofrece login y registro
 - [ ] Crear actividad: ubicación por lugar o mapa; lat/lng no visibles al usuario
+- [ ] Crear envía `votingClosesHoursBefore` y `requiredQuorum` (ADR-019)
 - [ ] UI responsive mínimo (mobile-friendly)
 
 ## Backend (Java 21 / Spring Boot)
@@ -52,6 +54,36 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 | Puertos | — |
 | Scheduler | no |
 | Colección(es) | — |
+
+## Contratos API
+
+Reutiliza contratos de F-002 y F-005–F-008 (bodies camelCase).
+
+## Casos de uso (Given / When / Then)
+
+### UiLoginExplorarCrear — happy
+
+**Given** API E1 arriba y usuario registrado
+**When** login → explorar → crear actividad (mapa) → detalle
+**Then** navegación completa; crear envía `votingClosesHoursBefore` y `requiredQuorum`; lat/lng no visibles
+
+### UiRegister_sinAdmin — happy
+
+**Given** pantalla `/register`
+**When** el usuario completa el form
+**Then** el body **no** incluye `admin`; no hay control admin en UI
+
+### UiNavAdminOculto — happy
+
+**Given** JWT con `admin` false
+**When** se renderiza el header
+**Then** no se muestra el enlace Admin
+
+### UiJoinLink — happy
+
+**Given** `/activities/:externalId/join` sin sesión
+**When** el invitado quiere sumarse
+**Then** se ofrece login y registro
 
 ## Frontend (React / Vite / shadcn)
 

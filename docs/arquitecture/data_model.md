@@ -26,7 +26,7 @@ Existen dos variantes del diagrama. **Implementación:** opción B (ADR-013) sob
 | Identificador | Ámbito | Descripción |
 |---------------|--------|-------------|
 | **`id`** | Persistencia interna | Clave primaria opaca para la base de datos (p. ej. ObjectId, entero autoincremental). Usada en FK y joins internos. **No se expone** en la API REST ni en integraciones externas. |
-| **`external_id`** | API e integraciones | UUID (GUID) estable, no secuencial, generado al crear el recurso. Aparece en URLs (`/activities/{external_id}`), respuestas JSON y referencias entre clientes (UI, Telegram). Debe ser único (`UK`) e inmutable. |
+| **`externalId`** | API e integraciones | UUID (GUID) estable, no secuencial, generado al crear el recurso. Aparece en URLs (`/activities/{externalId}`), respuestas JSON y referencias entre clientes (UI, Telegram). Debe ser único (`UK`) e inmutable. |
 
 ### Entidades con doble identificador
 
@@ -34,10 +34,10 @@ Expuestas como recursos en la API:
 
 | Entidad | Motivo |
 |---------|--------|
-| **User** | Rutas y respuestas (`/users/{external_id}/activities`, participantes, votos, notificaciones) |
+| **User** | Rutas y respuestas (`/users/{externalId}/activities`, participantes, votos, notificaciones) |
 | **Activity** | Recurso principal; CRUD, búsqueda, sub-recursos, link de invitación |
-| **Voting** | Recurso independiente (`/votings/{external_id}/votes`) |
-| **VotingOption** | El participante elige alternativa al votar *(opción A; en B embebida con `external_id`)* |
+| **Voting** | Recurso independiente (`/votings/{externalId}/votes`) |
+| **VotingOption** | El participante elige alternativa al votar *(opción A; en B embebida con `externalId`)* |
 | **Vote** | Respuesta al registrar voto; trazabilidad |
 | **Notification** | Listado por usuario |
 
@@ -46,15 +46,15 @@ Expuestas como recursos en la API:
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
 | `id` | string | Identificador interno de persistencia (PK). |
-| `external_id` | string (UUID) | Identificador público en API e integraciones (UK, inmutable). |
+| `externalId` | string (UUID) | Identificador público en API e integraciones (UK, inmutable). |
 | `username` | string | Nombre de usuario visible y único (UK). Identificador de login (ADR-016). |
-| `password_hash` | string | Hash de la contraseña (nunca en claro ni en JWT/API). |
+| `passwordHash` | string | Hash de la contraseña (nunca en claro ni en JWT/API). |
 | `phone` | string (E.164) | Teléfono normalizado, único (UK). Incluido como claim en JWT. |
 | `email` | string | Correo electrónico, único (UK). Incluido como claim en JWT. |
 | `admin` | boolean | `false` por defecto. `true` solo vía actualización directa en base. Incluido como claim booleano en JWT. |
-| `created_at` | datetime | Primer alta del usuario en el sistema. |
+| `createdAt` | datetime | Primer alta del usuario en el sistema. |
 
-Sesión vía **JWT** (ADR-014, ADR-015, ADR-016): claims `sub` (= `external_id`), `username`, `phone`, `email`, `admin`. Login: `username` + `password` (validación: longitud > 2). Registro siempre persiste `admin: false` y `password_hash`. Sin cambio/recuperación de contraseña ni update de usuario en estas entregas. Organizador y participante son capacidades contextuales.
+Sesión vía **JWT** (ADR-014, ADR-015, ADR-016): claims `sub` (= `externalId`), `username`, `phone`, `email`, `admin`. Login: `username` + `password` (validación: longitud > 2). Registro siempre persiste `admin: false` y `passwordHash`. Sin cambio/recuperación de contraseña ni update de usuario en estas entregas. Organizador y participante son capacidades contextuales.
 
 ### Entidades solo con `id` interno
 
@@ -65,7 +65,7 @@ Sesión vía **JWT** (ADR-014, ADR-015, ADR-016): claims `sub` (= `external_id`)
 | **ReschedulingPolicy** | Parte del agregado Activity *(opción A; embebida en B)* |
 | **WeatherObservation** | Registro interno de monitoreo |
 
-**Regla de referencias:** las columnas `*_id FK` apuntan al `id` interno. La capa de API traduce hacia/desde `external_id` al serializar.
+**Regla de referencias:** las FKs (`organizerId`, `userId`, `activityId`, …) apuntan al `id` interno. La API no expone `id`; usa `externalId` en URLs y JSON. Naming **camelCase** en API y persistencia (ADR-021).
 
 ---
 
@@ -73,7 +73,7 @@ Sesión vía **JWT** (ADR-014, ADR-015, ADR-016): claims `sub` (= `external_id`)
 
 | Entidad | Rol |
 |---------|-----|
-| **User** | Perfil con `username`, `password_hash`, `phone`, `email`; `id` + `external_id`; sesión JWT (ADR-012/014/016) |
+| **User** | Perfil con `username`, `passwordHash`, `phone`, `email`; `id` + `externalId`; sesión JWT (ADR-012/014/016) |
 | **Activity** | Agregado raíz principal del dominio |
 | **ActivityParticipant** | Relación usuario–actividad con estado *(opción A)* |
 | **WeatherRule** | Umbrales climáticos por actividad *(opción A)* |
@@ -92,37 +92,39 @@ Los atributos se documentan **por concepto de dominio**. **Implementación:** DE
 
 ### User
 
-Documentado en convención de identificadores arriba. Atributos: `id`, `external_id`, `username`, `password_hash`, `phone`, `email`, `admin`, `created_at`.
+Documentado en convención de identificadores arriba. Atributos: `id`, `externalId`, `username`, `passwordHash`, `phone`, `email`, `admin`, `createdAt`.
 
 ### Activity
 
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
 | `id` | string | Identificador interno de persistencia. |
-| `external_id` | string (UUID) | Identificador público en API, búsquedas y notificaciones. |
-| `organizer_id` | string FK → User.id | Usuario que creó y administra la actividad. |
+| `externalId` | string (UUID) | Identificador público en API, búsquedas y notificaciones. |
+| `organizerId` | string FK → User.id | Usuario que creó y administra la actividad. |
 | `title` | string | Título breve (obligatorio al crear). |
 | `description` | string | Detalle libre; puede estar vacío. |
-| `activity_type` | string | Tipo o categoría (`outdoor`, `running`, `mixed`); usado en filtros. |
-| `location_name` | string | Nombre legible del lugar. |
+| `activityType` | string | Tipo o categoría (`outdoor`, `running`, `mixed`); usado en filtros. |
+| `locationName` | string | Nombre legible del lugar. |
 | `latitude` | decimal | Coordenada para consultas meteorológicas. |
 | `longitude` | decimal | Coordenada complementaria. |
-| `scheduled_at` | datetime | Fecha y horario planificados (inicio). |
-| `min_participants` | int | Mínimo definido por el organizador; criterio futuro de confirmación. |
-| `max_participants` | int | Capacidad máxima; inscripción rechazada al alcanzarla (RB-02). |
+| `scheduledAt` | datetime | Fecha y horario planificados (inicio). |
+| `minParticipants` | int | Mínimo definido por el organizador; criterio futuro de confirmación. |
+| `maxParticipants` | int | Capacidad máxima; inscripción rechazada al alcanzarla (RB-02). |
 | `status` | string | `PROPUESTA`, `CONFIRMADA`, `REPROGRAMADA`, `CANCELADA`, `FINALIZADA`. |
-| `warning_anticipation` | duration | Anticipación para alertar clima desfavorable (p. ej. `24h` antes de `scheduled_at`). |
-| `created_at` | datetime | Momento de creación. |
-| `updated_at` | datetime | Última modificación. |
+| `warningAnticipation` | duration | Anticipación para alertar clima desfavorable (p. ej. `24h` antes de `scheduledAt`). |
+| `votingClosesHoursBefore` | int | Horas antes de `scheduledAt` en que cierra una votación abierta (ADR-019). Configurable al crear. |
+| `requiredQuorum` | int | Votos mínimos absolutos para que una opción gane (ADR-019). Configurable al crear. |
+| `createdAt` | datetime | Momento de creación. |
+| `updatedAt` | datetime | Última modificación. |
 
 ### ActivityParticipant *(opción A)*
 
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
 | `id` | string | Identificador interno de la inscripción. |
-| `activity_id` | string FK → Activity.id | Actividad en la que participa el usuario. |
-| `user_id` | string FK → User.id | Usuario inscripto. |
-| `joined_at` | datetime | Momento de inscripción. |
+| `activityId` | string FK → Activity.id | Actividad en la que participa el usuario. |
+| `userId` | string FK → User.id | Usuario inscripto. |
+| `joinedAt` | datetime | Momento de inscripción. |
 | `status` | string | `ACTIVE`, `LEFT`, `REMOVED`. Historial sin borrar el registro. |
 
 En **opción B**, estos campos viven en `Activity.participants[]` (ver [der-denormalized.md](diagrams/der-denormalized.md)).
@@ -132,78 +134,79 @@ En **opción B**, estos campos viven en `Activity.participants[]` (ver [der-deno
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
 | `id` | string | Identificador interno. |
-| `activity_id` | string FK → Activity.id | Actividad regida (relación 1:1). |
-| `max_rain_probability` | decimal | Probabilidad máxima de lluvia aceptable (0–100 %). |
-| `min_temperature` | decimal | Temperatura mínima aceptable (p. ej. °C). |
-| `max_temperature` | decimal | Temperatura máxima aceptable. |
-| `max_wind_speed` | decimal | Velocidad máxima de viento aceptable (p. ej. km/h). |
+| `activityId` | string FK → Activity.id | Actividad regida (relación 1:1). |
+| `maxRainProbability` | decimal | Probabilidad máxima de lluvia aceptable (0–100 %). |
+| `minTemperature` | decimal | Temperatura mínima aceptable (p. ej. °C). |
+| `maxTemperature` | decimal | Temperatura máxima aceptable. |
+| `maxWindSpeed` | decimal | Velocidad máxima de viento aceptable (p. ej. km/h). |
 
 ### ReschedulingPolicy *(opción A; atributos en Activity en opción B)*
 
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
 | `id` | string | Identificador interno. |
-| `activity_id` | string FK → Activity.id | Actividad regida (relación 1:1). |
-| `max_days_after` | int | Días máximos hacia adelante para buscar alternativas. |
-| `allowed_from` | time | Hora mínima del día para alternativas (p. ej. `10:00`). |
-| `allowed_to` | time | Hora máxima del día para alternativas (p. ej. `20:00`). |
+| `activityId` | string FK → Activity.id | Actividad regida (relación 1:1). |
+| `maxDaysAfter` | int | Días máximos hacia adelante para buscar alternativas. |
+| `allowedFrom` | time | Hora mínima del día para alternativas (p. ej. `10:00`). |
+| `allowedTo` | time | Hora máxima del día para alternativas (p. ej. `20:00`). |
 
 ### Voting
 
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
 | `id` | string | Identificador interno de persistencia. |
-| `external_id` | string (UUID) | Identificador público en API. |
-| `activity_id` | string FK → Activity.id | Actividad que originó la votación. |
+| `externalId` | string (UUID) | Identificador público en API. |
+| `activityId` | string FK → Activity.id | Actividad que originó la votación. |
 | `status` | string | `OPEN`, `CLOSED`, `RESOLVED`. |
-| `opened_at` | datetime | Apertura (típicamente al detectar clima desfavorable). |
-| `closes_at` | datetime | Límite para votar; al vencer ejecuta `CerrarVotacion`. |
-| `required_quorum` | decimal | **Quórum mínimo requerido** para validar el resultado. Unidad pendiente: cantidad absoluta de votos o porcentaje de participantes. |
+| `openedAt` | datetime | Apertura (típicamente al detectar clima desfavorable). |
+| `closesAt` | datetime | Límite para votar; `scheduledAt − votingClosesHoursBefore` al abrir (ADR-019). |
+| `requiredQuorum` | int | Copia del quórum absoluto de la actividad al abrir (ADR-019). |
 
 ### VotingOption *(opción A; elementos de `Voting.options[]` en opción B)*
 
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
 | `id` | string | Identificador interno. |
-| `external_id` | string (UUID) | Identificador público; el cliente lo envía al votar. |
-| `voting_id` | string FK → Voting.id | Votación a la que pertenece. |
-| `proposed_at` | datetime | Fecha/horario alternativo propuesto. |
-| `source` | string | `AUTOMATIC` (sistema, clima favorable) o `MANUAL` (organizador). |
+| `externalId` | string (UUID) | Identificador público; el cliente lo envía al votar. |
+| `votingId` | string FK → Voting.id | Votación a la que pertenece. |
+| `proposedAt` | datetime | Fecha/horario propuesto; si `source = KEEP`, el `scheduledAt` vigente. |
+| `source` | string | `AUTOMATIC`, `MANUAL` o `KEEP` (mantener fecha original; ADR-019). |
 
 ### Vote
 
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
 | `id` | string | Identificador interno. |
-| `external_id` | string (UUID) | Identificador público del voto. |
-| `voting_id` | string FK → Voting.id | Votación en la que se emitió. |
-| `option_id` | string FK → VotingOption.id | Alternativa elegida *(opción A)*. |
-| `option_external_id` | string FK | Alternativa elegida *(opción B, referencia a elemento embebido)*. |
-| `user_id` | string FK → User.id | Participante que votó (RB-06). |
-| `created_at` | datetime | Momento del voto. |
+| `externalId` | string (UUID) | Identificador público del voto. |
+| `votingId` | string FK → Voting.id | Votación en la que se emitió. |
+| `optionId` | string FK → VotingOption.id | Alternativa elegida *(opción A)*. |
+| `optionExternalId` | string FK | Alternativa elegida *(opción B, referencia a elemento embebido)*. |
+| `userId` | string FK → User.id | Participante que votó (RB-06). |
+| `createdAt` | datetime | Primer voto. |
+| `updatedAt` | datetime | Último cambio de opción (ADR-019). |
 
 ### WeatherObservation
 
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
 | `id` | string | Identificador interno. |
-| `activity_id` | string FK → Activity.id | Actividad evaluada en el ciclo de monitoreo. |
-| `forecast_for` | datetime | Fecha/horario del pronóstico evaluado. |
-| `fetched_at` | datetime | Momento de obtención del pronóstico. |
-| `rain_probability` | decimal | Probabilidad de lluvia normalizada usada en evaluación. |
+| `activityId` | string FK → Activity.id | Actividad evaluada en el ciclo de monitoreo. |
+| `forecastFor` | datetime | Fecha/horario del pronóstico evaluado. |
+| `fetchedAt` | datetime | Momento de obtención del pronóstico. |
+| `rainProbability` | decimal | Probabilidad de lluvia normalizada usada en evaluación. |
 | `temperature` | decimal | Temperatura normalizada. |
-| `wind_speed` | decimal | Velocidad de viento normalizada. |
-| `evaluation_result` | string | `ACCEPTABLE`, `UNFAVORABLE`, `UNKNOWN` (proveedor no disponible). |
+| `windSpeed` | decimal | Velocidad de viento normalizada. |
+| `evaluationResult` | string | `ACCEPTABLE`, `UNFAVORABLE`, `UNKNOWN` (proveedor no disponible). |
 
 ### Notification
 
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
 | `id` | string | Identificador interno. |
-| `external_id` | string (UUID) | Identificador público en listados del usuario. |
-| `user_id` | string FK → User.id | Destinatario. |
-| `activity_id` | string FK → Activity.id | Actividad origen del evento. |
+| `externalId` | string (UUID) | Identificador público en listados del usuario. |
+| `userId` | string FK → User.id | Destinatario. |
+| `activityId` | string FK → Activity.id | Actividad origen del evento. |
 | `type` | string | `UNFAVORABLE_WEATHER`, `VOTING_OPENED`, `RESCHEDULED`, `CANCELLED`, etc. |
 | `status` | string | `PENDING`, `SENT`, `FAILED`. |
-| `created_at` | datetime | Generación de la notificación. |
-| `sent_at` | datetime | Confirmación de envío; null si pendiente o falló. |
+| `createdAt` | datetime | Generación de la notificación. |
+| `sentAt` | datetime | Confirmación de envío; null si pendiente o falló. |

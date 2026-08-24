@@ -44,27 +44,27 @@
 
         <div class="form-row two">
           <div>
-            <label for="activity_type">Tipo</label>
-            <select id="activity_type" name="activity_type" required>
+            <label for="activityType">Tipo</label>
+            <select id="activityType" name="activityType" required>
               <option>Al aire libre</option>
               <option>Techada</option>
               <option>Mixta</option>
             </select>
           </div>
           <div>
-            <label for="scheduled_at">Fecha y horario</label>
-            <input type="datetime-local" id="scheduled_at" name="scheduled_at" required>
+            <label for="scheduledAt">Fecha y horario</label>
+            <input type="datetime-local" id="scheduledAt" name="scheduledAt" required>
           </div>
         </div>
 
         <div class="form-row two">
           <div>
-            <label for="min_participants">Mín. participantes</label>
-            <input type="number" id="min_participants" name="min_participants" min="1" value="2">
+            <label for="minParticipants">Mín. participantes</label>
+            <input type="number" id="minParticipants" name="minParticipants" min="1" value="2">
           </div>
           <div>
-            <label for="max_participants">Máx. participantes</label>
-            <input type="number" id="max_participants" name="max_participants" min="1" value="12">
+            <label for="maxParticipants">Máx. participantes</label>
+            <input type="number" id="maxParticipants" name="maxParticipants" min="1" value="12">
           </div>
         </div>
       </section>
@@ -79,9 +79,9 @@
         </div>
 
         <div class="location-search" id="location-search-panel">
-          <label for="location_query">Buscar lugar</label>
+          <label for="locationQuery">Buscar lugar</label>
           <div class="location-search-row">
-            <input type="search" id="location_query" name="location_query" placeholder="Ej. Parque Centenario, Buenos Aires" autocomplete="off">
+            <input type="search" id="locationQuery" name="locationQuery" placeholder="Ej. Parque Centenario, Buenos Aires" autocomplete="off">
             <button type="button" class="btn btn-outline" id="location-search-btn">Buscar</button>
           </div>
           <ul class="location-suggestions" id="location-suggestions" hidden></ul>
@@ -93,10 +93,10 @@
 
         <div class="location-selected" id="location-selected" hidden>
           <p class="location-selected-label">Lugar elegido</p>
-          <p class="location-selected-name" id="location_name_display">—</p>
+          <p class="location-selected-name" id="locationName_display">—</p>
         </div>
 
-        <input type="hidden" id="location_name" name="location_name" required>
+        <input type="hidden" id="locationName" name="locationName" required>
         <input type="hidden" id="latitude" name="latitude" required>
         <input type="hidden" id="longitude" name="longitude" required>
       </section>
@@ -105,26 +105,26 @@
         <h2>3. Condiciones de clima</h2>
         <div class="form-row two">
           <div>
-            <label for="max_rain">Prob. lluvia máx. (%)</label>
-            <input type="number" id="max_rain" name="max_rain" min="0" max="100" value="30">
+            <label for="maxRainProbability">Prob. lluvia máx. (%)</label>
+            <input type="number" id="maxRainProbability" name="maxRainProbability" min="0" max="100" value="30">
           </div>
           <div>
-            <label for="max_wind">Viento máx. (km/h)</label>
-            <input type="number" id="max_wind" name="max_wind" value="25">
+            <label for="maxWindSpeed">Viento máx. (km/h)</label>
+            <input type="number" id="maxWindSpeed" name="maxWindSpeed" value="25">
           </div>
         </div>
         <div class="form-row two">
           <div>
-            <label for="min_temp">Temp. mín. (°C)</label>
-            <input type="number" id="min_temp" name="min_temp" value="10">
+            <label for="minTemperature">Temp. mín. (°C)</label>
+            <input type="number" id="minTemperature" name="minTemperature" value="10">
           </div>
           <div>
-            <label for="max_temp">Temp. máx. (°C)</label>
-            <input type="number" id="max_temp" name="max_temp" value="32">
+            <label for="maxTemperature">Temp. máx. (°C)</label>
+            <input type="number" id="maxTemperature" name="maxTemperature" value="32">
           </div>
         </div>
-        <label for="warning_anticipation">Avisarme con anticipación de</label>
-        <select id="warning_anticipation" name="warning_anticipation">
+        <label for="warningAnticipation">Avisarme con anticipación de</label>
+        <select id="warningAnticipation" name="warningAnticipation">
           <option>24 horas antes</option>
           <option>12 horas antes</option>
           <option>48 horas antes</option>
@@ -135,16 +135,16 @@
         <h2>4. Reprogramación</h2>
         <div class="form-row three">
           <div>
-            <label for="max_days_after">Días máx. hacia adelante</label>
-            <input type="number" id="max_days_after" name="max_days_after" min="1" value="3">
+            <label for="maxDaysAfter">Días máx. hacia adelante</label>
+            <input type="number" id="maxDaysAfter" name="maxDaysAfter" min="1" value="3">
           </div>
           <div>
-            <label for="allowed_from">Horario desde</label>
-            <input type="time" id="allowed_from" name="allowed_from" value="10:00">
+            <label for="allowedFrom">Horario desde</label>
+            <input type="time" id="allowedFrom" name="allowedFrom" value="10:00">
           </div>
           <div>
-            <label for="allowed_to">Horario hasta</label>
-            <input type="time" id="allowed_to" name="allowed_to" value="20:00">
+            <label for="allowedTo">Horario hasta</label>
+            <input type="time" id="allowedTo" name="allowedTo" value="20:00">
           </div>
         </div>
       </section>

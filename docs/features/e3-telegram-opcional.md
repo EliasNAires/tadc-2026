@@ -34,12 +34,39 @@ Bot Telegram que consume la **misma API REST** que la UI: sesión JWT, buscar ac
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | existentes + webhook Telegram si aplica |
-| Auth | JWT obtenido igual que UI |
+| Endpoints | existentes + `POST /api/telegram/webhook` *(si se usa webhook)* |
+| Auth | JWT en llamadas a la API de negocio; webhook sin JWT de usuario |
 | Capa | infra (TelegramAdapter, TelegramChannel) |
 | Puertos | `NotificationChannel`, cliente HTTP interno a API |
 | Scheduler | usa Notificador existente |
 | Colección(es) | — |
+
+## Contratos API
+
+El bot **reutiliza** los contratos de F-002, F-006, F-007, F-008, F-014. El único endpoint nuevo es el webhook (alternativa: long polling, sin HTTP propio).
+
+### `POST /api/telegram/webhook`
+
+| | |
+|--|--|
+| **JWT** | no (secreto de Telegram, p. ej. header `X-Telegram-Bot-Api-Secret-Token`) |
+| **Request** | body Update JSON de Telegram; header de secreto del bot |
+| **Response 200** | `{}` o vacío (Telegram exige 2xx rápido) |
+| **Errores** | 401 secreto inválido; 400 payload inválido |
+
+## Casos de uso (Given / When / Then)
+
+### TelegramWebhook — happy
+
+**Given** header de secreto válido y Update JSON de Telegram
+**When** `POST /api/telegram/webhook`
+**Then** 2xx rápido; el bot usa los mismos contratos REST (login, actividades, notificaciones)
+
+### TelegramWebhook_secretoInvalido — error
+
+**Given** secreto incorrecto
+**When** POST webhook
+**Then** 401
 
 ## Frontend (React / Vite / shadcn)
 

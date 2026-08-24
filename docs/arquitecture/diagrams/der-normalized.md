@@ -18,116 +18,118 @@ erDiagram
     ACTIVITY ||--o{ VOTING : generates
     VOTING ||--|{ VOTING_OPTION : contains
     VOTING ||--o{ VOTE : receives
-    VOTING_OPTION ||--o{ VOTE : selected_in
+    VOTING_OPTION ||--o{ VOTE : selectedIn
     USER ||--o{ VOTE : casts
 
     ACTIVITY ||--o{ NOTIFICATION : causes
     USER ||--o{ NOTIFICATION : receives
 
-    ACTIVITY ||--o{ WEATHER_OBSERVATION : monitored_with
+    ACTIVITY ||--o{ WEATHER_OBSERVATION : monitoredWith
 
     USER {
         string id PK
-        string external_id UK
+        string externalId UK
         string username UK
-        string password_hash
+        string passwordHash
         string phone UK
         string email UK
         boolean admin
-        datetime created_at
+        datetime createdAt
     }
 
     ACTIVITY {
         string id PK
-        string external_id UK
-        string organizer_id FK
+        string externalId UK
+        string organizerId FK
         string title
         string description
-        string activity_type
-        string location_name
+        string activityType
+        string locationName
         decimal latitude
         decimal longitude
-        datetime scheduled_at
-        int min_participants
-        int max_participants
+        datetime scheduledAt
+        int minParticipants
+        int maxParticipants
         string status
-        duration warning_anticipation
-        datetime created_at
-        datetime updated_at
+        duration warningAnticipation
+        int votingClosesHoursBefore
+        int requiredQuorum
+        datetime createdAt
+        datetime updatedAt
     }
 
     ACTIVITY_PARTICIPANT {
         string id PK
-        string activity_id FK
-        string user_id FK
-        datetime joined_at
+        string activityId FK
+        string userId FK
+        datetime joinedAt
         string status
     }
 
     WEATHER_RULE {
         string id PK
-        string activity_id FK
-        decimal max_rain_probability
-        decimal min_temperature
-        decimal max_temperature
-        decimal max_wind_speed
+        string activityId FK
+        decimal maxRainProbability
+        decimal minTemperature
+        decimal maxTemperature
+        decimal maxWindSpeed
     }
 
     RESCHEDULING_POLICY {
         string id PK
-        string activity_id FK
-        int max_days_after
-        time allowed_from
-        time allowed_to
+        string activityId FK
+        int maxDaysAfter
+        time allowedFrom
+        time allowedTo
     }
 
     VOTING {
         string id PK
-        string external_id UK
-        string activity_id FK
+        string externalId UK
+        string activityId FK
         string status
-        datetime opened_at
-        datetime closes_at
-        decimal required_quorum
+        datetime openedAt
+        datetime closesAt
+        int requiredQuorum
     }
 
     VOTING_OPTION {
         string id PK
-        string external_id UK
-        string voting_id FK
-        datetime proposed_at
+        string externalId UK
+        string votingId FK
+        datetime proposedAt
         string source
     }
 
     VOTE {
         string id PK
-        string external_id UK
-        string voting_id FK
-        string option_id FK
-        string user_id FK
-        datetime created_at
+        string externalId UK
+        string votingId FK
+        string optionId FK
+        string userId FK
+        datetime createdAt
     }
 
     WEATHER_OBSERVATION {
         string id PK
-        string activity_id FK
-        datetime forecast_for
-        datetime fetched_at
-        decimal rain_probability
+        string activityId FK
+        datetime forecastFor
+        datetime fetchedAt
+        decimal rainProbability
         decimal temperature
-        decimal wind_speed
-        string evaluation_result
+        decimal windSpeed
+        string evaluationResult
     }
 
     NOTIFICATION {
         string id PK
-        string external_id UK
-        string user_id FK
-        string activity_id FK
+        string externalId UK
+        string userId FK
+        string activityId FK
         string type
         string status
-        datetime created_at
-        datetime sent_at
+        datetime createdAt
+        datetime sentAt
     }
 ```
 
@@ -149,9 +151,9 @@ Aunque el DER es normalizado, la persistencia puede embeber agregados 1:1:
 | Colección | Contenido |
 |-----------|-----------|
 | `activities` | Activity + WeatherRule + ReschedulingPolicy |
-| `activity_participants` | ActivityParticipant |
+| `activityParticipants` | ActivityParticipant |
 | `votings` | Voting + VotingOption[] |
 | `votes` | Vote |
 | `notifications` | Notification |
-| `weather_observations` | WeatherObservation |
+| `weatherObservations` | WeatherObservation |
 | `users` | User |

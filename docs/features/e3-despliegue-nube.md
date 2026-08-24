@@ -36,12 +36,36 @@ Desplegar stack completo (Nginx + API + MongoDB) en proveedor cloud con ejecuci�
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | health para load balancer |
+| Endpoints | mismo `GET /actuator/health` (F-001) |
 | Auth | — |
 | Capa | infra (config cloud) |
 | Puertos | — |
 | Scheduler | sí (workers activos en mismo contenedor) |
 | Colección(es) | — |
+
+## Contratos API
+
+Sin endpoints nuevos. Health: F-001. API detrás de nginx.
+
+## Casos de uso (Given / When / Then)
+
+### ComposeUpLocal — happy
+
+**Given** máquina limpia con Docker
+**When** `docker compose up`
+**Then** SPA + API + Mongo responden; `GET /actuator/health` 200
+
+### SecretosPorEnv — happy
+
+**Given** JWT secret y URI Mongo solo en env
+**When** se inspecciona la imagen/repo
+**Then** no hay secretos commiteados
+
+### DeployCloudUrl — happy
+
+**Given** stack publicado
+**When** se abre la URL pública
+**Then** SPA y API operativos (login + health)
 
 ## Frontend (React / Vite / shadcn)
 

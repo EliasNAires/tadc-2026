@@ -3,33 +3,37 @@
 - **ID:** F-013
 - **Entrega:** 2
 - **Estado:** lista
-- **Casos de uso:** `RegistrarVoto`, `ConsultarResultadoVotacion`, `CerrarVotacion`, `ReprogramarActividad`, `CancelarActividad` (HU-10–11)
-- **ADR relacionados:** ADR-004, ADR-011
+- **Casos de uso:** `RegistrarVoto`, `ConsultarResultadoVotacion`, `CerrarVotacion`, `ReprogramarActividad`, `MantenerActividad`, `CancelarActividad` (HU-10–11)
+- **ADR relacionados:** ADR-004, ADR-011, ADR-019
 
 ## Descripción
 
-Participantes votan alternativa (`option_external_id` en `options[]` embebidas). Scheduler cierra votación al cumplir quórum o timeout, reprograma actividad o cancela. Votes en colección separada `votes` por concurrencia.
+Participantes votan una opción (`optionExternalId` en `options[]`, incluida **mantener fecha original**). Un voto por usuario; **cambio permitido** (upsert). El job cierra en `closesAt`. Quórum **absoluto**. Resultado: reprogramar, mantener o cancelar (ADR-019).
 
 ## Alcance
 
 ### Incluye
-- `GET /api/votings/{external_id}` — detalle + opciones + resultados parciales
-- `POST /api/votings/{external_id}/votes` — JWT; body `{ option_external_id }`
-- Unicidad voto por `(voting_id, user_id)` *(pendiente confirmar §10)*
-- `VotingCloserJob` `@Scheduled` — evalúa `required_quorum`, cierra, aplica resultado
-- Actualización `activities.scheduled_at` + status `REPROGRAMADA` o `CANCELADA`
+- `GET /api/votings/{externalId}` — detalle + opciones + resultados parciales
+- `POST /api/votings/{externalId}/votes` — JWT; body `{ optionExternalId }`
+- Unicidad voto por `(votingId, userId)`; cambio = update
+- `VotingCloserJob` `@Scheduled` — `closesAt` (horas antes del inicio, F-005); quórum absoluto
+- Resultado: `REPROGRAMADA`, se mantiene `scheduledAt`, o `CANCELADA`
+- Opción `KEEP` siempre presente al abrir votación
 - Idempotencia en cierre
 
 ### No incluye
 - UI admin de votaciones
-- Opción "mantener fecha original" *(conflicto PDF vs spec — §10)*
+- Desempate si hay empate con quórum *(§10)*
+
+### Pendiente UI (wireframe)
+- Radio / copy **mantener fecha original** en `voting.html`
 
 ## Criterios de aceptación
 
 - [ ] Solo participantes de la actividad pueden votar
 - [ ] Resultados parciales visibles tras cada voto
-- [ ] Segundo voto mismo usuario → 409 *(si §10 confirma un voto)*
-- [ ] Al alcanzar quórum, job cierra y reprograma o cancela actividad
+- [ ] Cambio de voto del mismo usuario actualiza la opción (no 409)
+- [ ] Al cerrar: reprograma, mantiene o cancela según ADR-019
 - [ ] Votación cerrada rechaza nuevos votos
 - [ ] No doble reprogramación por re-ejecución del job
 
@@ -37,36 +41,100 @@ Participantes votan alternativa (`option_external_id` en `options[]` embebidas).
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | `GET/POST /api/votings/{external_id}/votes`, `GET .../results` |
+| Endpoints | `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes`, `GET /api/votings/{externalId}/results` |
 | Auth | JWT |
 | Capa | application, domain (QuorumPolicy), scheduler (VotingCloserJob) |
 | Puertos | `VotingRepository`, `VoteRepository`, `ActivityRepository` |
 | Scheduler | **sí** — `VotingCloserJob` |
 | Colección(es) | `votings`, `votes`, `activities` |
 
+## Contratos API
+
+### `GET /api/votings/{externalId}`
+
+| | |
+|--|--|
+| **JWT** | sí |
+| **Request** | path `externalId` |
+| **Response 200** | `{ "externalId", "activityExternalId", "status", "openedAt", "closesAt", "requiredQuorum", "options": [ { "externalId", "proposedAt", "source", "votesCount" } ], "currentUserOptionExternalId": null }` |
+| **Errores** | 401; 403 no participante; 404 |
+
+### `POST /api/votings/{externalId}/votes`
+
+| | |
+|--|--|
+| **JWT** | sí — solo participante |
+| **Request** | path `externalId`; body `{ "optionExternalId": "uuid" }`; header Bearer |
+| **Response 201** | primer voto: `{ "externalId", "votingExternalId", "optionExternalId", "createdAt" }` |
+| **Response 200** | cambio de voto: mismo shape + `updatedAt` |
+| **Errores** | 401; 403 no participante; 404; 409 votación cerrada |
+
+### `GET /api/votings/{externalId}/results`
+
+| | |
+|--|--|
+| **JWT** | sí |
+| **Request** | path `externalId` |
+| **Response 200** | `{ "votingExternalId", "status", "options": [ { "externalId", "proposedAt", "votesCount" } ], "winnerOptionExternalId": null }` |
+| **Errores** | 401; 403; 404 |
+
+Cierre por job: no es endpoint HTTP.
+
+## Casos de uso (Given / When / Then)
+
+### RegistrarVoto — happy
+
+**Given** votación OPEN y JWT de un participante
+**When** `POST /api/votings/{externalId}/votes` con `optionExternalId`
+**Then** 201; un voto por `(votingId, userId)`
+
+### CambiarVoto — happy
+
+**Given** el usuario ya votó
+**When** POST votes con otra opción
+**Then** 200; se actualiza `optionExternalId` y `updatedAt` (no 409)
+
+### CerrarVotacion_reprogramar — happy
+
+**Given** `closesAt` vencido; una opción (no KEEP) alcanza `requiredQuorum`
+**When** corre `VotingCloserJob`
+**Then** actividad `REPROGRAMADA` a esa `proposedAt`; votación cerrada; re-ejecución idempotente
+
+### CerrarVotacion_mantener — happy
+
+**Given** la opción `KEEP` alcanza quórum (y gana según reglas)
+**When** cierra el job
+**Then** se mantiene `scheduledAt`; no cancela
+
+### CerrarVotacion_sinQuorum — happy
+
+**Given** ninguna opción alcanza quórum
+**When** cierra el job
+**Then** actividad `CANCELADA` (HU-11)
+
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/votings/:externalId` |
-| Componentes | `VotingPage`, `VoteOptionList`, `QuorumIndicator`, `PartialResults`; enlace desde detalle y calendario (F-015) |
+| Componentes | `VotingPage`, radios por opción (incl. mantener fecha), `QuorumIndicator` (entero absoluto) |
 | API consumida | GET voting, POST vote, GET results |
 
 ## Modelo de datos (desnormalizado)
 
-`votes`: `voting_id`, `user_id`, `option_external_id`, `cast_at`. Lee `options[]` de `votings`.
+`votes`: `votingId`, `userId`, `optionExternalId`, `createdAt`, `updatedAt`. Lee `options[]` de `votings` (incluye `KEEP`).
 
 ## Dependencias
 
-- **Features:** F-012, F-007, F-011
-- **Pendientes arquitectura:** quórum absoluto vs %, duración votación, desempate, cambio de voto (§10 Votaciones)
+- **Features:** F-012, F-007, F-011, F-005
+- **Pendientes arquitectura:** desempate si empate con quórum (§10)
 
 ## Notas técnicas
 
-- Wireframe: `voting.html` (FED-007) — opciones, confirmar voto, quórum y resultados parciales mock.
-- Feedback post-cierre en detalle actividad (status REPROGRAMADA/CANCELADA).
-- `required_quorum` en Voting — unidad pendiente §10.
-- Tests dominio: cálculo quórum con participantes mock.
+- Wireframe: `voting.html` (FED-007). Incluir opción “mantener fecha original”.
+- Feedback post-cierre: reprogramada / se mantiene / cancelada.
+- `requiredQuorum` entero absoluto (ADR-019); `closesAt` desde `votingClosesHoursBefore`.
+- Tests dominio: quórum absoluto; upsert de voto.
 
 ## Trazabilidad
 
