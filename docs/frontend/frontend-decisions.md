@@ -149,10 +149,10 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 ## FED-003 — Navegación global en header sticky
 
 - **Fecha:** 2026-08-19
-- **Estado:** aceptada
+- **Estado:** reemplazada (ver FED-013 / FED-014)
 - **Pantallas afectadas:** todas salvo `login.html`, `register.html` y `activity-join.html` (reducidas)
 - **Contexto:** Varios casos de uso requieren acceso rápido entre explorar, mis actividades, crear, notificaciones y admin.
-- **Decisión:** Header fijo con enlaces: Explorar, Mis actividades, Crear, Notificaciones, Admin (visible en mock), chip de usuario y Salir.
+- **Decisión:** *(obsoleta)* Header fijo con enlaces: Explorar, Mis actividades, Crear, Notificaciones, Admin (visible en mock), chip de usuario y Salir.
 - **Trazabilidad:** HU-05, HU-12, HU-13, HU-14.
 - **Alternativas descartadas:** Menú lateral; rutas sin nav en pantallas autenticadas.
 

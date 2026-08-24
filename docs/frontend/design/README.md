@@ -6,7 +6,7 @@ HTML estático navegable según [`../brandbook.md`](../brandbook.md). Logos: [`.
 
 1. [`login.html`](login.html) / [`register.html`](register.html) — auth con panel de marca
 2. Tras “enviar” → [`my-activities.html`](my-activities.html) — calendario + Crear actividad
-3. Navegación: Mis Actividades · Explorar · Notificaciones (+ Admin si corresponde); username abre modal de cuenta.
+3. Navegación: Mis Actividades · Explorar · Notificaciones (+ Admin si corresponde); username abre popover de cuenta.
 
 ## Mapa de pantallas
 
@@ -23,7 +23,7 @@ HTML estático navegable según [`../brandbook.md`](../brandbook.md). Logos: [`.
 | [`notifications.html`](notifications.html) | Bandeja de avisos |
 | [`admin-stats.html`](admin-stats.html) | Estadísticas (enlace Admin en nav solo para admin) |
 
-Navbar: logo | Mis Actividades · Explorar · Notificaciones · Admin? | username → modal (cerrar sesión).
+Navbar: logo | Mis Actividades · Explorar · Notificaciones · Admin? | username → popover (cerrar sesión).
 
 ```mermaid
 flowchart TD

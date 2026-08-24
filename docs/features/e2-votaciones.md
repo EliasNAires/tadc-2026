@@ -126,7 +126,7 @@ Cierre por job: no es endpoint HTTP.
 
 ## Dependencias
 
-- **Features:** F-012, F-007, F-011, F-005
+- **Features:** F-012, F-007, F-011, F-005, F-014
 - **Pendientes arquitectura:** desempate si empate con quórum (§10)
 
 ## Notas técnicas
