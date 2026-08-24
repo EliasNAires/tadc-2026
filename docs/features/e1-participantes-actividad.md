@@ -2,7 +2,7 @@
 
 - **ID:** F-007
 - **Entrega:** 1
-- **Estado:** lista
+- **Estado:** Draft
 - **Casos de uso:** `SumarseAActividad`, `BajarseDeActividad` (HU-06)
 - **ADR relacionados:** ADR-009, ADR-013, ADR-014
 
@@ -36,7 +36,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | `GET .../join` *(público)*, `POST .../participants`, `DELETE .../participants/me` |
+| Endpoints | `GET /api/activities/{externalId}/join` *(público)*, `POST /api/activities/{externalId}/participants`, `DELETE /api/activities/{externalId}/participants/me` |
 | Auth | JWT en POST/DELETE |
 | Capa | application (JoinActivity, LeaveActivity), domain (capacidad) |
 | Puertos | `ActivityRepository`, `UserRepository` |
@@ -104,7 +104,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 |----------|---------|
 | Ruta(s) | `/activities/:externalId/join`, botones en `/activities/:externalId` |
 | Componentes | `JoinLanding`, `JoinButton`, `LeaveButton` |
-| API consumida | GET join, POST/DELETE participants |
+| API consumida | `GET /api/activities/{externalId}/join`, `POST /api/activities/{externalId}/participants`, `DELETE /api/activities/{externalId}/participants/me` |
 
 ## Modelo de datos (desnormalizado)
 

@@ -2,7 +2,7 @@
 
 - **ID:** F-014
 - **Entrega:** 2
-- **Estado:** lista
+- **Estado:** Draft
 - **Casos de uso:** `NotificarEventoActividad`, entrega de HU-08 (HU-13)
 - **ADR relacionados:** ADR-011, ADR-006
 
@@ -16,7 +16,7 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 - Modelo `Notification`: tipo, payload, `userId`, leída/no leída
 - Emisión desde casos de uso (monitor, cierre votación, recordatorios)
 - `GET /api/users/me/notifications` — JWT; query `read=false|true` (default no leídas)
-- `PATCH .../notifications/{externalId}/read` y/o marcado masivo de seleccionadas
+- `PATCH /api/users/me/notifications/{externalId}/read` y marcado masivo de seleccionadas mediante `POST /api/users/me/notifications/read`
 - `NotificationDeliveryJob` — marca entregadas *(in-app = inmediato)*
 - Puerto `NotificationChannel` con implementación in-app
 - UI (FED-016): filtro No vistas / Vistas; checkbox por ítem; “Marcar como leídas”; CTAs por tipo
@@ -43,7 +43,7 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | `GET /api/users/me/notifications`, `PATCH .../{externalId}/read` *(y opcional batch)* |
+| Endpoints | `GET /api/users/me/notifications`, `PATCH /api/users/me/notifications/{externalId}/read`, `POST /api/users/me/notifications/read` |
 | Auth | JWT; `me` = `sub` del token |
 | Capa | application, scheduler (Notificador), infra (InAppChannel) |
 | Puertos | `NotificationRepository`, `NotificationChannel` |
@@ -107,7 +107,7 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 |----------|---------|
 | Ruta(s) | `/me/notifications` |
 | Componentes | `NotificationsPage`, `NotificationItem`, filtro leídas, selección + marcar leídas; **pendiente:** badge unread en header |
-| API consumida | GET/PATCH notifications |
+| API consumida | `GET /api/users/me/notifications`, `PATCH /api/users/me/notifications/{externalId}/read`, `POST /api/users/me/notifications/read` |
 
 ## Modelo de datos (desnormalizado)
 
@@ -115,7 +115,7 @@ Documentos `notifications` separados; referencia `activityId` / `votingId` inter
 
 ## Dependencias
 
-- **Features:** F-012, F-013, F-002, F-011
+- **Features:** F-002, F-011. F-012 y F-013 son productores que dependen de este núcleo de notificaciones, no prerrequisitos de F-014.
 - **Pendientes arquitectura:** canales, confirmación entrega (§10 Notificaciones)
 
 ## Notas técnicas

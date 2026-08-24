@@ -2,7 +2,7 @@
 
 - **ID:** F-011
 - **Entrega:** 2
-- **Estado:** lista
+- **Estado:** Ready
 - **Casos de uso:** *(infraestructura persistencia)*
 - **ADR relacionados:** ADR-002, ADR-013, ADR-017, ADR-021
 
@@ -17,7 +17,7 @@ Adaptador **MongoDB** de los mismos puertos que F-003. No borra la memoria: E2+ 
 - Mappers documento ↔ dominio para las 6 colecciones
 - Índices: UK `externalId`, UK `phone`/`username`/`email` en `users`, multikey `participants.userId`
 - Migración docker-compose: servicio `mongo` + variables de entorno
-- Tests de integración con Testcontainers Mongo *(recomendado)*
+- Tests de integración obligatorios con Testcontainers Mongo
 
 ### No incluye
 - Cambios en casos de uso o API
@@ -89,7 +89,7 @@ Implementación literal de [`der-denormalized.md`](../arquitecture/diagrams/der-
 - **Switch:** mismo patrón que F-003 (`plancast.persistence`). E2 compose / prod: `mongodb`. Tests rápidos: `memory`.
 - No acoplar dominio al driver Mongo; mappers en infraestructura.
 - Validar tamaño documento `participants[]` acotado por `maxParticipants`.
-- `id` interno: `ObjectId` (o string); API sigue usando `externalId` UUID.
+- `id` interno: `ObjectId`; API sigue usando `externalId` UUID.
 
 ## Trazabilidad
 

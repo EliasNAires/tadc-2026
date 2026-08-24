@@ -2,7 +2,7 @@
 
 - **ID:** F-009
 - **Entrega:** 2
-- **Estado:** lista
+- **Estado:** Ready
 - **Casos de uso:** *(infraestructura frontend)*
 - **ADR relacionados:** ADR-010
 

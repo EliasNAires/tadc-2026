@@ -100,7 +100,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Estado:** reemplazada (ver ADR-012)
 - **Contexto:** La consigna no exige registro con usuario/contraseña, pero sí identidad distinguible (RB-01). El equipo definió que la identidad del usuario es su **número de teléfono**, sin credenciales.
 - **Decisión:** No hay login con contraseña. `User.phone` (formato normalizado, p. ej. E.164) es el identificador público y único del usuario. Alta implícita al primer uso. El organizador queda asociado a su teléfono al crear una actividad. La invitación a participar se hace mediante **link con `externalId` (UUID) de la actividad**; quien abre el link se identifica con su teléfono al sumarse.
-- **Consecuencias:** API expone rutas por teléfono (`/users/{phone}/...`). No hay sesiones JWT/OAuth en el diseño base. Validación de ownership: solo el teléfono del organizador puede editar su actividad. `displayName` es opcional (alias visible). Rol `ADMIN` pendiente de mecanismo (p. ej. lista de teléfonos en configuración).
+- **Consecuencias:** API exponía rutas por teléfono (`/api/users/{phone}/...`). No había sesiones JWT/OAuth en ese diseño reemplazado. Validación de ownership: solo el teléfono del organizador podía editar su actividad. `displayName` era opcional (alias visible). Rol `ADMIN` quedaba pendiente de mecanismo.
 - **Alternativas descartadas:** Auth completa con email/contraseña — fuera de alcance central; UUID anónimo sin teléfono — no permite invitar contactos ni notificar de forma estable.
 
 ---
@@ -110,7 +110,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Fecha:** 2026-08-19
 - **Estado:** aceptada *(credenciales: ver ADR-016)*
 - **Contexto:** ADR-009 reducía `User` a teléfono como único identificador público. Se requiere un perfil más completo y alinear `User` con ADR-008 (`id` interno + `externalId` UUID en API).
-- **Decisión:** `User` persiste `id` (PK interna), `externalId` (UUID, UK, expuesto en API), `username` (UK), `phone` (UK, E.164), `email` (UK) y `admin` (boolean). Rutas de usuario usan `/users/{externalId}/...`.
+- **Decisión:** `User` persiste `id` (PK interna), `externalId` (UUID, UK, expuesto en API), `username` (UK), `phone` (UK, E.164), `email` (UK) y `admin` (boolean). Rutas de usuario usan `/api/users/{externalId}/...`.
 - **Consecuencias:** Repositorios resuelven usuarios por `externalId` en API y por `phone`/`email`/`username` según búsqueda. Invitaciones a actividades siguen usando UUID de actividad.
 - **Alternativas descartadas:** Mantener solo teléfono como ID público — inconsistente con ADR-008.
 
@@ -159,7 +159,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Estado:** aceptada
 - **Contexto:** ADR-012 identificaba al actor con header `X-User-Phone` sin token. Se requiere proteger los endpoints REST y transportar el perfil del usuario autenticado de forma estándar.
 - **Decisión:** Todos los endpoints de la API (salvo rutas públicas explícitas) exigen **`Authorization: Bearer <JWT>`**. El token incluye claims del usuario: `sub` (`externalId`), `username`, `phone`, `email`, `admin` (boolean). Spring Boot valida la **firma** (Spring Security + filtro JWT). **Sin expiración:** ADR-022. Tras login o registro, el backend emite el JWT; el frontend lo persiste y lo envía en cada request.
-- **Consecuencias:** No se usa `X-User-Phone` como mecanismo principal. Autorización de panel admin: claim `admin === true` (sin RBAC elaborado). Organizador/participante se resuelven en dominio. Workers `@Scheduled` no usan JWT. Rutas públicas: health, `POST /auth/login`, `POST /auth/register`, vista previa de invitación (`GET /activities/{externalId}/join`).
+- **Consecuencias:** No se usa `X-User-Phone` como mecanismo principal. Autorización de panel admin: claim `admin === true` (sin RBAC elaborado). Organizador/participante se resuelven en dominio. Workers `@Scheduled` no usan JWT. Rutas públicas: health, `POST /api/auth/login`, `POST /api/auth/register`, vista previa de invitación (`GET /api/activities/{externalId}/join`).
 - **Alternativas descartadas:** Header plano `X-User-Phone` — sin integridad ni expiración; sesión opaca server-side — más estado en backend sin ventaja clara para SPA.
 
 > **Nota (ADR-015):** El claim `role` queda reemplazado por `admin` booleano; login y registro son endpoints separados.
@@ -174,9 +174,9 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Decisión:**
   - Campo **`admin`** (boolean, default `false`) en documento `users`.
   - Claim JWT **`admin`** (boolean), copiado desde persistencia al emitir token.
-  - **`POST /auth/register`** y **`POST /auth/login`** (públicos) emiten JWT; detalle de credenciales en **ADR-016**.
+  - **`POST /api/auth/register`** y **`POST /api/auth/login`** (públicos) emiten JWT; detalle de credenciales en **ADR-016**.
   - Promover administrador: **solo actualización directa en base de datos** (`admin: true`); no hay UI ni API para ello.
-  - Endpoints admin (p. ej. `GET /admin/statistics`): rechazar si `admin !== true` en JWT.
+  - Endpoints admin (p. ej. `GET /api/admin/statistics`): rechazar si `admin !== true` en JWT.
 - **Consecuencias:** Reemplaza claim `role` y pendiente §10 sobre mecanismo ADMIN. Pantallas UI separadas: login y registro.
 - **Alternativas descartadas:** Rol enum `USER`/`ADMIN` en JWT — más verboso sin beneficio; registro con checkbox admin — riesgo innecesario; lista de teléfonos en config — duplica fuente de verdad respecto a la base.
 
@@ -188,12 +188,12 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Estado:** aceptada
 - **Contexto:** Se requiere autenticación con credenciales propias. El login por teléfono sin contraseña (ADR-015) no alcanza. No se contempla en estas entregas cambio/recuperación de contraseña ni update de perfil de usuario.
 - **Decisión:**
-  - **`POST /auth/login`:** body `username` + `password`. Busca usuario por `username` (UK), verifica contraseña contra **`passwordHash`** persistido. Emite JWT (claims ADR-014/015: sin incluir el hash ni la contraseña en claro).
-  - **`POST /auth/register`:** body `username`, `password`, `phone`, `email`. Persiste `passwordHash` (nunca la contraseña en claro), `admin: false`. Emite JWT.
+  - **`POST /api/auth/login`:** body `username` + `password`. Busca usuario por `username` (UK), verifica contraseña contra **`passwordHash`** persistido. Emite JWT (claims ADR-014/015: sin incluir el hash ni la contraseña en claro).
+  - **`POST /api/auth/register`:** body `username`, `password`, `phone`, `email`. Persiste `passwordHash` (nunca la contraseña en claro), `admin: false`. Emite JWT.
   - **Validación de contraseña:** longitud **mayor a 2 caracteres** (es decir, al menos 3). Sin requisitos de mayúsculas, dígitos ni símbolos.
   - Hash con algoritmo de password hashing de Spring Security (p. ej. BCrypt); el algoritmo concreto es detalle de implementación.
   - **Fuera de alcance en estas entregas:** cambio de contraseña, recuperación (“forgot password”), `PUT`/`PATCH` de usuario/perfil.
-- **Consecuencias:** Reemplaza login por `phone`. Repositorio: `findByUsername`. API/UI no exponen `passwordHash`. Credenciales inválidas → 401 (sin distinguir si falló username o password, o 404 de username si el equipo prefiere el criterio actual de F-002 — preferir **401** genérico).
+- **Consecuencias:** Reemplaza login por `phone`. Repositorio: `findByUsername`. API/UI no exponen `passwordHash`. Credenciales inválidas → 401 `INVALID_CREDENTIALS`, sin distinguir si falló username o password.
 - **Alternativas descartadas:** Login solo por teléfono — decisión previa del equipo; políticas de complejidad de password — no requeridas; flujos de recovery/update — explicitamente fuera de alcance.
 
 ---
@@ -211,7 +211,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 
 ---
 
-## ADR-018 — Versiones concretas de Java y Spring Boot (Java 21 LTS + Spring Boot 4.1)
+## ADR-018 — Versiones concretas de Java y Spring Boot (Java 21 LTS + Spring Boot 4.1.1)
 
 - **Fecha:** 2026-08-24
 - **Estado:** aceptada
@@ -224,7 +224,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Consecuencias:**
   - `spring-boot-app/pom.xml`: `<java.version>21</java.version>`; el `parent` permanece en `4.1.1`.
   - Todo el equipo debe usar **JDK 21** localmente; la imagen base del `Dockerfile` (F-001) y el runtime de nube (F-016) también.
-  - Al buscar documentación o ejemplos, tener presente que la mayoría del material disponible asume Spring Boot 3.x: los nombres de starters y algunas APIs difieren. La referencia primaria es la documentación oficial de Spring Boot 4.1, no tutoriales de la serie 3.
+  - Al buscar documentación o ejemplos, tener presente que la mayoría del material disponible asume Spring Boot 3.x: los nombres de starters y algunas APIs difieren. La referencia primaria es la documentación oficial de Spring Boot 4.1.1, no tutoriales de la serie 3.
   - Se actualizan las menciones de versiones en `README.md`, `docs/features/README.md`, `docs/features/e1-bootstrap-spring-boot.md`, `docs/arquitecture/arquitecture.md`, el diagrama de clases y las skills `architecture-designer` y `features-writer`.
   - Un cambio futuro de versión mayor requiere un ADR nuevo que supersede a este.
 - **Alternativas descartadas:**
@@ -288,3 +288,14 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Decisión:** El JWT **no expira**. Al emitir: incluir `iat`; **no** incluir `exp`. El filtro valida firma (y claims requeridos); **no** rechaza por tiempo. No hay refresh token ni logout server-side (el cliente descarta el token en “Salir”).
 - **Consecuencias:** Un token robado vale hasta cambiar el secreto de firma. Aceptable para el TP. Configurar el decoder de Spring Security para **no** exigir `exp` (p. ej. desactivar `JwtTimestampValidator` o equivalente).
 - **Alternativas descartadas:** TTL corto + refresh — fuera de alcance (F-002 ya excluye refresh); `exp` lejano (años) — sigue habiendo caducidad artificial.
+
+---
+
+## ADR-023 — Prefijo `/api` para endpoints funcionales
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** La SPA React y la API Spring Boot compartirán dominio detrás de Nginx. Existían contratos mezclados con y sin `/api`, lo que generaba ambigüedad en controllers, OpenAPI, frontend y reglas del reverse proxy.
+- **Decisión:** Todos los endpoints funcionales del backend usan el prefijo **`/api`**: autenticación, actividades, usuarios, votaciones, notificaciones, administración y Telegram. No se agrega versión (`/v1`) durante el TP. Quedan fuera únicamente los endpoints técnicos `GET /actuator/**` y la documentación de desarrollo `/man/**`.
+- **Consecuencias:** Nginx puede enviar `/api/**` al backend y servir la SPA en `/`. Los contratos, tests MockMvc, OpenAPI y clientes deben usar siempre las rutas completas. Una ruta funcional sin `/api` se considera incorrecta.
+- **Alternativas descartadas:** rutas funcionales en la raíz — colisionan con React Router; subdominio `api.plancast...` — agrega configuración innecesaria para el alcance del TP; `/api/v1` — no hay más de una versión pública durante las entregas.

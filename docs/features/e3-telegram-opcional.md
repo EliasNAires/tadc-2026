@@ -2,7 +2,7 @@
 
 - **ID:** F-018
 - **Entrega:** 3
-- **Estado:** borrador
+- **Estado:** Draft
 - **Casos de uso:** canal conversacional — ADR-006
 - **ADR relacionados:** ADR-006, ADR-014
 

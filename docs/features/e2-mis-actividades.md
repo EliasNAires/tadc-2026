@@ -2,7 +2,7 @@
 
 - **ID:** F-015
 - **Entrega:** 2
-- **Estado:** lista
+- **Estado:** Ready
 - **Casos de uso:** `ObtenerMisActividades` (HU-12)
 - **ADR relacionados:** ADR-013
 
@@ -73,7 +73,7 @@ Listar actividades donde el usuario participa u organiza. Backend usa índice `p
 |----------|---------|
 | Ruta(s) | `/me/activities` |
 | Componentes | `MyActivitiesPage` (calendario), filtro de rol, `CalEvent` con meta rol/estado/votar |
-| API consumida | GET me/activities (`filter`) |
+| API consumida | `GET /api/users/me/activities?filter=...` |
 
 ## Modelo de datos (desnormalizado)
 

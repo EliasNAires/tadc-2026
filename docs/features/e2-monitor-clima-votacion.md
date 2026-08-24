@@ -2,7 +2,7 @@
 
 - **ID:** F-012
 - **Entrega:** 2
-- **Estado:** lista
+- **Estado:** Draft
 - **Casos de uso:** `NotificarClimaDesfavorable`, `AbrirVotacion`, `AgregarAlternativaManual` (HU-08–09)
 - **ADR relacionados:** ADR-003, ADR-004, ADR-011, ADR-019, ADR-020
 
@@ -44,7 +44,7 @@ Worker `@Scheduled` cada 10 min (ADR-020). Si el clima es desfavorable, abre `vo
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | `POST .../rescheduling-options`, `GET /api/votings/open?activity=...` |
+| Endpoints | `POST /api/activities/{externalId}/rescheduling-options`, `GET /api/votings/open?activity=...` |
 | Auth | JWT; alternativas manuales solo organizador |
 | Capa | scheduler (Monitor), application, domain (AlternativesGenerator) |
 | Puertos | `WeatherProvider` (failover F-008), `ActivityRepository`, `VotingRepository`, `NotificationPort` |
@@ -70,8 +70,8 @@ Workers `@Scheduled` **no** usan JWT.
 |--|--|
 | **JWT** | sí |
 | **Request** | query `activity` = `externalId` de la actividad (requerido); header Bearer |
-| **Response 200** | `{ "externalId", "activityExternalId", "status": "OPEN", "openedAt", "closesAt", "requiredQuorum", "options": [ { "externalId", "proposedAt", "source" } ] }` o `null`/404 si no hay votación abierta |
-| **Errores** | 401; 404 actividad |
+| **Response 200** | `{ "externalId", "activityExternalId", "status": "OPEN", "openedAt", "closesAt", "requiredQuorum", "options": [ { "externalId", "proposedAt", "source" } ] }` |
+| **Errores** | 401; 404 `ACTIVITY_NOT_FOUND` o `OPEN_VOTING_NOT_FOUND` |
 
 `requiredQuorum` es entero absoluto; `closesAt` = `scheduledAt` − `votingClosesHoursBefore` (ADR-019). `options[].source` incluye `KEEP`.
 
@@ -101,7 +101,7 @@ Workers `@Scheduled` **no** usan JWT.
 |----------|---------|
 | Ruta(s) | `/activities/:externalId` — banner votación abierta |
 | Componentes | `VotingAlert`, link a `/votings/:externalId`; **pendiente:** UI alternativa manual organizador |
-| API consumida | GET votings open; POST rescheduling-options *(cuando exista UI)* |
+| API consumida | `GET /api/votings/open?activity=...`, `POST /api/activities/{externalId}/rescheduling-options` *(cuando exista UI)* |
 
 ## Modelo de datos (desnormalizado)
 

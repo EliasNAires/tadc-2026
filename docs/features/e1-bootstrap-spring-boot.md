@@ -2,9 +2,9 @@
 
 - **ID:** F-001
 - **Entrega:** 1
-- **Estado:** lista
+- **Estado:** Ready
 - **Casos de uso:** *(infraestructura)*
-- **ADR relacionados:** ADR-001, ADR-010, ADR-011, ADR-015, ADR-018, ADR-021
+- **ADR relacionados:** ADR-001, ADR-010, ADR-011, ADR-015, ADR-018, ADR-021, ADR-023
 
 ## Descripción
 
@@ -13,12 +13,12 @@ Esqueleto del servicio único Java 21 + Spring Boot con arquitectura en capas (p
 ## Alcance
 
 ### Incluye
-- Proyecto Maven con Java 21 (LTS) y Spring Boot 4.1 (ADR-018)
+- Proyecto Maven con Java 21 (LTS) y Spring Boot 4.1.1 (ADR-018)
 - Paquetes por capa: `api`, `application`, `domain`, `infrastructure`
 - Configuración externa en `.properties`: `application.properties` (general), `application-dev.properties` (desarrollo local), `application-prod.properties` (producción)
 - Endpoint de salud (`/actuator/health` o equivalente)
 - `Dockerfile` + `docker-compose.yml` mínimo (API sola en E1)
-- Spring Security configurado con rutas públicas: `/auth/login`, `/auth/register`, `/activities/*/join`, `/actuator/health`, y en `dev` `/man/swagger/**` + `/man/api-docs/**` (F-004)
+- Spring Security configurado con rutas públicas: `/api/auth/login`, `/api/auth/register`, `/api/activities/*/join`, `/actuator/health`, y en `dev` `/man/swagger/**` + `/man/api-docs/**` (F-004)
 
 ### No incluye
 - Lógica de negocio de actividades
@@ -28,7 +28,7 @@ Esqueleto del servicio único Java 21 + Spring Boot con arquitectura en capas (p
 
 ## Criterios de aceptación
 
-- [ ] El proyecto compila y arranca con `mvn spring-boot:run` (o Gradle equivalente)
+- [ ] El proyecto compila y arranca con Maven Wrapper: `.\mvnw.cmd spring-boot:run` en Windows o `./mvnw spring-boot:run` en Linux/macOS
 - [ ] Estructura de paquetes refleja capas ADR-001 sin acoplar dominio a Spring Web
 - [ ] Contenedor levanta la API en puerto configurable
 - [ ] Health check responde 200
@@ -67,7 +67,7 @@ Esqueleto del servicio único Java 21 + Spring Boot con arquitectura en capas (p
 
 ### ContextLoads — smoke
 
-**Given** `pom.xml` con Java 21 y Spring Boot 4.1
+**Given** `pom.xml` con Java 21 y Spring Boot 4.1.1
 **When** se ejecuta `@SpringBootTest`
 **Then** el contexto carga; paquetes `api` / `application` / `domain` / `infrastructure` existen; dominio no importa Spring Web
 
@@ -97,6 +97,7 @@ Sin persistencia en esta feature; preparar interfaces de puertos para `users` (i
 ## Notas técnicas
 
 - Un solo artefacto JAR (ADR-011); reservar paquete `scheduler` para E2.
+- Maven Wrapper es el único mecanismo oficial de build; no se usa Gradle ni el Maven global.
 - Secret JWT vía variable de entorno, nunca en repo.
 - JSON y persistencia: camelCase (Jackson / Spring Data Mongo default); **no** `SNAKE_CASE` global (ADR-021).
 - `src/main/resources/application.properties`: configuración general (server, actuator, `plancast.persistence=memory`, JWT secret vía env).

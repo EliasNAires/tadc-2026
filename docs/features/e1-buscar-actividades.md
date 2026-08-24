@@ -2,13 +2,13 @@
 
 - **ID:** F-006
 - **Entrega:** 1
-- **Estado:** lista
+- **Estado:** Ready
 - **Casos de uso:** `BuscarActividades` (HU-05)
 - **ADR relacionados:** ADR-008, ADR-013
 
 ## Descripción
 
-Listado paginado de actividades con filtros opcionales (tipo, ubicación, fecha). Endpoint público o autenticado según decisión de producto — **JWT recomendado** para consistencia; listado puede ser público con datos limitados.
+Listado paginado y autenticado de actividades disponibles con filtros opcionales por tipo, ubicación y fecha.
 
 ## Alcance
 
@@ -24,9 +24,10 @@ Listado paginado de actividades con filtros opcionales (tipo, ubicación, fecha)
 
 ## Criterios de aceptación
 
-- [ ] Sin filtros devuelve listado paginado de actividades no canceladas *(o todas — documentar)*
+- [ ] Sin filtros devuelve actividades en estado `PROPUESTA`, `CONFIRMADA` o `REPROGRAMADA`; excluye `CANCELADA` y `FINALIZADA`
 - [ ] Filtro por `activityType` reduce resultados correctamente
-- [ ] Filtro por fecha (día calendario de `scheduledAt`) funciona
+- [ ] Filtro por fecha compara el día calendario UTC de `scheduledAt`
+- [ ] Filtro por ubicación compara `locationName` por coincidencia parcial sin distinguir mayúsculas/minúsculas
 - [ ] Cada ítem expone `externalId` y badge-compatible `status`
 - [ ] Respuesta vacía → 200 con array vacío, no 404
 
@@ -35,7 +36,7 @@ Listado paginado de actividades con filtros opcionales (tipo, ubicación, fecha)
 | Elemento | Detalle |
 |----------|---------|
 | Endpoints | `GET /api/activities` |
-| Auth | JWT *(recomendado)* o público — documentar en OpenAPI |
+| Auth | JWT requerido |
 | Capa | application (SearchActivitiesQuery), infra (ActivityRepository) |
 | Puertos | `ActivityRepository.findByCriteria` |
 | Scheduler | no |
@@ -47,10 +48,10 @@ Listado paginado de actividades con filtros opcionales (tipo, ubicación, fecha)
 
 | | |
 |--|--|
-| **JWT** | sí (recomendado; listado público opcional — documentar en OpenAPI si se habilita) |
-| **Request** | query opcional: `type`, `location`, `date` (día ISO de `scheduledAt`), `page` (default 0), `size` (default 20); header Bearer |
+| **JWT** | sí, requerido |
+| **Request** | query opcional: `type`, `location`, `date` (día ISO interpretado en UTC sobre `scheduledAt`), `page` (default 0), `size` (default 20); header Bearer |
 | **Response 200** | `{ "items": [ { "externalId", "title", "scheduledAt", "locationName", "status", "participantsCount", "maxParticipants" } ], "page", "size", "total" }` — `items` vacío si no hay resultados (no 404) |
-| **Errores** | 401 si JWT requerido y falta; 400 query inválida |
+| **Errores** | 401 si falta o es inválido el JWT; 400 query inválida |
 
 Orden default: `scheduledAt` ascendente.
 
@@ -58,9 +59,9 @@ Orden default: `scheduledAt` ascendente.
 
 ### BuscarActividades — happy
 
-**Given** actividades persistidas (algunas canceladas según regla documentada)
+**Given** actividades persistidas en estados activos y terminales
 **When** `GET /api/activities` con JWT y sin filtros
-**Then** 200; `items` paginado; orden `scheduledAt` asc; cada ítem tiene `externalId` y `status`
+**Then** 200; incluye solo `PROPUESTA`, `CONFIRMADA` y `REPROGRAMADA`; `items` paginado; orden `scheduledAt` asc; cada ítem tiene `externalId` y `status`
 
 ### BuscarActividades_filtroTipo — happy
 
@@ -73,6 +74,12 @@ Orden default: `scheduledAt` ascendente.
 **Given** ningún resultado para los filtros
 **When** `GET /api/activities?...`
 **Then** 200 `{ "items": [], "page", "size", "total": 0 }` (no 404)
+
+### BuscarActividades_sinJwt — error
+
+**Given** una request sin `Authorization`
+**When** `GET /api/activities`
+**Then** 401
 
 ## Frontend (React / Vite / shadcn)
 
@@ -98,6 +105,8 @@ Lectura de `activities`; conteo `participants.length` para cupo.
 ## Notas técnicas
 
 - Wireframe: `index.html` (FED-003, FED-004).
+- `location` se normaliza con `trim` y se compara parcialmente contra `locationName` sin distinguir mayúsculas/minúsculas.
+- `date` se compara con el día calendario UTC de `scheduledAt`.
 - En MongoDB E2: índices en `activityType`, `scheduledAt`, `locationName`.
 
 ## Trazabilidad

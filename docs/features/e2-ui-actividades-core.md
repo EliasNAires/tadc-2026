@@ -2,7 +2,7 @@
 
 - **ID:** F-010
 - **Entrega:** 2
-- **Estado:** lista
+- **Estado:** Draft
 - **Casos de uso:** `BuscarActividades`, `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion`, `SumarseAActividad`, `BajarseDeActividad`, `ConsultarPronosticoActividad` (HU-01–07)
 - **ADR relacionados:** ADR-010, ADR-013, ADR-014, ADR-015, ADR-016, ADR-021
 
@@ -13,10 +13,10 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 ## Alcance
 
 ### Incluye
-- `/login` — username + password → `POST /auth/login` (layout auth split)
-- `/register` — perfil + password → `POST /auth/register` (sin campo admin; `admin: false`)
-- `/` — explorar + filtros tipo/ubicación/fecha → `GET /activities`
-- `/activities/new` — formulario: datos, ubicación/mapa, clima, reprogramación, **cierre de votación (horas) y quórum absoluto** → `POST /activities` (FED-015, ADR-019)
+- `/login` — username + password → `POST /api/auth/login` (layout auth split)
+- `/register` — perfil + password → `POST /api/auth/register` (sin campo admin; `admin: false`)
+- `/` — explorar + filtros tipo/ubicación/fecha → `GET /api/activities`
+- `/activities/new` — formulario: datos, ubicación/mapa, clima, reprogramación, **cierre de votación (horas) y quórum absoluto** → `POST /api/activities` (FED-015, ADR-019)
 - `/activities/:externalId` — detalle, pronóstico, join/leave, link invitar, banner votación si aplica
 - `/activities/:externalId/join` — landing invitación → login/register (FED-006)
 - Badges de estado (FED-004)
@@ -91,7 +91,7 @@ Reutiliza contratos de F-002 y F-005–F-008 (bodies camelCase).
 |----------|---------|
 | Ruta(s) | `/login`, `/register`, `/`, `/activities/new`, `/activities/:externalId`, `/activities/:externalId/join` |
 | Componentes | `LoginPage`, `RegisterPage`, `ActivityListPage`, `ActivityCreatePage` (mapa), `ActivityDetailPage`, `JoinPage`, `StatusBadge`, `WeatherPanel`, `UserMenu` |
-| API consumida | auth login/register, activities CRUD, participants, weather |
+| API consumida | `/api/auth/**`, `/api/activities/**`, `/api/activities/{externalId}/participants/**`, `/api/activities/{externalId}/weather` |
 
 ## Modelo de datos (desnormalizado)
 

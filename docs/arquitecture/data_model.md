@@ -26,7 +26,7 @@ Existen dos variantes del diagrama. **Implementación:** opción B (ADR-013) sob
 | Identificador | Ámbito | Descripción |
 |---------------|--------|-------------|
 | **`id`** | Persistencia interna | Clave primaria opaca para la base de datos (p. ej. ObjectId, entero autoincremental). Usada en FK y joins internos. **No se expone** en la API REST ni en integraciones externas. |
-| **`externalId`** | API e integraciones | UUID (GUID) estable, no secuencial, generado al crear el recurso. Aparece en URLs (`/activities/{externalId}`), respuestas JSON y referencias entre clientes (UI, Telegram). Debe ser único (`UK`) e inmutable. |
+| **`externalId`** | API e integraciones | UUID (GUID) estable, no secuencial, generado al crear el recurso. Aparece en URLs (`/api/activities/{externalId}`), respuestas JSON y referencias entre clientes (UI, Telegram). Debe ser único (`UK`) e inmutable. |
 
 ### Entidades con doble identificador
 
@@ -34,9 +34,9 @@ Expuestas como recursos en la API:
 
 | Entidad | Motivo |
 |---------|--------|
-| **User** | Rutas y respuestas (`/users/{externalId}/activities`, participantes, votos, notificaciones) |
+| **User** | Rutas y respuestas (`/api/users/{externalId}/activities`, participantes, votos, notificaciones) |
 | **Activity** | Recurso principal; CRUD, búsqueda, sub-recursos, link de invitación |
-| **Voting** | Recurso independiente (`/votings/{externalId}/votes`) |
+| **Voting** | Recurso independiente (`/api/votings/{externalId}/votes`) |
 | **VotingOption** | El participante elige alternativa al votar *(opción A; en B embebida con `externalId`)* |
 | **Vote** | Respuesta al registrar voto; trazabilidad |
 | **Notification** | Listado por usuario |

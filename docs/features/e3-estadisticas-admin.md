@@ -2,7 +2,7 @@
 
 - **ID:** F-017
 - **Entrega:** 3
-- **Estado:** lista
+- **Estado:** Draft
 - **Casos de uso:** `ObtenerEstadisticas` (HU-14)
 - **ADR relacionados:** ADR-014, ADR-015
 
@@ -76,7 +76,7 @@ Panel admin con métricas agregadas: actividades por estado, usuarios, notificac
 |----------|---------|
 | Ruta(s) | `/admin/stats` |
 | Componentes | `AdminStatsPage`, `StatCard`, grids |
-| API consumida | GET admin/statistics |
+| API consumida | `GET /api/admin/statistics` |
 
 ## Modelo de datos (desnormalizado)
 

@@ -2,7 +2,7 @@
 
 - **ID:** F-016
 - **Entrega:** 3
-- **Estado:** lista
+- **Estado:** Draft
 - **Casos de uso:** *(infraestructura despliegue)*
 - **ADR relacionados:** ADR-010, ADR-011
 
