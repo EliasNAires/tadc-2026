@@ -96,7 +96,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 
 **Given** el usuario del JWT está inscripto
 **When** `DELETE /api/activities/{externalId}/participants/me`
-**Then** 204; el usuario ya no figura como `ACTIVE`
+**Then** 204; el usuario ya no figura en `participants[]`
 
 ## Frontend (React / Vite / shadcn)
 

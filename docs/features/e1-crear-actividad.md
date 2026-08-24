@@ -17,7 +17,7 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta y 
 - Validaciones: título, tipo, ubicación, `scheduledAt`, min/max participantes
 - Campos embebidos: `maxRainProbability`, temperaturas, viento, `warningAnticipation`, `votingClosesHoursBefore`, `requiredQuorum`, `maxDaysAfter`, `allowedFrom`/`allowedTo`
 - `organizerId` desde JWT; generación `externalId`
-- `participants[]` se inicializa con el organizador en estado `ACTIVE`; el organizador cuenta para capacidad, mínimo, quórum y votaciones
+- `participants[]` se inicializa con el organizador; el organizador cuenta para capacidad, mínimo, quórum y votaciones
 
 ### No incluye
 - Edición parcial de reglas (`PUT .../weather-rules` — extensión E2)

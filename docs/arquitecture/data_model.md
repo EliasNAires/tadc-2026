@@ -125,9 +125,9 @@ Documentado en convención de identificadores arriba. Atributos: `id`, `external
 | `activityId` | string FK → Activity.id | Actividad en la que participa el usuario. |
 | `userId` | string FK → User.id | Usuario inscripto. |
 | `joinedAt` | datetime | Momento de inscripción. |
-| `status` | string | `ACTIVE`, `LEFT`, `REMOVED`. Historial sin borrar el registro. |
+| `status` | string | *(Obsoleto)* No se utiliza en la opción B (los participantes se eliminan físicamente del array). |
 
-En **opción B**, estos campos viven en `Activity.participants[]` (ver [der-denormalized.md](diagrams/der-denormalized.md)).
+En **opción B**, estos campos viven en `Activity.participants[]` (salvo `status`, ver [der-denormalized.md](diagrams/der-denormalized.md)).
 
 ### WeatherRule *(opción A; atributos en Activity en opción B)*
 
