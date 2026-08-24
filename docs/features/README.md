@@ -54,7 +54,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-002 | [e1-auth-session-jwt.md](e1-auth-session-jwt.md) | 1 | Ready | Login, registro, JWT (`admin`) |
 | F-003 | [e1-repositorios-memoria.md](e1-repositorios-memoria.md) | 1 | Ready | Puertos + adaptador memoria |
 | F-004 | [e1-openapi-contratos.md](e1-openapi-contratos.md) | 1 | Ready | springdoc + `/man/swagger` |
-| F-005 | [e1-crear-actividad.md](e1-crear-actividad.md) | 1 | Draft | HU-01–04; falta cerrar transición de estado |
+| F-005 | [e1-crear-actividad.md](e1-crear-actividad.md) | 1 | Ready | HU-01–04; creación y confirmación automática inicial (ADR-024) |
 | F-006 | [e1-buscar-actividades.md](e1-buscar-actividades.md) | 1 | Ready | HU-05 |
 | F-007 | [e1-participantes-actividad.md](e1-participantes-actividad.md) | 1 | Draft | HU-06; falta cerrar plazo de join/leave |
 | F-008 | [e1-consultar-pronostico.md](e1-consultar-pronostico.md) | 1 | Draft | HU-07; falta cerrar observación/geocodificación |

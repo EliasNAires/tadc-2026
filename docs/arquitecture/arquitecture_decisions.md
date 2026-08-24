@@ -299,3 +299,17 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Decisión:** Todos los endpoints funcionales del backend usan el prefijo **`/api`**: autenticación, actividades, usuarios, votaciones, notificaciones, administración y Telegram. No se agrega versión (`/v1`) durante el TP. Quedan fuera únicamente los endpoints técnicos `GET /actuator/**` y la documentación de desarrollo `/man/**`.
 - **Consecuencias:** Nginx puede enviar `/api/**` al backend y servir la SPA en `/`. Los contratos, tests MockMvc, OpenAPI y clientes deben usar siempre las rutas completas. Una ruta funcional sin `/api` se considera incorrecta.
 - **Alternativas descartadas:** rutas funcionales en la raíz — colisionan con React Router; subdominio `api.plancast...` — agrega configuración innecesaria para el alcance del TP; `/api/v1` — no hay más de una versión pública durante las entregas.
+
+---
+
+## ADR-024 — Transición automática PROPUESTA a CONFIRMADA por cupo mínimo
+
+- **Fecha:** 2026-08-24
+- **Estado:** aceptada
+- **Contexto:** La consigna no define formalmente qué evento transforma una actividad de `PROPUESTA` a `CONFIRMADA`. Se requiere una regla de negocio clara para este cambio de estado y para la inicialización al crear la actividad, manteniendo la consistencia con el mínimo de participantes.
+- **Decisión:**
+  - Una actividad pasa automáticamente a `CONFIRMADA` cuando la cantidad de participantes inscritos (`participantsCount`) es mayor o igual a `minParticipants`.
+  - Si un participante se da de baja y el conteo cae por debajo de `minParticipants`, el estado de la actividad regresa automáticamente a `PROPUESTA`.
+  - Al crearse la actividad, dado que el organizador es automáticamente el primer participante, si `minParticipants == 1` se crea en estado `CONFIRMADA`. Si `minParticipants > 1`, se crea en `PROPUESTA`.
+- **Consecuencias:** El monitor de clima solo necesita procesar actividades en estado `CONFIRMADA` o `REPROGRAMADA`. Se deben actualizar las especificaciones de las features F-005 (Crear actividad) y F-007 (Participantes) para reflejar esta lógica y agregar casos de uso (GWT) de prueba.
+- **Alternativas descartadas:** Confirmación manual por el organizador exclusivamente (descartada para maximizar la automatización del flujo); confirmación automática solo al inicio del monitoreo.

@@ -2,13 +2,13 @@
 
 - **ID:** F-005
 - **Entrega:** 1
-- **Estado:** Draft
+- **Estado:** Ready
 - **Casos de uso:** `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion` (HU-01–04)
-- **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021
+- **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021, ADR-024
 
 ## Descripción
 
-Endpoint para crear actividad con reglas climáticas, anticipación de alerta y política de reprogramación embebidas en un único documento `activities`. Organizador = `sub` del JWT. Estado inicial `PROPUESTA`.
+Endpoint para crear actividad con reglas climáticas, anticipación de alerta y política de reprogramación embebidas en un único documento `activities`. Organizador = `sub` del JWT. Estado inicial `PROPUESTA` o `CONFIRMADA` (si `minParticipants == 1`).
 
 ## Alcance
 
@@ -18,15 +18,16 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta y 
 - Campos embebidos: `maxRainProbability`, temperaturas, viento, `warningAnticipation`, `votingClosesHoursBefore`, `requiredQuorum`, `maxDaysAfter`, `allowedFrom`/`allowedTo`
 - `organizerId` desde JWT; generación `externalId`
 - `participants[]` se inicializa con el organizador; el organizador cuenta para capacidad, mínimo, quórum y votaciones
+- Transición automática inicial: si `minParticipants == 1`, el estado inicial es `CONFIRMADA` (ya que el organizador es participante inicial); de lo contrario (`minParticipants > 1`), el estado inicial es `PROPUESTA` (ADR-024).
 
 ### No incluye
 - Edición parcial de reglas (`PUT .../weather-rules` — extensión E2)
-- Transición PROPUESTA → CONFIRMADA *(pendiente §10)*
 - UI React (F-010)
 
 ## Criterios de aceptación
 
 - [ ] POST autenticado crea actividad con status `PROPUESTA`, UUID, `votingClosesHoursBefore` y `requiredQuorum` (enteros &gt; 0)
+- [ ] Si `minParticipants == 1`, se crea directamente con status `CONFIRMADA` (ADR-024)
 - [ ] La actividad se crea con el organizador dentro de `participants[]` y `participantsCount: 1`
 - [ ] Sin JWT → 401
 - [ ] `maxParticipants` < `minParticipants` → 400
@@ -98,7 +99,7 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 
 **Given** JWT válido; body con reglas, `votingClosesHoursBefore` y `requiredQuorum` &gt; 0
 **When** `POST /api/activities`
-**Then** 201; `status` `PROPUESTA`; `externalId` UUID; `organizerExternalId` = `sub`; organizador incluido en `participants[]`; reglas y política en el mismo documento; body camelCase (contrato GET detalle)
+**Then** 201; `status` `PROPUESTA` (o `CONFIRMADA` si `minParticipants == 1`); `externalId` UUID; `organizerExternalId` = `sub`; organizador incluido en `participants[]`; reglas y política en el mismo documento; body camelCase (contrato GET detalle) (ADR-024)
 
 ### CrearActividad_sinJwt — error
 
@@ -139,7 +140,7 @@ Documento `activities` según DER-B: campos de WeatherRule y ReschedulingPolicy 
 ## Dependencias
 
 - **Features:** F-002, F-003
-- **Pendientes arquitectura:** evento PROPUESTA → CONFIRMADA (§10 Actividades). Cierre de votación / quórum: ADR-019.
+- **Pendientes arquitectura:** Cierre de votación / quórum: ADR-019.
 
 ## Notas técnicas
 
