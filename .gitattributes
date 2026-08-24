@@ -1,0 +1,44 @@
+# Normalizacion de fines de linea
+# El repo guarda todo el texto con LF; cada quien lo recibe segun su SO.
+* text=auto
+
+# Codigo y configuracion
+*.java   text diff=java
+*.xml    text
+*.yml    text
+*.yaml   text
+*.properties text
+*.json   text
+*.sql    text
+
+# Documentacion
+*.md     text diff=markdown
+*.txt    text
+
+# Frontend (Entrega 2)
+*.js     text
+*.jsx    text
+*.ts     text
+*.tsx    text
+*.css    text
+*.html   text
+*.svg    text
+
+# Scripts: el fin de linea define si son ejecutables
+*.sh     text eol=lf
+*.cmd    text eol=crlf
+*.bat    text eol=crlf
+mvnw     text eol=lf
+gradlew  text eol=lf
+
+# Binarios: nunca tocar
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.ico    binary
+*.pdf    binary
+*.jar    binary
+*.zip    binary
+*.woff   binary
+*.woff2  binary
