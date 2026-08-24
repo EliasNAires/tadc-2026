@@ -128,7 +128,6 @@ Cada elemento reemplaza a un registro de `ActivityParticipant`:
 |-------|------|-------------|
 | `userId` | string FK → User.id | Participante inscripto |
 | `joinedAt` | datetime | Momento de inscripción |
-| `status` | string | `ACTIVE`, `LEFT`, `REMOVED` |
 
 ### `Voting.options[]`
 
