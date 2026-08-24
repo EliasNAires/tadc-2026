@@ -37,6 +37,7 @@ Exponer clima/pronóstico de una actividad. El caso de uso habla solo con el pue
 - [ ] Casos de uso y dominio **no** referencian un proveedor concreto
 - [ ] Fallo del 1.er adaptador → se consulta el 2.º; fallo del 2.º → el 3.º
 - [ ] Fallo de los tres → 200 con `evaluation: UNAVAILABLE` (no tumba otras APIs)
+- [ ] Si la fecha `scheduledAt` es lejana (fuera del horizonte de pronóstico de los proveedores, p. ej. mayor a 16 días en el futuro), responde directamente `200` con `evaluation: UNAVAILABLE` sin realizar llamadas a las APIs externas.
 - [ ] Tests: cadena con fakes (1 falla / 2 OK; los 3 fallan)
 - [ ] Segunda consulta a la misma celda geohash + bucket dentro de 1 h no llama al proveedor (caché)
 
@@ -85,6 +86,12 @@ No se expone el nombre del proveedor en el JSON (dominio agnóstico). Log de inf
 **Given** fallan los tres proveedores
 **When** GET weather
 **Then** 200 `evaluation` `UNAVAILABLE`
+
+### ConsultarPronostico_fechaLejana — happy
+
+**Given** actividad con `scheduledAt` mayor a 16 días en el futuro
+**When** `GET /api/activities/{externalId}/weather`
+**Then** 200 `evaluation` `UNAVAILABLE` sin realizar peticiones HTTP externas
 
 ## Frontend (React / Vite / shadcn)
 

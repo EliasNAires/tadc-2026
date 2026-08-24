@@ -30,6 +30,7 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta y 
 - [ ] La actividad se crea con el organizador dentro de `participants[]` y `participantsCount: 1`
 - [ ] Sin JWT → 401
 - [ ] `maxParticipants` < `minParticipants` → 400
+- [ ] `scheduledAt` debe ser una fecha futura → 400 (error de validación)
 - [ ] Reglas climáticas y política persistidas en el mismo documento (memoria)
 - [ ] `GET /api/activities/{externalId}` devuelve actividad creada con reglas embebidas
 - [ ] OpenAPI actualizado (F-004)
@@ -110,6 +111,12 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 **Given** JWT y `maxParticipants` &lt; `minParticipants`
 **When** `POST /api/activities`
 **Then** 400
+
+### CrearActividad_fechaPasada — error
+
+**Given** JWT y `scheduledAt` con una fecha en el pasado
+**When** `POST /api/activities`
+**Then** 400 y código de error `VALIDATION_ERROR`
 
 ### ConsultarActividad — happy
 
