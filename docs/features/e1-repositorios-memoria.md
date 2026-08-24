@@ -89,7 +89,7 @@ Según [`der-denormalized.md`](../arquitecture/diagrams/der-denormalized.md): re
 
 - **Switch persistencia:** puertos/adaptadores (ADR-001) + Strategy. Un puerto (`ActivityRepository`, etc.); dos implementaciones. Spring inyecta **un** bean según `plancast.persistence` (`memory` | `mongodb`).
 - No usar `@Profile("memory")` para esto: el perfil `dev` (F-001) es de entorno y debe poder combinarse con Mongo.
-- `application.yml`: `plancast.persistence: memory` (E1).
+- `application.properties`: `plancast.persistence=memory` (E1).
 - Preparar mappers dominio ↔ documento desde E1 para facilitar F-011.
 - Tests de concurrencia básica en join activity (optimistic o lock en application layer).
 

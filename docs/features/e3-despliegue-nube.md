@@ -88,6 +88,7 @@ Persistencia MongoDB en servicio gestionado o contenedor (ADR-017).
 
 - Load test consigna: preparar script k6/JMeter contra URL desplegada.
 - Mismo JAR local y cloud (ADR-011).
+- Perfil cloud: `application-prod.properties` + env vars (JWT, Mongo). No YAML de Spring.
 
 ## Trazabilidad
 
