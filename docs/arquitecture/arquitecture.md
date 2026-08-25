@@ -698,4 +698,5 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 | JSON / persistencia | camelCase (Jackson + Mongo default, ADR-021); `id` interno no se expone |
 | Rutas HTTP | Endpoints funcionales bajo `/api`; excepciones `/actuator/**` y `/man/**` (ADR-023) |
 | Escalabilidad server-side | Server stateless liviano; consultas compuestas por agregación en MongoDB (ADR-028) |
+| Objetos por capa | DTO (api) → Command (application) → agregado/VO (domain) ↔ documento (infra); mappers acotados (ADR-029) |
 
