@@ -1,6 +1,8 @@
 # Diagramas de clases del backend — PlanCast
 
 > Vista lógica propuesta para Java 21 + Spring Boot 4.1.1. Los diagramas se separan por capa para mantenerlos legibles. Están alineados con la arquitectura en capas, el DER desnormalizado y los ADR vigentes.
+>
+> **Objetos por capa (ADR-029):** `*Request`/`*Response` (api) → `*Command`/query (application) → agregados y value objects (domain) ↔ documentos + `DocumentMapper` (infra). No hace falta un mapper por cada campo; agrupar por agregado o usar MapStruct.
 
 ## Mapa de capas
 

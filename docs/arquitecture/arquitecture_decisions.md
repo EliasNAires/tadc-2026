@@ -365,3 +365,31 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - El código de aplicación (casos de uso, controllers) se mantiene lo más liviano posible: transformación de DTOs y orquestación, sin lógica de cómputo pesado sobre colecciones completas en el proceso Java.
 - **Consecuencias:** Los repositorios Spring Data MongoDB exponen métodos de agregación (`AggregationOperation` / `MongoTemplate.aggregate`) para las consultas compuestas. Se reduce el tráfico de red entre la app y la base (la base filtra/agrupa antes de devolver resultados) y la carga de CPU en el proceso Java. Facilita escalar horizontalmente agregando réplicas del backend sin coordinar estado compartido.
 - **Alternativas descartadas:** Traer documentos completos y agregarlos en Java (más tráfico de red y CPU en la aplicación, no escala bien); mantener estado de sesión o cachés de negocio en memoria del proceso (rompe el escalado horizontal sin sticky sessions).
+
+---
+
+## ADR-029 — Objetos por capa: DTO, Command, dominio y mappers
+
+- **Fecha:** 2026-08-25
+- **Estado:** aceptada
+- **Contexto:** ADR-001 fija capas y puertos; el diagrama de clases propone `*Request`/`*Response`, `*Command` y agregados con value objects, pero faltaba una regla explícita de **qué tipo va en cada paquete** y **cuánto mapeo** exige el TP. El equipo preguntó si tantos mappers no vuelven el código demasiado pesado.
+- **Decisión:**
+  - **Cuatro fronteras de objetos** (de afuera hacia adentro):
+    1. **`api` — DTOs HTTP** (`*Request`, `*Response`): solo contrato REST/OpenAPI; camelCase (ADR-021); nunca `id` interno ni `passwordHash`; Jackson los serializa. Validación de formato (`@Valid`, Bean Validation).
+    2. **`application` — Commands / Queries** (`CreateActivityCommand`, `ActivityFilters`, …): entrada de casos de uso; primitivos/records; sin anotaciones Spring Web ni Mongo. El controller traduce `Request` → `Command` (mapper fino o factory estática).
+    3. **`domain` — Agregados + value objects** (`Activity`, `User`, `Location`, `WeatherRule`, …): reglas de negocio; IDs tipados (`UserId`, `ActivityId`); embebidos según DER-B (ADR-013). **Sin** dependencias de framework.
+    4. **`infrastructure` — Documentos de persistencia + mappers** (`ActivityDocument`, `UserDocument`, `ActivityDocumentMapper`): traducen **agregado ↔ documento** Mongo/memoria (ADR-002). El dominio no conoce `@Document` ni `ObjectId`.
+  - **Integraciones externas** (clima, Telegram): DTO del proveedor solo en infra; el adaptador normaliza a `Forecast` / VOs de dominio (ADR-005). No propagar JSON del vendor al dominio ni a la API.
+  - **Salida HTTP:** el controller (o un `*ResponseMapper` en `api`) convierte agregado/resultado de aplicación → `*Response`; expone `externalId`, oculta `id`.
+  - **¿Es demasiado pesado?** No si se acota **dónde** hace falta mapper:
+    - **Obligatorio:** persistencia (dominio ↔ documento) y API pública (dominio ↔ Response; nunca devolver entidad de dominio cruda).
+    - **Recomendado en escrituras:** `Request` → `Command` → factory/método de dominio (p. ej. crear actividad, registrar voto).
+    - **Opcional / liviano en lecturas simples:** el servicio puede devolver un read model o el controller mapea campos a mano si son pocos; no hace falta un `Command` por cada GET.
+    - **Evitar:** una clase `Mapper` por cada campo; agrupar por agregado (`ActivityMapper`, `UserMapper`) o usar **MapStruct** (compile-time) para reducir boilerplate. **Records** de Java para DTOs, Commands y VOs inmutables.
+  - **Paquetes sugeridos** (dentro de `spring-boot-app`):
+    - `…api.controller`, `…api.dto.request`, `…api.dto.response`, `…api.mapper` (opcional)
+    - `…application.service`, `…application.command`, `…application.query`
+    - `…domain.model`, `…domain.service`, `…domain.port`
+    - `…infrastructure.persistence.document`, `…infrastructure.persistence.mapper`, `…infrastructure.persistence.memory|mongo`
+- **Consecuencias:** Tests de dominio usan agregados/VOs sin levantar HTTP ni Mongo. Cambiar contrato REST no obliga a tocar reglas de negocio. Cambiar Mongo (ADR-017) solo toca infra. El costo extra es código de mapeo acotado; MapStruct o mappers por agregado lo mantienen manejable en un TP de este tamaño.
+- **Alternativas descartadas:** Un solo modelo “Entity” anotado con JPA/Mongo usado en API y dominio — acopla capas y rompe ADR-001/002; exponer agregados de dominio como JSON — filtra `passwordHash`/`id` y acopla OpenAPI al dominio; eliminar Commands y pasar DTOs al dominio — el dominio dependería de la forma HTTP.

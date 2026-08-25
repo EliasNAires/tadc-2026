@@ -270,3 +270,5 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 | 020 | Caché clima geohash 5 / TTL 1 h; monitor 10 min |
 | 021 | camelCase API + persistencia (Jackson default) |
 | 022 | JWT sin expiración (`iat`, sin `exp`) |
+| 023 | Prefijo `/api` en endpoints funcionales |
+| 029 | DTO / Command / dominio / documento + mappers acotados |

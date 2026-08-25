@@ -14,7 +14,7 @@ Esqueleto del servicio único Java 21 + Spring Boot con arquitectura en capas (p
 
 ### Incluye
 - Proyecto Maven con Java 21 (LTS) y Spring Boot 4.1.1 (ADR-018)
-- Paquetes por capa: `api`, `application`, `domain`, `infrastructure`
+- Paquetes por capa: `api` (`controller`, `dto`, `mapper`), `application` (`service`, `command`, `query`), `domain` (`model`, `service`, `port`), `infrastructure` (`persistence`, integraciones) — ADR-001, ADR-029
 - Configuración externa en `.properties`: `application.properties` (general), `application-dev.properties` (desarrollo local), `application-prod.properties` (producción)
 - Endpoint de salud (`/actuator/health` o equivalente)
 - `Dockerfile` + `docker-compose.yml` mínimo (API sola en E1)
