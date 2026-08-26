@@ -1,0 +1,184 @@
+{
+	"info": {
+		"_postman_id": "f014-notifications-collection",
+		"name": "F-014 Notificaciones",
+		"description": "Endpoints para consultar y marcar notificaciones como leídas",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "notificationExternalId",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "Get My Notifications - Unread (Default)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"if (pm.response.code === 200) {",
+							"    const response = pm.response.json();",
+							"    if (response.items && response.items.length > 0) {",
+							"        pm.collectionVariables.set('notificationExternalId', response.items[0].externalId);",
+							"    }",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/notifications",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "notifications"]
+				},
+				"description": "Lista notificaciones no leídas del usuario autenticado (default: read=false)."
+			},
+			"response": []
+		},
+		{
+			"name": "Get My Notifications - Read",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/notifications?read=true",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "notifications"],
+					"query": [
+						{
+							"key": "read",
+							"value": "true"
+						}
+					]
+				},
+				"description": "Lista notificaciones leídas del usuario autenticado."
+			},
+			"response": []
+		},
+		{
+			"name": "Get My Notifications - All",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/notifications?read=false",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "notifications"],
+					"query": [
+						{
+							"key": "read",
+							"value": "false"
+						}
+					]
+				},
+				"description": "Todas las notificaciones no leídas."
+			},
+			"response": []
+		},
+		{
+			"name": "Mark Notification as Read",
+			"request": {
+				"method": "PATCH",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/notifications/{{notificationExternalId}}/read",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "notifications", "{{notificationExternalId}}", "read"]
+				},
+				"description": "Marca una notificación específica como leída."
+			},
+			"response": []
+		},
+		{
+			"name": "Mark Multiple Notifications as Read",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"externalIds\": [\n    \"{{notificationExternalId}}\"\n  ]\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/notifications/read",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "notifications", "read"]
+				},
+				"description": "Marca múltiples notificaciones como leídas en batch."
+			},
+			"response": []
+		},
+		{
+			"name": "Mark Multiple - Empty List (400)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"externalIds\": []\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/notifications/read",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "notifications", "read"]
+				},
+				"description": "Lista vacía de notificaciones. Debe devolver 400."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Notifications - No JWT (401)",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/notifications",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "notifications"]
+				},
+				"description": "Sin JWT. Debe devolver 401."
+			},
+			"response": []
+		}
+	]
+}

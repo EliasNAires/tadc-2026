@@ -1,0 +1,178 @@
+{
+	"info": {
+		"_postman_id": "f006-search-collection",
+		"name": "F-006 Búsqueda - Buscar Actividades",
+		"description": "Endpoints para buscar y filtrar actividades",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "Search Activities - All",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"]
+				},
+				"description": "Lista todas las actividades activas (PROPUESTA, CONFIRMADA, REPROGRAMADA). Excluye CANCELADA y FINALIZADA."
+			},
+			"response": []
+		},
+		{
+			"name": "Search Activities - By Type",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities?type=DEPORTES",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"],
+					"query": [
+						{
+							"key": "type",
+							"value": "DEPORTES"
+						}
+					]
+				},
+				"description": "Filtra actividades por tipo (activityType)."
+			},
+			"response": []
+		},
+		{
+			"name": "Search Activities - By Location",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities?location=Palermo",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"],
+					"query": [
+						{
+							"key": "location",
+							"value": "Palermo"
+						}
+					]
+				},
+				"description": "Filtra por ubicación (búsqueda parcial en locationName, case-insensitive)."
+			},
+			"response": []
+		},
+		{
+			"name": "Search Activities - By Date",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities?date=2026-09-15",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"],
+					"query": [
+						{
+							"key": "date",
+							"value": "2026-09-15"
+						}
+					]
+				},
+				"description": "Filtra por fecha específica (día calendario UTC de scheduledAt)."
+			},
+			"response": []
+		},
+		{
+			"name": "Search Activities - Combined Filters",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities?type=DEPORTES&location=Palermo&date=2026-09-15",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"],
+					"query": [
+						{
+							"key": "type",
+							"value": "DEPORTES"
+						},
+						{
+							"key": "location",
+							"value": "Palermo"
+						},
+						{
+							"key": "date",
+							"value": "2026-09-15"
+						}
+					]
+				},
+				"description": "Combina múltiples filtros."
+			},
+			"response": []
+		},
+		{
+			"name": "Search Activities - With Pagination",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities?page=0&size=10",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"],
+					"query": [
+						{
+							"key": "page",
+							"value": "0"
+						},
+						{
+							"key": "size",
+							"value": "10"
+						}
+					]
+				},
+				"description": "Paginación con page (default 0) y size (default 20)."
+			},
+			"response": []
+		},
+		{
+			"name": "Search Activities - Empty Results",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities?location=NoExiste",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"],
+					"query": [
+						{
+							"key": "location",
+							"value": "NoExiste"
+						}
+					]
+				},
+				"description": "Sin resultados. Debe devolver 200 con items vacío, no 404."
+			},
+			"response": []
+		}
+	]
+}

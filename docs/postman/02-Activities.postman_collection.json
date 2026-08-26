@@ -1,0 +1,201 @@
+{
+	"info": {
+		"_postman_id": "f005-activities-collection",
+		"name": "F-005 Actividades - Crear y Gestionar",
+		"description": "Endpoints para crear, consultar y cancelar actividades",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "activityExternalId",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "Create Activity",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"if (pm.response.code === 201) {",
+							"    const response = pm.response.json();",
+							"    pm.collectionVariables.set('activityExternalId', response.externalId);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"title\": \"Partido de fútbol en Palermo\",\n  \"description\": \"Fútbol 11 en cancha de pasto\",\n  \"activityType\": \"DEPORTES\",\n  \"locationName\": \"Parque Tres de Febrero, Palermo\",\n  \"latitude\": -34.5747,\n  \"longitude\": -58.4161,\n  \"scheduledAt\": \"2026-09-15T10:00:00Z\",\n  \"minParticipants\": 10,\n  \"maxParticipants\": 22,\n  \"warningAnticipation\": \"PT24H\",\n  \"joinClosesHoursBefore\": 12,\n  \"leaveClosesHoursBefore\": 6,\n  \"votingClosesHoursBefore\": 6,\n  \"requiredQuorum\": 8,\n  \"maxRainProbability\": 40,\n  \"minTemperature\": 10,\n  \"maxTemperature\": 32,\n  \"maxWindSpeed\": 30,\n  \"maxDaysAfter\": 7,\n  \"allowedFrom\": \"08:00\",\n  \"allowedTo\": \"20:00\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/activities",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"]
+				},
+				"description": "Crea una nueva actividad. Requiere JWT. El organizador se agrega automáticamente como participante."
+			},
+			"response": []
+		},
+		{
+			"name": "Create Activity - Min=1 (Auto CONFIRMADA)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"if (pm.response.code === 201) {",
+							"    const response = pm.response.json();",
+							"    pm.test('Status should be CONFIRMADA', () => {",
+							"        pm.expect(response.status).to.eql('CONFIRMADA');",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"title\": \"Caminata solitaria\",\n  \"description\": \"Actividad individual\",\n  \"activityType\": \"OUTDOOR\",\n  \"locationName\": \"Costanera Norte\",\n  \"latitude\": -34.5562,\n  \"longitude\": -58.4194,\n  \"scheduledAt\": \"2026-09-20T08:00:00Z\",\n  \"minParticipants\": 1,\n  \"maxParticipants\": 1,\n  \"warningAnticipation\": \"PT12H\",\n  \"joinClosesHoursBefore\": 1,\n  \"leaveClosesHoursBefore\": 1,\n  \"votingClosesHoursBefore\": 1,\n  \"requiredQuorum\": 1,\n  \"maxRainProbability\": 20,\n  \"minTemperature\": 15,\n  \"maxTemperature\": 28,\n  \"maxWindSpeed\": 20,\n  \"maxDaysAfter\": 3,\n  \"allowedFrom\": \"06:00\",\n  \"allowedTo\": \"18:00\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/activities",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"]
+				},
+				"description": "Crea actividad con minParticipants=1. Debe crearse directamente en estado CONFIRMADA (ADR-024)."
+			},
+			"response": []
+		},
+		{
+			"name": "Create Activity - Invalid Cupo (400)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"title\": \"Actividad inválida\",\n  \"description\": \"Cupo mal configurado\",\n  \"activityType\": \"DEPORTES\",\n  \"locationName\": \"Lugar\",\n  \"latitude\": -34.5,\n  \"longitude\": -58.4,\n  \"scheduledAt\": \"2026-09-15T10:00:00Z\",\n  \"minParticipants\": 20,\n  \"maxParticipants\": 10,\n  \"warningAnticipation\": \"PT24H\",\n  \"joinClosesHoursBefore\": 12,\n  \"leaveClosesHoursBefore\": 6,\n  \"votingClosesHoursBefore\": 6,\n  \"requiredQuorum\": 5,\n  \"maxRainProbability\": 40,\n  \"minTemperature\": 10,\n  \"maxTemperature\": 32,\n  \"maxWindSpeed\": 30,\n  \"maxDaysAfter\": 7,\n  \"allowedFrom\": \"08:00\",\n  \"allowedTo\": \"20:00\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/activities",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"]
+				},
+				"description": "maxParticipants < minParticipants. Debe devolver 400."
+			},
+			"response": []
+		},
+		{
+			"name": "Create Activity - Missing Coords (400)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"title\": \"Sin coordenadas\",\n  \"description\": \"Falta lat/lng\",\n  \"activityType\": \"OUTDOOR\",\n  \"locationName\": \"Lugar sin coords\",\n  \"scheduledAt\": \"2026-09-15T10:00:00Z\",\n  \"minParticipants\": 5,\n  \"maxParticipants\": 10,\n  \"warningAnticipation\": \"PT24H\",\n  \"joinClosesHoursBefore\": 12,\n  \"leaveClosesHoursBefore\": 6,\n  \"votingClosesHoursBefore\": 6,\n  \"requiredQuorum\": 5,\n  \"maxRainProbability\": 40,\n  \"minTemperature\": 10,\n  \"maxTemperature\": 32,\n  \"maxWindSpeed\": 30,\n  \"maxDaysAfter\": 7,\n  \"allowedFrom\": \"08:00\",\n  \"allowedTo\": \"20:00\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/activities",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"]
+				},
+				"description": "Sin latitude o longitude. Debe devolver 400 (ADR-034)."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Activity Detail",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities/{{activityExternalId}}",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities", "{{activityExternalId}}"]
+				},
+				"description": "Obtiene el detalle completo de una actividad por su externalId."
+			},
+			"response": []
+		},
+		{
+			"name": "Cancel Activity",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities/{{activityExternalId}}/cancel",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities", "{{activityExternalId}}", "cancel"]
+				},
+				"description": "Cancela una actividad. Solo el organizador puede cancelar y antes del plazo de leaveClosesHoursBefore."
+			},
+			"response": []
+		},
+		{
+			"name": "Cancel Activity - After Deadline (409)",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities/{{activityExternalId}}/cancel",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities", "{{activityExternalId}}", "cancel"]
+				},
+				"description": "Intenta cancelar después del plazo. Debe devolver 409."
+			},
+			"response": []
+		}
+	]
+}

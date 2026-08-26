@@ -1,0 +1,82 @@
+{
+	"info": {
+		"_postman_id": "f008-weather-collection",
+		"name": "F-008 Clima - Consultar Pronóstico",
+		"description": "Endpoint para consultar el pronóstico climático de una actividad con failover entre 3 proveedores",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "activityExternalId",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "Get Weather Forecast",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities/{{activityExternalId}}/weather",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities", "{{activityExternalId}}", "weather"]
+				},
+				"description": "Obtiene el pronóstico climático para la actividad. Evalúa contra las reglas climáticas embebidas. Respuesta: ACCEPTABLE, UNFAVORABLE o UNAVAILABLE (si fallan los 3 proveedores o fecha muy lejana)."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Weather Forecast - Activity Not Found (404)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities/00000000-0000-0000-0000-000000000000/weather",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities", "00000000-0000-0000-0000-000000000000", "weather"]
+				},
+				"description": "Intenta obtener clima de una actividad que no existe. Debe devolver 404."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Weather Forecast - No JWT (401)",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/activities/{{activityExternalId}}/weather",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities", "{{activityExternalId}}", "weather"]
+				},
+				"description": "Sin JWT. Debe devolver 401."
+			},
+			"response": []
+		}
+	]
+}

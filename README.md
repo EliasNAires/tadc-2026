@@ -57,6 +57,7 @@ Flujo: **consigna → arquitectura → UI → features → implementación**.
 | [`docs/frontend/design/`](docs/frontend/design/) | Propuesta HTML navegable de pantallas |
 | [`docs/frontend/frontend-decisions.md`](docs/frontend/frontend-decisions.md) | Decisiones de UI (FED) |
 | [`docs/features/`](docs/features/) | Features técnicas por entrega + orden de armado |
+| [`docs/postman/`](docs/postman/) | Colecciones Postman organizadas por feature para testear la API |
 
 Ante conflicto entre PDF y especificación markdown, **priorizamos el PDF** y dejamos el punto abierto en la arquitectura hasta acordarlo.
 
