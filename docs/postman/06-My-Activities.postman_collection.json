@@ -1,0 +1,103 @@
+{
+	"info": {
+		"_postman_id": "f015-my-activities-collection",
+		"name": "F-015 Mis Actividades",
+		"description": "Endpoint para listar actividades donde el usuario participa u organiza",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "Get My Activities - All",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/activities",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "activities"]
+				},
+				"description": "Lista todas las actividades del usuario autenticado (organiza o participa)."
+			},
+			"response": []
+		},
+		{
+			"name": "Get My Activities - Filter Organizer",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/activities?filter=organizer",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "activities"],
+					"query": [
+						{
+							"key": "filter",
+							"value": "organizer"
+						}
+					]
+				},
+				"description": "Lista solo las actividades que el usuario organiza."
+			},
+			"response": []
+		},
+		{
+			"name": "Get My Activities - Filter Participant",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/activities?filter=participant",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "activities"],
+					"query": [
+						{
+							"key": "filter",
+							"value": "participant"
+						}
+					]
+				},
+				"description": "Lista solo las actividades donde el usuario participa (sin contar las que organiza)."
+			},
+			"response": []
+		},
+		{
+			"name": "Get My Activities - No JWT (401)",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/activities",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "activities"]
+				},
+				"description": "Sin JWT. Debe devolver 401."
+			},
+			"response": []
+		}
+	]
+}

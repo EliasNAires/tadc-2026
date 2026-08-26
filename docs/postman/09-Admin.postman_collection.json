@@ -1,0 +1,92 @@
+{
+	"info": {
+		"_postman_id": "f017-admin-collection",
+		"name": "F-017 Admin - Estadísticas",
+		"description": "Endpoints administrativos que requieren JWT con claim admin: true",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "adminToken",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "nonAdminToken",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Get Statistics (Admin)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{adminToken}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/admin/statistics",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "admin", "statistics"]
+				},
+				"description": "Obtiene estadísticas agregadas del sistema. Requiere JWT con admin: true."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Statistics - Non Admin (403)",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "{{nonAdminToken}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/admin/statistics",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "admin", "statistics"]
+				},
+				"description": "Usuario con admin: false intenta acceder. Debe devolver 403."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Statistics - No JWT (401)",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/admin/statistics",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "admin", "statistics"]
+				},
+				"description": "Sin JWT. Debe devolver 401."
+			},
+			"response": []
+		}
+	]
+}

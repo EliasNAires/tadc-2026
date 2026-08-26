@@ -1,0 +1,270 @@
+{
+	"info": {
+		"_postman_id": "f012-f013-votings-collection",
+		"name": "F-012/F-013 Votaciones - Monitor y Votos",
+		"description": "Endpoints para consultar votaciones abiertas, registrar votos y ver resultados",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "activityExternalId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "votingExternalId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "optionExternalId",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "Get Open Voting by Activity",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"if (pm.response.code === 200) {",
+							"    const response = pm.response.json();",
+							"    pm.collectionVariables.set('votingExternalId', response.externalId);",
+							"    if (response.options && response.options.length > 0) {",
+							"        pm.collectionVariables.set('optionExternalId', response.options[0].externalId);",
+							"    }",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/votings/open?activity={{activityExternalId}}",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "votings", "open"],
+					"query": [
+						{
+							"key": "activity",
+							"value": "{{activityExternalId}}"
+						}
+					]
+				},
+				"description": "Obtiene la votación OPEN asociada a una actividad. Incluye opciones automáticas, KEEP y manuales."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Open Voting - Not Found (404)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/votings/open?activity={{activityExternalId}}",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "votings", "open"],
+					"query": [
+						{
+							"key": "activity",
+							"value": "{{activityExternalId}}"
+						}
+					]
+				},
+				"description": "Busca votación abierta para una actividad sin votación. Debe devolver 404."
+			},
+			"response": []
+		},
+		{
+			"name": "Add Manual Rescheduling Option (Organizer)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"proposedAt\": \"2026-09-16T15:00:00Z\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/activities/{{activityExternalId}}/rescheduling-options",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities", "{{activityExternalId}}", "rescheduling-options"]
+				},
+				"description": "El organizador agrega una alternativa manual a la votación abierta. Solo organizador puede hacerlo."
+			},
+			"response": []
+		},
+		{
+			"name": "Add Manual Option - Not Organizer (403)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"proposedAt\": \"2026-09-16T15:00:00Z\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/activities/{{activityExternalId}}/rescheduling-options",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities", "{{activityExternalId}}", "rescheduling-options"]
+				},
+				"description": "Un participante no organizador intenta agregar opción. Debe devolver 403."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Voting Detail",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/votings/{{votingExternalId}}",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "votings", "{{votingExternalId}}"]
+				},
+				"description": "Detalle de una votación con opciones y conteo parcial de votos."
+			},
+			"response": []
+		},
+		{
+			"name": "Cast Vote",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"optionExternalId\": \"{{optionExternalId}}\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/votings/{{votingExternalId}}/votes",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "votings", "{{votingExternalId}}", "votes"]
+				},
+				"description": "Registra el voto del usuario autenticado. Solo participantes pueden votar. Permite cambiar voto (upsert)."
+			},
+			"response": []
+		},
+		{
+			"name": "Change Vote",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"optionExternalId\": \"{{optionExternalId}}\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/votings/{{votingExternalId}}/votes",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "votings", "{{votingExternalId}}", "votes"]
+				},
+				"description": "Cambia el voto a otra opción. El sistema actualiza el voto existente (upsert), no devuelve 409."
+			},
+			"response": []
+		},
+		{
+			"name": "Cast Vote - Not Participant (403)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"optionExternalId\": \"{{optionExternalId}}\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/votings/{{votingExternalId}}/votes",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "votings", "{{votingExternalId}}", "votes"]
+				},
+				"description": "Un usuario no participante intenta votar. Debe devolver 403."
+			},
+			"response": []
+		},
+		{
+			"name": "Cast Vote - Voting Closed (409)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"optionExternalId\": \"{{optionExternalId}}\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/votings/{{votingExternalId}}/votes",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "votings", "{{votingExternalId}}", "votes"]
+				},
+				"description": "Intenta votar en una votación cerrada. Debe devolver 409."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Voting Results",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/votings/{{votingExternalId}}/results",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "votings", "{{votingExternalId}}", "results"]
+				},
+				"description": "Obtiene los resultados de la votación con el ganador (si hay). Empate con quórum → sin ganador y actividad CANCELADA."
+			},
+			"response": []
+		}
+	]
+}
