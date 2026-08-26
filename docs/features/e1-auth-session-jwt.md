@@ -2,7 +2,7 @@
 
 - **ID:** F-002
 - **Entrega:** 1
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** *(identidad — ADR-014, ADR-015, ADR-016, ADR-022)*
 - **ADR relacionados:** ADR-009, ADR-012, ADR-014, ADR-015, ADR-016, ADR-021, ADR-022, ADR-023
 
@@ -33,16 +33,16 @@ Implementar `POST /api/auth/register` y `POST /api/auth/login` (públicos). Regi
 
 ## Criterios de aceptación
 
-- [ ] `POST /api/auth/register` crea usuario con `admin: false`, `passwordHash` y devuelve JWT
-- [ ] Registro con `username` o `phone` o `email` duplicado → 409
-- [ ] Registro con `password` de longitud ≤ 2 → 400
-- [ ] `POST /api/auth/login` con `username` + `password` correctos → JWT con `admin` de BD
-- [ ] Login con credenciales inválidas → 401
-- [ ] Usuario con `admin: true` en BD recibe `"admin": true` en JWT al login
-- [ ] Request a endpoint protegido sin header → 401
-- [ ] `GET /api/admin/statistics` con `admin: false` → 403
-- [ ] JWT emitido **sin** claim `exp`; request con token antiguo de firma válida → 200 (no 401 por tiempo)
-- [ ] Respuestas de API no incluyen `password` ni `passwordHash`
+- [x] `POST /api/auth/register` crea usuario con `admin: false`, `passwordHash` y devuelve JWT
+- [x] Registro con `username` o `phone` o `email` duplicado → 409
+- [x] Registro con `password` de longitud ≤ 2 → 400
+- [x] `POST /api/auth/login` con `username` + `password` correctos → JWT con `admin` de BD
+- [x] Login con credenciales inválidas → 401
+- [x] Usuario con `admin: true` en BD recibe `"admin": true` en JWT al login
+- [x] Request a endpoint protegido sin header → 401
+- [x] `GET /api/admin/statistics` con `admin: false` → 403
+- [x] JWT emitido **sin** claim `exp`; request con token antiguo de firma válida → 200 (no 401 por tiempo)
+- [x] Respuestas de API no incluyen `password` ni `passwordHash`
 
 ## Backend (Java 21 / Spring Boot)
 

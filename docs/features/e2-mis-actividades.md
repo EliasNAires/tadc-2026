@@ -2,7 +2,7 @@
 
 - **ID:** F-015
 - **Entrega:** 2
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** `ObtenerMisActividades` (HU-12)
 - **ADR relacionados:** ADR-013
 
@@ -25,11 +25,11 @@ Listar actividades donde el usuario participa u organiza. Backend usa índice `p
 
 ## Criterios de aceptación
 
-- [ ] Retorna actividades donde JWT `sub` es organizador
-- [ ] Retorna actividades donde usuario está en `participants[]`
-- [ ] Sin duplicados si organizador también participa
-- [ ] Performance: usa índice multikey en MongoDB (F-011)
-- [ ] UI muestra rol (Organizo/Participo), estado y enlace a votación si aplica
+- [x] Retorna actividades donde JWT `sub` es organizador
+- [x] Retorna actividades donde usuario está en `participants[]`
+- [x] Sin duplicados si organizador también participa
+- [x] Performance: usa índice multikey en MongoDB (F-011) *(E1: índice invertido en memoria `byParticipantUserId`)*
+- [x] UI muestra rol (Organizo/Participo), estado y enlace a votación si aplica
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -37,8 +37,8 @@ Listar actividades donde el usuario participa u organiza. Backend usa índice `p
 |----------|---------|
 | Endpoints | `GET /api/users/me/activities` |
 | Auth | JWT |
-| Capa | application (GetMyActivitiesQuery) |
-| Puertos | `ActivityRepository` |
+| Capa | application (`GetMyActivitiesQuery` / `ActivityService.getMyActivities`) |
+| Puertos | `ActivityRepository`, `VotingRepository` |
 | Scheduler | no |
 | Colección(es) | `activities` |
 
@@ -72,7 +72,7 @@ Listar actividades donde el usuario participa u organiza. Backend usa índice `p
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/me/activities` |
-| Componentes | `MyActivitiesPage` (calendario), filtro de rol, `CalEvent` con meta rol/estado/votar |
+| Componentes | `MyActivitiesPage` (calendario), filtro de rol, evento con meta rol/estado/votar |
 | API consumida | `GET /api/users/me/activities?filter=...` |
 
 ## Modelo de datos (desnormalizado)
@@ -87,7 +87,8 @@ Consulta por `organizerId` + índice `participants.userId`.
 ## Notas técnicas
 
 - Wireframe: `my-activities.html` (FED-013, FED-017).
-- Puede implementarse en backend E1 con repo memoria si índice ya existe (F-003).
+- Implementado en backend E1 con repo memoria (`findActivitiesByOrganizerId` / `findActivitiesByParticipantUserId`) + `VotingRepository.findOpenByActivityId` para `openVotingExternalId`.
+- UI: link a `/votings/{openVotingExternalId}` cuando hay votación abierta (pantalla F-013).
 
 ## Trazabilidad
 

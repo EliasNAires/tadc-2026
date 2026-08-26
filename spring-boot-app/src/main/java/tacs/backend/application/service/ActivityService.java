@@ -1,0 +1,276 @@
+package tacs.backend.application.service;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Service;
+
+import tacs.backend.application.command.CreateActivityCommand;
+import tacs.backend.application.query.GetMyActivitiesQuery;
+import tacs.backend.application.query.SearchActivitiesQuery;
+import tacs.backend.domain.DomainException;
+import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.ActivityParticipant;
+import tacs.backend.domain.model.ActivityStatus;
+import tacs.backend.domain.model.NotificationType;
+import tacs.backend.domain.model.User;
+import tacs.backend.domain.model.Voting;
+import tacs.backend.domain.port.ActivityRepository;
+import tacs.backend.domain.port.UserRepository;
+import tacs.backend.domain.port.VotingRepository;
+
+@Service
+public class ActivityService {
+
+	private final ActivityRepository activityRepository;
+	private final UserRepository userRepository;
+	private final VotingRepository votingRepository;
+	private final ObjectProvider<NotificationService> notificationService;
+	private final Clock clock;
+
+	public ActivityService(
+		ActivityRepository activityRepository,
+		UserRepository userRepository,
+		VotingRepository votingRepository,
+		ObjectProvider<NotificationService> notificationService,
+		Clock clock
+	) {
+		this.activityRepository = activityRepository;
+		this.userRepository = userRepository;
+		this.votingRepository = votingRepository;
+		this.notificationService = notificationService;
+		this.clock = clock;
+	}
+
+	public Activity create(CreateActivityCommand command) {
+		validate(command);
+		Instant now = Instant.now(clock);
+
+		Activity activity = new Activity();
+		activity.setOrganizerId(command.organizerUserId());
+		activity.setTitle(command.title().trim());
+		activity.setDescription(command.description() == null ? "" : command.description());
+		activity.setActivityType(command.activityType().trim());
+		activity.setLocationName(command.locationName().trim());
+		activity.setLatitude(command.latitude());
+		activity.setLongitude(command.longitude());
+		activity.setScheduledAt(command.scheduledAt());
+		activity.setMinParticipants(command.minParticipants());
+		activity.setMaxParticipants(command.maxParticipants());
+		activity.setWarningAnticipation(command.warningAnticipation());
+		activity.setJoinClosesHoursBefore(command.joinClosesHoursBefore());
+		activity.setLeaveClosesHoursBefore(command.leaveClosesHoursBefore());
+		activity.setVotingClosesHoursBefore(command.votingClosesHoursBefore());
+		activity.setRequiredQuorum(command.requiredQuorum());
+		activity.setMaxRainProbability(command.maxRainProbability());
+		activity.setMinTemperature(command.minTemperature());
+		activity.setMaxTemperature(command.maxTemperature());
+		activity.setMaxWindSpeed(command.maxWindSpeed());
+		activity.setMaxDaysAfter(command.maxDaysAfter());
+		activity.setAllowedFrom(command.allowedFrom());
+		activity.setAllowedTo(command.allowedTo());
+		activity.setParticipants(new ArrayList<>(List.of(new ActivityParticipant(command.organizerUserId(), now))));
+		activity.setStatus(command.minParticipants() <= 1 ? ActivityStatus.CONFIRMADA : ActivityStatus.PROPUESTA);
+		activity.setCreatedAt(now);
+		activity.setUpdatedAt(now);
+		return activityRepository.save(activity);
+	}
+
+	public List<Activity> search(SearchActivitiesQuery query) {
+		if (query.page() < 0 || query.size() < 1) {
+			throw new DomainException(
+				"INVALID_QUERY_PARAMETER",
+				"Uno o más parámetros de búsqueda son inválidos.",
+				400
+			);
+		}
+		return activityRepository.findByCriteria(query.type(), query.location(), query.date());
+	}
+
+	public Activity getByExternalId(UUID externalId) {
+		return activityRepository.findByExternalId(externalId)
+			.orElseThrow(() -> new DomainException("ACTIVITY_NOT_FOUND", "No se encontró la actividad solicitada.", 404));
+	}
+
+	public Activity getJoinPreview(UUID externalId) {
+		return getByExternalId(externalId);
+	}
+
+	public Activity join(UUID externalId, String userId) {
+		Activity activity = getByExternalId(externalId);
+		Instant now = Instant.now(clock);
+
+		Instant joinDeadline = activity.getScheduledAt().minus(activity.getJoinClosesHoursBefore(), ChronoUnit.HOURS);
+		if (!now.isBefore(joinDeadline)) {
+			throw new DomainException("JOIN_DEADLINE_PASSED", "El plazo para sumarse a la actividad ya venció.", 409);
+		}
+
+		boolean alreadyParticipating = activity.getParticipants().stream()
+			.anyMatch(participant -> userId.equals(participant.getUserId()));
+		if (alreadyParticipating) {
+			throw new DomainException("ALREADY_PARTICIPATING", "El usuario ya participa de la actividad.", 409);
+		}
+
+		if (activity.participantsCount() >= activity.getMaxParticipants()) {
+			throw new DomainException("ACTIVITY_FULL", "La actividad alcanzó el cupo máximo de participantes.", 409);
+		}
+
+		List<ActivityParticipant> participants = new ArrayList<>(activity.getParticipants());
+		participants.add(new ActivityParticipant(userId, now));
+		activity.setParticipants(participants);
+		applyQuorumStatus(activity);
+		activity.setUpdatedAt(now);
+		return activityRepository.save(activity);
+	}
+
+	public void leave(UUID externalId, String userId) {
+		Activity activity = getByExternalId(externalId);
+		Instant now = Instant.now(clock);
+
+		Instant leaveDeadline = activity.getScheduledAt().minus(activity.getLeaveClosesHoursBefore(), ChronoUnit.HOURS);
+		if (!now.isBefore(leaveDeadline)) {
+			throw new DomainException("LEAVE_DEADLINE_PASSED", "El plazo para bajarse de la actividad ya venció.", 409);
+		}
+
+		List<ActivityParticipant> participants = new ArrayList<>(activity.getParticipants());
+		boolean removed = participants.removeIf(participant -> userId.equals(participant.getUserId()));
+		if (!removed) {
+			throw new DomainException(
+				"PARTICIPATION_NOT_FOUND",
+				"El usuario no participa de la actividad solicitada.",
+				404
+			);
+		}
+
+		activity.setParticipants(participants);
+		applyQuorumStatus(activity);
+		activity.setUpdatedAt(now);
+		activityRepository.save(activity);
+	}
+
+	public Activity cancel(UUID externalId, String organizerUserId) {
+		Activity activity = getByExternalId(externalId);
+		if (!organizerUserId.equals(activity.getOrganizerId())) {
+			throw new DomainException("ORGANIZER_REQUIRED", "Solo el organizador puede cancelar la actividad.", 403);
+		}
+		if (activity.getStatus() == ActivityStatus.CANCELADA) {
+			throw new DomainException("ACTIVITY_ALREADY_CANCELLED", "La actividad ya está cancelada.", 409);
+		}
+		Instant now = Instant.now(clock);
+		Instant leaveDeadline = activity.getScheduledAt().minus(activity.getLeaveClosesHoursBefore(), ChronoUnit.HOURS);
+		if (!now.isBefore(leaveDeadline)) {
+			throw new DomainException("LEAVE_DEADLINE_PASSED", "El plazo para cancelar la actividad ya venció.", 409);
+		}
+		activity.setStatus(ActivityStatus.CANCELADA);
+		activity.setUpdatedAt(now);
+		Activity saved = activityRepository.save(activity);
+		notificationService.ifAvailable(service ->
+			service.emitToParticipants(saved, NotificationType.CANCELLED, null)
+		);
+		return saved;
+	}
+
+	public User requireOrganizer(Activity activity) {
+		return userRepository.findById(activity.getOrganizerId())
+			.orElseThrow(() -> new DomainException("ACTIVITY_NOT_FOUND", "No se encontró la actividad solicitada.", 404));
+	}
+
+	/**
+	 * Actividades donde el usuario organiza y/o participa. Si organiza y participa, role = ORGANIZER (sin duplicar).
+	 */
+	public List<MyActivityItem> getMyActivities(GetMyActivitiesQuery query) {
+		String filter = query.filter() == null ? "all" : query.filter().trim().toLowerCase(Locale.ROOT);
+		if (!filter.equals("all") && !filter.equals("organizer") && !filter.equals("participant")) {
+			throw new DomainException(
+				"INVALID_QUERY_PARAMETER",
+				"Uno o más parámetros de búsqueda son inválidos.",
+				400
+			);
+		}
+
+		Map<String, MyActivityItem> byActivityId = new LinkedHashMap<>();
+
+		if (!filter.equals("participant")) {
+			for (Activity activity : activityRepository.findActivitiesByOrganizerId(query.userId())) {
+				byActivityId.put(activity.getId(), toMyActivityItem(activity, "ORGANIZER"));
+			}
+		}
+
+		if (!filter.equals("organizer")) {
+			for (Activity activity : activityRepository.findActivitiesByParticipantUserId(query.userId())) {
+				if (byActivityId.containsKey(activity.getId())) {
+					continue;
+				}
+				if (query.userId().equals(activity.getOrganizerId())) {
+					continue;
+				}
+				byActivityId.put(activity.getId(), toMyActivityItem(activity, "PARTICIPANT"));
+			}
+		}
+
+		return byActivityId.values().stream()
+			.sorted(Comparator.comparing(MyActivityItem::scheduledAt, Comparator.nullsLast(Comparator.naturalOrder())))
+			.toList();
+	}
+
+	private MyActivityItem toMyActivityItem(Activity activity, String role) {
+		UUID openVotingExternalId = votingRepository.findOpenByActivityId(activity.getId())
+			.map(Voting::getExternalId)
+			.orElse(null);
+		return new MyActivityItem(
+			activity.getExternalId(),
+			activity.getTitle(),
+			activity.getScheduledAt(),
+			activity.getLocationName(),
+			activity.getStatus().name(),
+			role,
+			openVotingExternalId
+		);
+	}
+
+	public record MyActivityItem(
+		UUID externalId,
+		String title,
+		Instant scheduledAt,
+		String locationName,
+		String status,
+		String role,
+		UUID openVotingExternalId
+	) {
+	}
+
+	private static void applyQuorumStatus(Activity activity) {
+		if (activity.getStatus() == ActivityStatus.CANCELADA
+			|| activity.getStatus() == ActivityStatus.FINALIZADA
+			|| activity.getStatus() == ActivityStatus.REPROGRAMADA) {
+			return;
+		}
+		if (activity.participantsCount() >= activity.getMinParticipants()) {
+			activity.setStatus(ActivityStatus.CONFIRMADA);
+		}
+		else {
+			activity.setStatus(ActivityStatus.PROPUESTA);
+		}
+	}
+
+	private void validate(CreateActivityCommand command) {
+		if (command.latitude() == null || command.longitude() == null) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		if (command.maxParticipants() < command.minParticipants()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		if (!command.scheduledAt().isAfter(Instant.now(clock))) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+	}
+}

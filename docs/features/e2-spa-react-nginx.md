@@ -2,7 +2,7 @@
 
 - **ID:** F-009
 - **Entrega:** 2
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** *(infraestructura frontend)*
 - **ADR relacionados:** ADR-010
 
@@ -26,12 +26,12 @@ Bootstrap del frontend productivo: React 18+, Vite, shadcn/ui, React Router, cli
 
 ## Criterios de aceptación
 
-- [ ] `npm run dev` levanta SPA con hot reload
-- [ ] Build producción genera assets en `dist/`
-- [ ] Nginx sirve SPA y proxea `/api` al backend
-- [ ] Interceptor agrega `Authorization: Bearer` cuando hay token
-- [ ] 401 global redirige a `/login`
-- [ ] Estética alineada a tokens de `docs/frontend/design/styles/main.css`
+- [x] `npm run dev` levanta SPA con hot reload
+- [x] Build producción genera assets en `dist/`
+- [x] Nginx sirve SPA y proxea `/api` al backend
+- [x] Interceptor agrega `Authorization: Bearer` cuando hay token
+- [x] 401 global redirige a `/login`
+- [x] Estética alineada a tokens de `docs/frontend/design/styles/main.css`
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -93,6 +93,7 @@ Sin endpoints HTTP propios. CORS en backend para el origen del SPA. El cliente l
 
 ## Notas técnicas
 
+- Implementación en repo `tadc-2026-frontend`: Vite + React + Tailwind (componentes shadcn-like), `nginx.conf`, `Dockerfile`, `compose.yaml`.
 - Migrar wireframes HTML a componentes; no duplicar CSS global innecesariamente — usar shadcn tokens.
 - Rutas sugeridas en `design/README.md`.
 

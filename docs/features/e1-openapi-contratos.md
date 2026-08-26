@@ -2,7 +2,7 @@
 
 - **ID:** F-004
 - **Entrega:** 1
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** *(documentación API — §9 arquitecture)*
 - **ADR relacionados:** ADR-008, ADR-014, ADR-015, ADR-021, ADR-023
 

@@ -2,7 +2,7 @@
 
 - **ID:** F-012
 - **Entrega:** 2
-- **Estado:** Draft
+- **Estado:** Done
 - **Casos de uso:** `NotificarClimaDesfavorable`, `AbrirVotacion`, `AgregarAlternativaManual` (HU-08–09)
 - **ADR relacionados:** ADR-003, ADR-004, ADR-011, ADR-019, ADR-020, ADR-032
 
@@ -33,14 +33,14 @@ Worker `@Scheduled` cada 10 min (ADR-020). Solo considera actividades `CONFIRMAD
 
 ## Criterios de aceptación
 
-- [ ] Fuera de `warningAnticipation` el monitor no consulta clima ni abre votación para esa actividad (ADR-032)
-- [ ] Monitor no crea segunda votación OPEN para misma actividad y mismo ciclo
-- [ ] Clima favorable → no abre votación
-- [ ] Clima desfavorable → crea `voting` con ≥1 opción `AUTOMATIC` **y** una `KEEP`
-- [ ] `closesAt` = `scheduledAt − votingClosesHoursBefore`; `requiredQuorum` entero copiado de la actividad
-- [ ] Organizador puede agregar alternativa manual mientras votación abierta *(API + UI pendiente wireframe)*
-- [ ] Observaciones append en `weatherObservations`
-- [ ] Proveedor caído: failover F-008; si fallan los tres, no abre votación ni corrompe estado (log + reintento en el próximo ciclo)
+- [x] Fuera de `warningAnticipation` el monitor no consulta clima ni abre votación para esa actividad (ADR-032)
+- [x] Monitor no crea segunda votación OPEN para misma actividad y mismo ciclo
+- [x] Clima favorable → no abre votación
+- [x] Clima desfavorable → crea `voting` con ≥1 opción `AUTOMATIC` **y** una `KEEP`
+- [x] `closesAt` = `scheduledAt − votingClosesHoursBefore`; `requiredQuorum` entero copiado de la actividad
+- [x] Organizador puede agregar alternativa manual mientras votación abierta *(API + UI pendiente wireframe)*
+- [x] Observaciones append en `weatherObservations`
+- [x] Proveedor caído: failover F-008; si fallan los tres, no abre votación ni corrompe estado (log + reintento en el próximo ciclo)
 - [ ] Detalle muestra alert de votación abierta con enlace a `/votings/:id`
 
 ## Backend (Java 21 / Spring Boot)
@@ -126,6 +126,7 @@ Crea `votings` con `options[]` `{ externalId, proposedAt, source }` (`AUTOMATIC`
 - Idempotencia: clave `(activityId, weatherEventId)` o hash de observación.
 - ADR-003: monitor desacoplado lógicamente, mismo JVM (ADR-011).
 - Wireframe parcial: `activity-detail.html` (banner); falta bloque organizador.
+- **§10 defaults E2 (implementación):** máx. 3 slots `AUTOMATIC`, granularidad horaria dentro de `[allowedFrom, allowedTo]`, acotados por `maxDaysAfter` (ver `AlternativesGenerator`).
 
 ## Trazabilidad
 

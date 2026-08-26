@@ -2,7 +2,7 @@
 
 - **ID:** F-014
 - **Entrega:** 2
-- **Estado:** Draft
+- **Estado:** Done
 - **Casos de uso:** `NotificarEventoActividad`, entrega de HU-08 (HU-13)
 - **ADR relacionados:** ADR-011, ADR-006, ADR-033
 
@@ -30,13 +30,14 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 
 ## Criterios de aceptación
 
-- [ ] Clima desfavorable genera notificación para cada participante
-- [ ] Apertura votación notifica participantes
-- [ ] Reprogramación, **mantener fecha** o cancelación notifica participantes
-- [ ] Listado filtrable por leída/no leída; default no leídas
-- [ ] Marcar leída (una o seleccionadas) persiste estado
-- [ ] No duplicar notificación idéntica (idempotencia)
-- [ ] CTAs: Ver actividad / Ir a votar / sin acción si cancelada
+- [x] Clima desfavorable genera notificación para cada participante
+- [x] Apertura votación notifica participantes
+- [x] Reprogramación, **mantener fecha** o cancelación notifica participantes
+- [x] Listado filtrable por leída/no leída; default no leídas
+- [x] Marcar leída (una o seleccionadas) persiste estado
+- [x] No duplicar notificación idéntica (idempotencia)
+- [x] CTAs: Ver actividad / Ir a votar / sin acción si cancelada
+  - Nota: badge unread en navbar pendiente UI
 
 ## Backend (Java 21 / Spring Boot)
 

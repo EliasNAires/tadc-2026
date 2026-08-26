@@ -2,7 +2,7 @@
 
 - **ID:** F-008
 - **Entrega:** 1
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** `ConsultarPronosticoActividad` (HU-07)
 - **ADR relacionados:** ADR-005, ADR-001, ADR-020, ADR-034
 
@@ -32,14 +32,14 @@ Exponer clima/pronóstico de una actividad. El caso de uso habla solo con el pue
 
 ## Criterios de aceptación
 
-- [ ] Endpoint devuelve pronóstico normalizado para `scheduledAt`
-- [ ] Evaluación contra reglas embebidas (`ACCEPTABLE` / `UNFAVORABLE`)
-- [ ] Casos de uso y dominio **no** referencian un proveedor concreto
-- [ ] Fallo del 1.er adaptador → se consulta el 2.º; fallo del 2.º → el 3.º
-- [ ] Fallo de los tres → 200 con `evaluation: UNAVAILABLE` (no tumba otras APIs)
-- [ ] Si la fecha `scheduledAt` es lejana (fuera del horizonte de pronóstico de los proveedores, p. ej. mayor a 16 días en el futuro), responde directamente `200` con `evaluation: UNAVAILABLE` sin realizar llamadas a las APIs externas.
-- [ ] Tests: cadena con fakes (1 falla / 2 OK; los 3 fallan)
-- [ ] Segunda consulta a la misma celda geohash + bucket dentro de 1 h no llama al proveedor (caché)
+- [x] Endpoint devuelve pronóstico normalizado para `scheduledAt`
+- [x] Evaluación contra reglas embebidas (`ACCEPTABLE` / `UNFAVORABLE`)
+- [x] Casos de uso y dominio **no** referencian un proveedor concreto
+- [x] Fallo del 1.er adaptador → se consulta el 2.º; fallo del 2.º → el 3.º
+- [x] Fallo de los tres → 200 con `evaluation: UNAVAILABLE` (no tumba otras APIs)
+- [x] Si la fecha `scheduledAt` es lejana (fuera del horizonte de pronóstico de los proveedores, p. ej. mayor a 16 días en el futuro), responde directamente `200` con `evaluation: UNAVAILABLE` sin realizar llamadas a las APIs externas.
+- [x] Tests: cadena con fakes (1 falla / 2 OK; los 3 fallan)
+- [x] Segunda consulta a la misma celda geohash + bucket dentro de 1 h no llama al proveedor (caché)
 
 ## Backend (Java 21 / Spring Boot)
 

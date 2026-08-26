@@ -50,21 +50,21 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 
 | ID | Archivo | Entrega | Estado | Casos de uso / foco |
 |----|---------|---------|--------|---------------------|
-| F-001 | [e1-bootstrap-spring-boot.md](e1-bootstrap-spring-boot.md) | 1 | Ready | Capas, contenedor, health |
-| F-002 | [e1-auth-session-jwt.md](e1-auth-session-jwt.md) | 1 | Ready | Login, registro, JWT (`admin`) |
-| F-003 | [e1-repositorios-memoria.md](e1-repositorios-memoria.md) | 1 | Ready | Puertos + adaptador memoria |
-| F-004 | [e1-openapi-contratos.md](e1-openapi-contratos.md) | 1 | Ready | springdoc + `/man/swagger` |
-| F-005 | [e1-crear-actividad.md](e1-crear-actividad.md) | 1 | Ready | HU-01–04; creación y confirmación automática inicial (ADR-024) |
-| F-006 | [e1-buscar-actividades.md](e1-buscar-actividades.md) | 1 | Ready | HU-05 |
-| F-007 | [e1-participantes-actividad.md](e1-participantes-actividad.md) | 1 | Ready | HU-06; plazos join/leave (ADR-031) |
-| F-008 | [e1-consultar-pronostico.md](e1-consultar-pronostico.md) | 1 | Ready | HU-07; coords obligatorias (ADR-034) |
-| F-009 | [e2-spa-react-nginx.md](e2-spa-react-nginx.md) | 2 | Ready | React + Vite + shadcn + Nginx |
-| F-010 | [e2-ui-actividades-core.md](e2-ui-actividades-core.md) | 2 | Draft | HU-01–07 UI; cancelación y plazos en formulario |
-| F-011 | [e2-adaptador-nosql.md](e2-adaptador-nosql.md) | 2 | Ready | Persistencia MongoDB |
-| F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | Draft | HU-08–09; ventana `warningAnticipation` (ADR-032); límites alternativas §10 |
-| F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | Draft | HU-10–11; empate → cancelar (ADR-030); pendiente UI KEEP |
-| F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Draft | HU-13; UI + Telegram (ADR-033); pendiente badge unread |
-| F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Ready | HU-12 |
+| F-001 | [e1-bootstrap-spring-boot.md](e1-bootstrap-spring-boot.md) | 1 | Done | Capas, contenedor, health |
+| F-002 | [e1-auth-session-jwt.md](e1-auth-session-jwt.md) | 1 | Done | Login, registro, JWT (`admin`) |
+| F-003 | [e1-repositorios-memoria.md](e1-repositorios-memoria.md) | 1 | Done | Puertos + adaptador memoria |
+| F-004 | [e1-openapi-contratos.md](e1-openapi-contratos.md) | 1 | Done | springdoc + `/man/swagger` |
+| F-005 | [e1-crear-actividad.md](e1-crear-actividad.md) | 1 | Done | HU-01–04; creación y confirmación automática inicial (ADR-024) |
+| F-006 | [e1-buscar-actividades.md](e1-buscar-actividades.md) | 1 | Done | HU-05 |
+| F-007 | [e1-participantes-actividad.md](e1-participantes-actividad.md) | 1 | Done | HU-06; plazos join/leave (ADR-031) |
+| F-008 | [e1-consultar-pronostico.md](e1-consultar-pronostico.md) | 1 | Done | HU-07; coords obligatorias (ADR-034) |
+| F-009 | [e2-spa-react-nginx.md](e2-spa-react-nginx.md) | 2 | Done | React + Vite + shadcn + Nginx |
+| F-010 | [e2-ui-actividades-core.md](e2-ui-actividades-core.md) | 2 | Draft | HU-01–07 UI; CA React ok; pendiente polish wireframe |
+| F-011 | [e2-adaptador-nosql.md](e2-adaptador-nosql.md) | 2 | Done | Persistencia MongoDB |
+| F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | Done | HU-08–09; ventana `warningAnticipation` (ADR-032); límites alternativas §10 (defaults E2) |
+| F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | Done | HU-10–11; empate → cancelar (ADR-030); pendiente UI KEEP |
+| F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Done | HU-13; UI + Telegram stub (ADR-033); pendiente badge unread |
+| F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Done | HU-12; `GET /api/users/me/activities` + calendario |
 | F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Draft | Cloud + compose local; proveedor pendiente |
 | F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Draft | HU-14; completar especificación UI |
 | F-018 | [e3-telegram-opcional.md](e3-telegram-opcional.md) | 3 | Draft | ADR-006 promoción |
@@ -166,9 +166,9 @@ Mantener como **Pendiente UI** en la feature afectada hasta actualizar el HTML:
 | F-012 | UI organizador: agregar alternativa manual |
 | F-014 | Badge unread en navbar |
 | F-017 | Métricas clima y notificaciones en admin |
-| F-006 / F-010 | Paginación y estados empty/loading/error en explorar |
+| F-006 / F-010 | Paginación y estados empty/loading/error pulidos en explorar (React: básico) |
 | F-008 / F-010 | Badges veredicto clima + estado UNAVAILABLE |
-| F-010 | Campos `joinClosesHoursBefore`, `leaveClosesHoursBefore`, `votingClosesHoursBefore`, `requiredQuorum` + cancelar en detalle |
+| F-010 | Wireframe HTML: campos plazos/quórum + cancelar (React: ya implementado) |
 | F-013 | Opción “mantener fecha original” en `voting.html` |
 
 ## Pendientes arquitectura (no decidir en features)

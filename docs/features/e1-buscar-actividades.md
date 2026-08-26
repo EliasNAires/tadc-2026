@@ -2,7 +2,7 @@
 
 - **ID:** F-006
 - **Entrega:** 1
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** `BuscarActividades` (HU-05)
 - **ADR relacionados:** ADR-008, ADR-013
 
@@ -24,12 +24,12 @@ Listado paginado y autenticado de actividades disponibles con filtros opcionales
 
 ## Criterios de aceptación
 
-- [ ] Sin filtros devuelve actividades en estado `PROPUESTA`, `CONFIRMADA` o `REPROGRAMADA`; excluye `CANCELADA` y `FINALIZADA`
-- [ ] Filtro por `activityType` reduce resultados correctamente
-- [ ] Filtro por fecha compara el día calendario UTC de `scheduledAt`
-- [ ] Filtro por ubicación compara `locationName` por coincidencia parcial sin distinguir mayúsculas/minúsculas
-- [ ] Cada ítem expone `externalId` y badge-compatible `status`
-- [ ] Respuesta vacía → 200 con array vacío, no 404
+- [x] Sin filtros devuelve actividades en estado `PROPUESTA`, `CONFIRMADA` o `REPROGRAMADA`; excluye `CANCELADA` y `FINALIZADA`
+- [x] Filtro por `activityType` reduce resultados correctamente
+- [x] Filtro por fecha compara el día calendario UTC de `scheduledAt`
+- [x] Filtro por ubicación compara `locationName` por coincidencia parcial sin distinguir mayúsculas/minúsculas
+- [x] Cada ítem expone `externalId` y badge-compatible `status`
+- [x] Respuesta vacía → 200 con array vacío, no 404
 
 ## Backend (Java 21 / Spring Boot)
 

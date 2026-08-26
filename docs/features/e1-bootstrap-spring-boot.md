@@ -2,7 +2,7 @@
 
 - **ID:** F-001
 - **Entrega:** 1
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** *(infraestructura)*
 - **ADR relacionados:** ADR-001, ADR-010, ADR-011, ADR-015, ADR-018, ADR-021, ADR-023
 
@@ -28,13 +28,13 @@ Esqueleto del servicio único Java 21 + Spring Boot con arquitectura en capas (p
 
 ## Criterios de aceptación
 
-- [ ] El proyecto compila y arranca con Maven Wrapper: `.\mvnw.cmd spring-boot:run` en Windows o `./mvnw spring-boot:run` en Linux/macOS
-- [ ] Estructura de paquetes refleja capas ADR-001 sin acoplar dominio a Spring Web
-- [ ] Contenedor levanta la API en puerto configurable
-- [ ] Health check responde 200
-- [ ] `application.properties` define defaults compartidos (puerto, actuator, JWT secret vía env)
-- [ ] `application-dev.properties` activa el perfil `dev` para desarrollo local (logging, overrides de puerto/CORS si aplica)
-- [ ] Arranque local usa el perfil `dev` (`spring.profiles.active=dev` o equivalente)
+- [x] El proyecto compila y arranca con Maven Wrapper: `.\mvnw.cmd spring-boot:run` en Windows o `./mvnw spring-boot:run` en Linux/macOS
+- [x] Estructura de paquetes refleja capas ADR-001 sin acoplar dominio a Spring Web
+- [x] Contenedor levanta la API en puerto configurable
+- [x] Health check responde 200
+- [x] `application.properties` define defaults compartidos (puerto, actuator, JWT secret vía env)
+- [x] `application-dev.properties` activa el perfil `dev` para desarrollo local (logging, overrides de puerto/CORS si aplica)
+- [x] Arranque local usa el perfil `dev` (`spring.profiles.active=dev` o equivalente)
 
 ## Backend (Java 21 / Spring Boot)
 

@@ -1,0 +1,198 @@
+package tacs.backend.application.service;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
+import tacs.backend.domain.DomainException;
+import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.ActivityParticipant;
+import tacs.backend.domain.model.Notification;
+import tacs.backend.domain.model.NotificationDeliveryStatus;
+import tacs.backend.domain.model.NotificationType;
+import tacs.backend.domain.model.Voting;
+import tacs.backend.domain.port.ActivityRepository;
+import tacs.backend.domain.port.NotificationChannel;
+import tacs.backend.domain.port.NotificationRepository;
+import tacs.backend.domain.port.VotingRepository;
+
+@Service
+public class NotificationService {
+
+	private final NotificationRepository notificationRepository;
+	private final ActivityRepository activityRepository;
+	private final VotingRepository votingRepository;
+	private final List<NotificationChannel> channels;
+	private final Clock clock;
+
+	public NotificationService(
+		NotificationRepository notificationRepository,
+		ActivityRepository activityRepository,
+		VotingRepository votingRepository,
+		List<NotificationChannel> channels,
+		Clock clock
+	) {
+		this.notificationRepository = notificationRepository;
+		this.activityRepository = activityRepository;
+		this.votingRepository = votingRepository;
+		this.channels = channels;
+		this.clock = clock;
+	}
+
+	public void emitToParticipants(Activity activity, NotificationType type, String votingId) {
+		for (ActivityParticipant participant : activity.getParticipants()) {
+			emitToUser(participant.getUserId(), activity.getId(), type, votingId);
+		}
+	}
+
+	public void emitToUser(String userId, String activityId, NotificationType type, String votingId) {
+		if (notificationRepository.existsByUserIdAndActivityIdAndTypeAndVotingId(
+			userId,
+			activityId,
+			type,
+			votingId
+		)) {
+			return;
+		}
+
+		Instant now = Instant.now(clock);
+		Notification notification = new Notification();
+		notification.setUserId(userId);
+		notification.setActivityId(activityId);
+		notification.setVotingId(votingId);
+		notification.setType(type);
+		notification.setStatus(NotificationDeliveryStatus.PENDING);
+		notification.setRead(false);
+		notification.setCreatedAt(now);
+		notificationRepository.save(notification);
+		deliver(notification);
+	}
+
+	public void deliverPending() {
+		for (Notification notification : notificationRepository.findByStatus(NotificationDeliveryStatus.PENDING)) {
+			deliver(notification);
+		}
+	}
+
+	public List<NotificationItem> listByUser(String userId, boolean read) {
+		return notificationRepository.findByUserIdAndRead(userId, read).stream()
+			.sorted(Comparator.comparing(Notification::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+			.map(this::toItem)
+			.toList();
+	}
+
+	public NotificationItem markRead(UUID externalId, String userId) {
+		Notification notification = requireOwned(externalId, userId);
+		notification.setRead(true);
+		notificationRepository.save(notification);
+		return toItem(notification);
+	}
+
+	public int markReadBulk(List<UUID> externalIds, String userId) {
+		if (externalIds == null || externalIds.isEmpty()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		int updated = 0;
+		for (UUID externalId : externalIds) {
+			Notification notification = requireOwned(externalId, userId);
+			if (!notification.isRead()) {
+				notification.setRead(true);
+				notificationRepository.save(notification);
+				updated++;
+			}
+		}
+		return updated;
+	}
+
+	private Notification requireOwned(UUID externalId, String userId) {
+		Notification notification = notificationRepository.findByExternalId(externalId)
+			.orElseThrow(() -> new DomainException(
+				"NOTIFICATION_NOT_FOUND",
+				"La notificación no existe o no pertenece al usuario autenticado.",
+				404
+			));
+		if (!userId.equals(notification.getUserId())) {
+			throw new DomainException(
+				"NOTIFICATION_NOT_FOUND",
+				"La notificación no existe o no pertenece al usuario autenticado.",
+				404
+			);
+		}
+		return notification;
+	}
+
+	private void deliver(Notification notification) {
+		try {
+			for (NotificationChannel channel : channels) {
+				channel.deliver(notification);
+			}
+			notification.setStatus(NotificationDeliveryStatus.SENT);
+			notification.setSentAt(Instant.now(clock));
+			notificationRepository.save(notification);
+		}
+		catch (RuntimeException ex) {
+			notification.setStatus(NotificationDeliveryStatus.FAILED);
+			notificationRepository.save(notification);
+		}
+	}
+
+	private NotificationItem toItem(Notification notification) {
+		UUID activityExternalId = null;
+		if (notification.getActivityId() != null) {
+			activityExternalId = activityRepository.findById(notification.getActivityId())
+				.map(Activity::getExternalId)
+				.orElse(null);
+		}
+		UUID votingExternalId = null;
+		if (notification.getVotingId() != null) {
+			votingExternalId = votingRepository.findById(notification.getVotingId())
+				.map(Voting::getExternalId)
+				.orElse(null);
+		}
+		return new NotificationItem(
+			notification.getExternalId(),
+			notification.getType().name(),
+			notification.isRead(),
+			notification.getCreatedAt(),
+			activityExternalId,
+			votingExternalId,
+			titleFor(notification.getType()),
+			ctaFor(notification.getType())
+		);
+	}
+
+	static String titleFor(NotificationType type) {
+		return switch (type) {
+			case STARTING_SOON -> "Actividad por empezar";
+			case RESCHEDULED -> "Actividad reprogramada";
+			case MAINTAINED -> "Fecha mantenida";
+			case CANCELLED -> "Actividad cancelada";
+			case UNFAVORABLE_WEATHER -> "Clima desfavorable";
+			case VOTING_OPENED -> "Votación abierta";
+		};
+	}
+
+	static String ctaFor(NotificationType type) {
+		return switch (type) {
+			case CANCELLED -> null;
+			case VOTING_OPENED -> "VOTE";
+			case STARTING_SOON, RESCHEDULED, MAINTAINED, UNFAVORABLE_WEATHER -> "VIEW_ACTIVITY";
+		};
+	}
+
+	public record NotificationItem(
+		UUID externalId,
+		String type,
+		boolean read,
+		Instant createdAt,
+		UUID activityExternalId,
+		UUID votingExternalId,
+		String title,
+		String cta
+	) {
+	}
+}

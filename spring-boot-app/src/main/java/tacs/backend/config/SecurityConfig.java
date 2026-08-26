@@ -1,24 +1,86 @@
 package tacs.backend.config;
 
+import java.io.IOException;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import tacs.backend.api.dto.response.ApiErrorResponse;
+import tacs.backend.infrastructure.security.JwtAuthenticationFilter;
 
 @Configuration
+@EnableWebSecurity
 public class SecurityConfig {
-    
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        http
-            .authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll()
-            )
+	@Bean
+	SecurityFilterChain securityFilterChain(
+		HttpSecurity http,
+		JwtAuthenticationFilter jwtAuthenticationFilter,
+		ObjectMapper objectMapper
+	) throws Exception {
+		http
+			.csrf(csrf -> csrf.disable())
+			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+			.httpBasic(basic -> basic.disable())
+			.formLogin(form -> form.disable())
+			.exceptionHandling(ex -> ex
+				.authenticationEntryPoint(authenticationEntryPoint(objectMapper))
+				.accessDeniedHandler(accessDeniedHandler(objectMapper))
+			)
+			.authorizeHttpRequests(auth -> {
+				auth.requestMatchers("/actuator/health").permitAll();
+				auth.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll();
+				auth.requestMatchers(HttpMethod.GET, "/api/activities/*/join").permitAll();
+				// /man/** público; en prod springdoc.enabled=false → 404 sin UI
+				auth.requestMatchers("/man/**").permitAll();
+				auth.requestMatchers("/api/admin/**").hasRole("ADMIN");
+				auth.anyRequest().authenticated();
+			})
+			.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
-            .csrf(csrf -> csrf.disable()
-            );
-        
-        return http.build();
-    }
+		return http.build();
+	}
+
+	private static AuthenticationEntryPoint authenticationEntryPoint(ObjectMapper objectMapper) {
+		return (request, response, authException) -> writeJson(
+			response,
+			401,
+			"AUTHENTICATION_REQUIRED",
+			"Se requiere autenticación.",
+			objectMapper
+		);
+	}
+
+	private static AccessDeniedHandler accessDeniedHandler(ObjectMapper objectMapper) {
+		return (request, response, accessDeniedException) -> writeJson(
+			response,
+			403,
+			"ADMIN_REQUIRED",
+			"Se requiere acceso de administrador.",
+			objectMapper
+		);
+	}
+
+	private static void writeJson(
+		jakarta.servlet.http.HttpServletResponse response,
+		int status,
+		String code,
+		String message,
+		ObjectMapper objectMapper
+	) throws IOException {
+		response.setStatus(status);
+		response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+		objectMapper.writeValue(response.getOutputStream(), new ApiErrorResponse(code, message));
+	}
 }
