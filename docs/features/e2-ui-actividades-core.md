@@ -3,21 +3,21 @@
 - **ID:** F-010
 - **Entrega:** 2
 - **Estado:** Draft
-- **Casos de uso:** `BuscarActividades`, `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion`, `SumarseAActividad`, `BajarseDeActividad`, `ConsultarPronosticoActividad` (HU-01–07)
-- **ADR relacionados:** ADR-010, ADR-013, ADR-014, ADR-015, ADR-016, ADR-021
+- **Casos de uso:** `BuscarActividades`, `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion`, `SumarseAActividad`, `BajarseDeActividad`, `ConsultarPronosticoActividad`, `CancelarActividad` (HU-01–07)
+- **ADR relacionados:** ADR-010, ADR-013, ADR-014, ADR-015, ADR-021, ADR-024, ADR-027, ADR-031, ADR-034
 
 ## Descripción
 
-Implementar en React las pantallas core de actividades consumiendo API de E1: login, registro, explorar con filtros, creación unificada (mapa), detalle con clima y join por link. Alineado a brandbook PlanCast y FEDs 012–015.
+Implementar en React las pantallas core de actividades consumiendo API de E1: login, registro, explorar con filtros, creación unificada (mapa → lat/lng obligatorias), detalle con clima, join/leave con plazos y cancelación del organizador. Alineado a brandbook PlanCast y FEDs 012–015.
 
 ## Alcance
 
 ### Incluye
-- `/login` — username + password → `POST /api/auth/login` (layout auth split)
+- `/login` — email + password → `POST /api/auth/login` (layout auth split; ADR-027)
 - `/register` — perfil + password → `POST /api/auth/register` (sin campo admin; `admin: false`)
 - `/` — explorar + filtros tipo/ubicación/fecha → `GET /api/activities`
-- `/activities/new` — formulario: datos, ubicación/mapa, clima, reprogramación, **cierre de votación (horas) y quórum absoluto** → `POST /api/activities` (FED-015, ADR-019)
-- `/activities/:externalId` — detalle, pronóstico, join/leave, link invitar, banner votación si aplica
+- `/activities/new` — formulario: datos, ubicación/mapa (coords), clima, `warningAnticipation`, plazos `joinClosesHoursBefore`/`leaveClosesHoursBefore`, cierre votación y quórum → `POST /api/activities` (FED-015, ADR-019, ADR-031)
+- `/activities/:externalId` — detalle, pronóstico, join/leave, cancelar (organizador), link invitar, banner votación si aplica
 - `/activities/:externalId/join` — landing invitación → login/register (FED-006)
 - Badges de estado (FED-004)
 - Navbar: Mis Actividades · Explorar · Notificaciones · Admin solo si JWT `admin === true`; username → popover Salir (FED-014)
@@ -32,7 +32,8 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 - Estados loading / error / empty en explorar y flujos core
 - UI de paginación en explorar (API ya tiene `page`/`size` en F-006)
 - Badges de veredicto climático y estado `UNAVAILABLE` en detalle (F-008)
-- Campos **horas de cierre de votación** y **quórum absoluto** en `activity-create.html`
+- Campos **`joinClosesHoursBefore`**, **`leaveClosesHoursBefore`**, **horas de cierre de votación** y **quórum absoluto** en `activity-create.html`
+- Acción **cancelar actividad** (organizador) en detalle
 
 ## Criterios de aceptación
 
@@ -100,7 +101,7 @@ Formularios mapean a documento `activities` embebido (reglas + política); lat/l
 ## Dependencias
 
 - **Features:** F-009, F-002, F-005, F-006, F-007, F-008
-- **Pendientes arquitectura:** PROPUESTA → CONFIRMADA (§10)
+- **Pendientes arquitectura:** —
 
 ## Notas técnicas
 

@@ -56,14 +56,14 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-004 | [e1-openapi-contratos.md](e1-openapi-contratos.md) | 1 | Ready | springdoc + `/man/swagger` |
 | F-005 | [e1-crear-actividad.md](e1-crear-actividad.md) | 1 | Ready | HU-01–04; creación y confirmación automática inicial (ADR-024) |
 | F-006 | [e1-buscar-actividades.md](e1-buscar-actividades.md) | 1 | Ready | HU-05 |
-| F-007 | [e1-participantes-actividad.md](e1-participantes-actividad.md) | 1 | Draft | HU-06; falta cerrar plazo de join/leave |
-| F-008 | [e1-consultar-pronostico.md](e1-consultar-pronostico.md) | 1 | Draft | HU-07; falta cerrar observación/geocodificación |
+| F-007 | [e1-participantes-actividad.md](e1-participantes-actividad.md) | 1 | Ready | HU-06; plazos join/leave (ADR-031) |
+| F-008 | [e1-consultar-pronostico.md](e1-consultar-pronostico.md) | 1 | Ready | HU-07; coords obligatorias (ADR-034) |
 | F-009 | [e2-spa-react-nginx.md](e2-spa-react-nginx.md) | 2 | Ready | React + Vite + shadcn + Nginx |
-| F-010 | [e2-ui-actividades-core.md](e2-ui-actividades-core.md) | 2 | Draft | HU-01–07 UI; depende de decisiones de F-005 |
+| F-010 | [e2-ui-actividades-core.md](e2-ui-actividades-core.md) | 2 | Draft | HU-01–07 UI; cancelación y plazos en formulario |
 | F-011 | [e2-adaptador-nosql.md](e2-adaptador-nosql.md) | 2 | Ready | Persistencia MongoDB |
-| F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | Draft | HU-08–09; inicio del monitor pendiente |
-| F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | Draft | HU-10–11; desempate pendiente |
-| F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Draft | HU-13; entrega e historial pendientes |
+| F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | Draft | HU-08–09; ventana `warningAnticipation` (ADR-032); límites alternativas §10 |
+| F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | Draft | HU-10–11; empate → cancelar (ADR-030); pendiente UI KEEP |
+| F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Draft | HU-13; UI + Telegram (ADR-033); pendiente badge unread |
 | F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Ready | HU-12 |
 | F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Draft | Cloud + compose local; proveedor pendiente |
 | F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Draft | HU-14; completar especificación UI |
@@ -168,16 +168,16 @@ Mantener como **Pendiente UI** en la feature afectada hasta actualizar el HTML:
 | F-017 | Métricas clima y notificaciones en admin |
 | F-006 / F-010 | Paginación y estados empty/loading/error en explorar |
 | F-008 / F-010 | Badges veredicto clima + estado UNAVAILABLE |
-| F-010 | Campos `votingClosesHoursBefore` y `requiredQuorum` en crear actividad |
+| F-010 | Campos `joinClosesHoursBefore`, `leaveClosesHoursBefore`, `votingClosesHoursBefore`, `requiredQuorum` + cancelar en detalle |
 | F-013 | Opción “mantener fecha original” en `voting.html` |
 
 ## Pendientes arquitectura (no decidir en features)
 
 Registrar en cada feature afectada; resolver vía `architecture-designer`:
 
-- §10 Votaciones: **desempate**
-- §10 Actividades: PROPUESTA → CONFIRMADA, plazos join/leave, cancelación manual
-- §10 Monitoreo: cuándo empieza a observar una actividad
+- §10 Reprogramación: cantidad / granularidad / duración de slots automáticos
+- §10 Monitoreo: política si clima falla cerca del horario tras failover
+- F-016: proveedor cloud concreto
 
 ## Convención de nombres
 

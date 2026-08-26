@@ -2,9 +2,9 @@
 
 - **ID:** F-008
 - **Entrega:** 1
-- **Estado:** Draft
+- **Estado:** Ready
 - **Casos de uso:** `ConsultarPronosticoActividad` (HU-07)
-- **ADR relacionados:** ADR-005, ADR-001, ADR-020
+- **ADR relacionados:** ADR-005, ADR-001, ADR-020, ADR-034
 
 ## Descripción
 
@@ -112,7 +112,7 @@ Lee reglas de `activities`; bitácora opcional en `weatherObservations`.
 ## Dependencias
 
 - **Features:** F-005, F-003
-- **Pendientes arquitectura:** geocodificación si falta lat/lng (§10). Caché y TTL: **ADR-020** (cerrado).
+- **Pendientes arquitectura:** — (coords obligatorias en alta: ADR-034; caché/TTL: ADR-020)
 
 ## Notas técnicas
 

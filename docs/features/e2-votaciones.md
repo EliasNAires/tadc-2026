@@ -4,11 +4,11 @@
 - **Entrega:** 2
 - **Estado:** Draft
 - **Casos de uso:** `RegistrarVoto`, `ConsultarResultadoVotacion`, `CerrarVotacion`, `ReprogramarActividad`, `MantenerActividad`, `CancelarActividad` (HU-10–11)
-- **ADR relacionados:** ADR-004, ADR-011, ADR-019
+- **ADR relacionados:** ADR-004, ADR-011, ADR-019, ADR-030
 
 ## Descripción
 
-Participantes votan una opción (`optionExternalId` en `options[]`, incluida **mantener fecha original**). Un voto por usuario; **cambio permitido** (upsert). El job cierra en `closesAt`. Quórum **absoluto**. Resultado: reprogramar, mantener o cancelar (ADR-019).
+Participantes votan una opción (`optionExternalId` en `options[]`, incluida **mantener fecha original**). Un voto por usuario; **cambio permitido** (upsert). El job cierra en `closesAt`. Quórum **absoluto**. Resultado: reprogramar, mantener o cancelar (ADR-019). Empate entre opciones con quórum → cancelar sin ganador (ADR-030).
 
 ## Alcance
 
@@ -17,13 +17,12 @@ Participantes votan una opción (`optionExternalId` en `options[]`, incluida **m
 - `POST /api/votings/{externalId}/votes` — JWT; body `{ optionExternalId }`
 - Unicidad voto por `(votingId, userId)`; cambio = update
 - `VotingCloserJob` `@Scheduled` — `closesAt` (horas antes del inicio, F-005); quórum absoluto
-- Resultado: `REPROGRAMADA`, se mantiene `scheduledAt`, o `CANCELADA`
+- Resultado: `REPROGRAMADA`, se mantiene `scheduledAt`, o `CANCELADA` (sin quórum **o empate**, ADR-030)
 - Opción `KEEP` siempre presente al abrir votación
 - Idempotencia en cierre
 
 ### No incluye
 - UI admin de votaciones
-- Desempate si hay empate con quórum *(§10)*
 
 ### Pendiente UI (wireframe)
 - Radio / copy **mantener fecha original** en `voting.html`
@@ -33,7 +32,7 @@ Participantes votan una opción (`optionExternalId` en `options[]`, incluida **m
 - [ ] Solo participantes de la actividad pueden votar
 - [ ] Resultados parciales visibles tras cada voto
 - [ ] Cambio de voto del mismo usuario actualiza la opción (no 409)
-- [ ] Al cerrar: reprograma, mantiene o cancela según ADR-019
+- [ ] Al cerrar: reprograma, mantiene o cancela según ADR-019; empate con quórum → `CANCELADA` (ADR-030)
 - [ ] Votación cerrada rechaza nuevos votos
 - [ ] No doble reprogramación por re-ejecución del job
 
@@ -112,6 +111,12 @@ Cierre por job: no es endpoint HTTP.
 **When** cierra el job
 **Then** actividad `CANCELADA` (HU-11)
 
+### CerrarVotacion_empateConQuorum — happy
+
+**Given** dos o más opciones empatan en votos y todas alcanzan `requiredQuorum`
+**When** cierra el job
+**Then** sin ganador; actividad `CANCELADA`; `winnerOptionExternalId` null (ADR-030)
+
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
@@ -127,7 +132,7 @@ Cierre por job: no es endpoint HTTP.
 ## Dependencias
 
 - **Features:** F-012, F-007, F-011, F-005, F-014
-- **Pendientes arquitectura:** desempate si empate con quórum (§10)
+- **Pendientes arquitectura:** —
 
 ## Notas técnicas
 

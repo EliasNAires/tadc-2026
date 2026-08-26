@@ -393,3 +393,66 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
     - `…infrastructure.persistence.document`, `…infrastructure.persistence.mapper`, `…infrastructure.persistence.memory|mongo`
 - **Consecuencias:** Tests de dominio usan agregados/VOs sin levantar HTTP ni Mongo. Cambiar contrato REST no obliga a tocar reglas de negocio. Cambiar Mongo (ADR-017) solo toca infra. El costo extra es código de mapeo acotado; MapStruct o mappers por agregado lo mantienen manejable en un TP de este tamaño.
 - **Alternativas descartadas:** Un solo modelo “Entity” anotado con JPA/Mongo usado en API y dominio — acopla capas y rompe ADR-001/002; exponer agregados de dominio como JSON — filtra `passwordHash`/`id` y acopla OpenAPI al dominio; eliminar Commands y pasar DTOs al dominio — el dominio dependería de la forma HTTP.
+
+---
+
+## ADR-030 — Empate en votación con quórum: cancelar la actividad
+
+- **Fecha:** 2026-08-25
+- **Estado:** aceptada
+- **Contexto:** ADR-019 define quórum absoluto y salidas reprogramar / mantener / cancelar, pero §10 dejaba abierto el desempate cuando dos o más opciones empatan en votos y todas alcanzan `requiredQuorum`.
+- **Decisión:** Si al cerrar la votación hay **empate** entre dos o más opciones que alcanzan quórum (misma cantidad de votos, todas ≥ `requiredQuorum`), **no hay ganador**: la actividad pasa a `CANCELADA` y se notifica a los participantes. El mismo resultado aplica si empatan KEEP y una alternativa, o dos alternativas.
+- **Consecuencias:** `VotingCloserJob` / dominio de quórum deben detectar empate tras filtrar opciones con quórum; `winnerOptionExternalId` queda `null`. F-013 incorpora el caso GWT de empate. No se usa desempate por organizador ni por orden de llegada.
+- **Alternativas descartadas:** Gana la opción KEEP en empate; gana la alternativa más temprana; desempate manual del organizador — descarta claridad y automatización del cierre.
+
+---
+
+## ADR-031 — Plazos join/leave configurables y cancelación manual del organizador
+
+- **Fecha:** 2026-08-25
+- **Estado:** aceptada
+- **Contexto:** §10 dejaba abiertos el plazo para sumarse/bajarse y si el organizador puede cancelar manualmente.
+- **Decisión:**
+  - En `Activity` se agregan atributos configurables al crear (enteros &gt; 0, horas antes de `scheduledAt`):
+    - **`joinClosesHoursBefore`:** no se aceptan nuevos joins si `now ≥ scheduledAt − joinClosesHoursBefore`.
+    - **`leaveClosesHoursBefore`:** no se aceptan bajas si `now ≥ scheduledAt − leaveClosesHoursBefore`.
+  - El **organizador puede cancelar manualmente** la actividad (`CANCELADA`) solo si `now < scheduledAt − leaveClosesHoursBefore` (misma ventana que el leave). Pasado ese instante → rechazar (409/400 según catálogo).
+  - Cancelación manual notifica a participantes (F-014).
+- **Consecuencias:** F-005 exige los nuevos campos en `POST /api/activities`; F-007 valida plazos en join/leave; endpoint de cancelación del organizador (p. ej. `POST /api/activities/{externalId}/cancel`). DER y OpenAPI actualizados.
+- **Alternativas descartadas:** plazos globales fijos en configuración de app; cancelación libre hasta `scheduledAt`; sin cancelación manual (solo por votación).
+
+---
+
+## ADR-032 — Inicio del monitoreo climático según `warningAnticipation`
+
+- **Fecha:** 2026-08-25
+- **Estado:** aceptada
+- **Contexto:** §10 preguntaba cuándo el monitor empieza a observar una actividad respecto de `scheduledAt`. Ya existía `warningAnticipation` (HU-03) como anticipación de alerta por clima desfavorable.
+- **Decisión:** El `WeatherMonitorJob` (cada 10 min, ADR-020) **solo evalúa** actividades en `CONFIRMADA` o `REPROGRAMADA` cuyo instante actual esté dentro de la ventana de alerta: `now ≥ scheduledAt − warningAnticipation` y aún no haya pasado el inicio relevante de la actividad. Antes de esa ventana el job **no** consulta clima ni abre votación para esa actividad. El organizador configura `warningAnticipation` al crear (F-005).
+- **Consecuencias:** Cierra el pendiente de “inicio del monitoreo”. F-012 filtra candidatas por estado + ventana. No se introduce un segundo atributo de “fecha de inicio de monitor”.
+- **Alternativas descartadas:** monitorear desde la creación/confirmación sin anticipación; horizonte fijo global (p. ej. siempre 48 h).
+
+---
+
+## ADR-033 — Canales de notificación: UI in-app y Telegram
+
+- **Fecha:** 2026-08-25
+- **Estado:** aceptada
+- **Contexto:** §10 Notificaciones dejaba abiertos los canales de entrega. El mock frontend ya incluye la pantalla de notificaciones (`notifications.html` / FED-016).
+- **Decisión:**
+  - Canales de entrega: **(1) UI in-app** (bandeja `GET /api/users/me/notifications`, F-014) y **(2) Telegram** (adaptador `TelegramNotificationChannel`, F-018 / ADR-006).
+  - Sin email ni push móvil en el alcance del TP.
+  - Persistencia: documento `Notification` por usuario/evento; lectura en UI; `sentAt` para confirmación de envío al canal externo (Telegram). In-app se considera entregada al persistir (o al marcar entrega inmediata del job).
+- **Consecuencias:** Puerto `NotificationChannel` con al menos `InAppChannel` (E2) y `TelegramChannel` (E3). F-014 deja de tratar Telegram como “fuera de arquitectura”.
+- **Alternativas descartadas:** solo UI; solo Telegram; email como canal primario.
+
+---
+
+## ADR-034 — Coordenadas obligatorias en el alta de actividad
+
+- **Fecha:** 2026-08-25
+- **Estado:** aceptada
+- **Contexto:** §10 planteaba geocodificar si solo había `locationName`. El alta con mapa ya produce lat/lng.
+- **Decisión:** `latitude` y `longitude` son **obligatorias** en `POST /api/activities`. No se admite actividad solo con `locationName`. La ubicación en UI se resuelve siempre a coordenadas (mapa / geocodificación en el cliente o al armar el body); el backend valida presencia y rango de coords y consulta clima solo por lat/lng.
+- **Consecuencias:** Elimina geocoder server-side obligatorio y el pendiente de §10 Caché. F-005/F-008 asumen coords siempre presentes. `locationName` sigue siendo el rótulo legible.
+- **Alternativas descartadas:** geocodificar en backend desde `locationName` cuando falten coords; permitir alta sin coordenadas.

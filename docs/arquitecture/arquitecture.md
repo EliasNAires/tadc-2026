@@ -407,17 +407,17 @@ sequenceDiagram
     Repo-->>Vote: Datos
     Vote->>Dom: Calcular ganador y quórum
 
-    alt Alternativa ganadora con quórum
+    alt Una sola opción gana con quórum (alternativa)
         Dom-->>Vote: Reprogramar
         Vote->>Act: Actualizar fecha + estado REPROGRAMADA
         Act->>Repo: Persistir
         Vote->>Notif: Notificar reprogramación
-    else Opción mantener fecha original con quórum
+    else Una sola opción gana con quórum (KEEP)
         Dom-->>Vote: Mantener
         Vote->>Act: Conservar scheduledAt (no cancelar)
         Vote->>Notif: Notificar que se mantiene
-    else Sin quórum
-        Dom-->>Vote: Cancelar
+    else Sin quórum o empate entre opciones con quórum (ADR-030)
+        Dom-->>Vote: Cancelar (sin ganador)
         Vote->>Act: Estado CANCELADA
         Act->>Repo: Persistir
         Vote->>Notif: Notificar cancelación
@@ -470,11 +470,13 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | RB-04 | Alternativas dentro del rango del organizador                  | ReschedulingPolicy en generador                       |
 | RB-05 | Alternativas auto solo con clima aceptable                     | Evaluador en generador, testeable sin red             |
 | RB-06 | Solo participantes votan                                       | Autorización en RegistrarVoto                         |
-| RB-07 | Resolución al cerrar: reprogramar, **mantener** o cancelar (ADR-019) | Motor de votaciones + planificador; `closesAt` = `scheduledAt` − horas configuradas |
+| RB-07 | Resolución al cerrar: reprogramar, **mantener** o cancelar (ADR-019); empate con quórum → cancelar (ADR-030) | Motor de votaciones + planificador; `closesAt` = `scheduledAt` − horas configuradas |
 | RB-09 | Un voto por usuario; **cambio de voto permitido** (ADR-019) | Unicidad `(votingId, userId)`; update, no segundo insert |
 | RB-10 | Quórum = cantidad absoluta de votos (ADR-019) | `requiredQuorum` entero en Activity/Voting |
 | RB-11 | Caché clima: geohash 5, TTL 1 h (ADR-020) | Puerto de clima; agrupación en monitor |
-| RB-12 | Monitor cada 10 minutos (ADR-020) | `WeatherMonitorJob` `@Scheduled` |
+| RB-12 | Monitor cada 10 minutos (ADR-020); ventana por `warningAnticipation` (ADR-032) | `WeatherMonitorJob` `@Scheduled` |
+| RB-13 | Plazos join/leave por actividad; cancelación manual antes del leave (ADR-031) | `joinClosesHoursBefore`, `leaveClosesHoursBefore` |
+| RB-14 | Lat/lng obligatorias en el alta (ADR-034) | Validación en CreateActivity |
 | RB-08 | Consistencia actividad–participantes–votaciones–notificaciones | Transacciones o compensación; idempotencia en monitor |
 
 
@@ -509,7 +511,7 @@ JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring 
 | -------------- | ---------------------------------------------------------------------------------------------- |
 | Auth           | `POST /api/auth/login`, `POST /api/auth/register` — emiten JWT *(públicos)*                    |
 | Usuarios       | `GET /api/users/me/activities`, `GET /api/users/me/notifications`                            |
-| Actividades    | `POST /api/activities`, `GET /api/activities`, `GET /api/activities/{externalId}`            |
+| Actividades    | `POST /api/activities`, `GET /api/activities`, `GET /api/activities/{externalId}`, `POST /api/activities/{externalId}/cancel` *(organizador; ADR-031)* |
 | Participantes  | `POST /api/activities/{externalId}/participants`, `DELETE /api/activities/{externalId}/participants/me` |
 | Invitación     | `GET /api/activities/{externalId}/join` *(público)* → luego JWT para sumarse                  |
 | Clima          | `GET /api/activities/{externalId}/weather`, `PUT /api/activities/{externalId}/weather-rules` |
@@ -531,14 +533,14 @@ JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring 
 
 ## 10. Conflictos y decisiones pendientes
 
-Puntos **aún abiertos**. Lo cerrado está en ADRs (incl. ADR-018 versiones; ADR-019 votación; ADR-020 caché/monitor; ADR-025 versión MongoDB; ADR-026 `spring-boot-docker-compose`; ADR-027 login por email/sin CSRF; ADR-028 server liviano + agregación).
+Puntos **aún abiertos**. Lo cerrado está en ADRs (incl. ADR-018…029; ADR-030 empate; ADR-031 plazos/cancelación; ADR-032 inicio monitor; ADR-033 canales notif.; ADR-034 coords obligatorias).
 
 ### Conflictos entre fuentes
 
 | Tema | PDF | Especificación | Estado |
 |------|-----|----------------|--------|
 | Resultado de votación | p. 2 objetivo: reprogramar, **mantener** o cancelar; HU-11 solo reprogramar o cancelar | Solo reprogramar o cancelar por quórum | **Cerrado (ADR-019)** — las tres salidas; opción explícita “mantener fecha original” en la votación; sin quórum → cancelar (HU-11) |
-| Telegram | Obligatorio para **promoción** | Mencionado como canal | Alineado |
+| Telegram | Obligatorio para **promoción** | Mencionado como canal | **Cerrado (ADR-033)** — UI in-app + Telegram como canales de notificación |
 
 ### Modelo de datos
 
@@ -550,26 +552,28 @@ Puntos **aún abiertos**. Lo cerrado está en ADRs (incl. ADR-018 versiones; ADR
 - ~~Cierre~~ → `closesAt` = inicio de actividad menos `votingClosesHoursBefore` (configurable al crear; ADR-019).
 - ~~Quórum~~ → entero absoluto (ADR-019).
 - ~~Un voto / cambio~~ → un voto por usuario; cambio permitido (ADR-019).
-- **Pendiente:** desempate si dos opciones empatan en votos y ambas alcanzan quórum.
+- ~~Desempate~~ → empate con quórum → **sin ganador**, actividad `CANCELADA` (ADR-030).
 
-### Actividades (pendiente)
+### Actividades
 
 - ~~Evento exacto `PROPUESTA` → `CONFIRMADA`~~ → automática al alcanzar `minParticipants` (ADR-024).
 - ~~¿Mínimo de participantes afecta confirmación?~~ → Sí, es la condición de confirmación automática (ADR-024).
-- Plazo para sumarse/bajarse.
-- ¿Cancelación manual por organizador?
+- ~~Plazo sumarse/bajarse~~ → `joinClosesHoursBefore` / `leaveClosesHoursBefore` por actividad (ADR-031).
+- ~~Cancelación manual~~ → organizador, solo antes del plazo de leave (ADR-031).
+- ~~Coordenadas~~ → `latitude`/`longitude` obligatorias en el alta (ADR-034).
 
 ### Monitoreo
 
 - ~~Frecuencia~~ → cada **10 minutos** (ADR-020).
-- **Pendiente:** inicio del monitoreo respecto a la fecha de actividad; comportamiento si el clima no responde *cerca* del horario (failover ya cubre fallo de proveedores).
+- ~~Inicio~~ → ventana `scheduledAt − warningAnticipation` (ADR-032); solo `CONFIRMADA`/`REPROGRAMADA`.
+- **Pendiente:** comportamiento de negocio si el clima no responde *cerca* del horario tras agotar failover (F-008 ya no abre votación en ese ciclo).
 
 ### Caché meteorológica
 
 - ~~TTL / grilla~~ → TTL **1 hora**; clave **geohash precisión 5** (≈ 5 km) + bucket temporal horario (ADR-020).
 - Caché efímera e independiente de `WeatherObservation` (bitácora).
 - Agrupar actividades por clave de caché en el monitor.
-- **Pendiente:** geocodificación si solo hay `locationName` (el alta con mapa ya persiste lat/lng).
+- ~~Geocodificación si solo hay `locationName`~~ → no aplica: coords obligatorias (ADR-034).
 
 La matriz A–D y proveedores candidatos de más abajo queda como **contexto**; la estrategia **cerrada** es C2 (geohash 5) + TTL 1 h. Cadena de 3 proveedores: F-008 / implementación.
 
@@ -590,13 +594,13 @@ La matriz A–D y proveedores candidatos de más abajo queda como **contexto**; 
 | **C2 — Geohash** | String geohash de precisión fija | Precisión 5 ≈ 5 km; precisión 6 ≈ 1,2 km |
 | **C3 — H3** | Índice hexagonal (Uber) | Resolución 7 ≈ 1,2 km; más uniforme, mayor complejidad |
 
-#### Notas de caché (cerradas salvo geocoder)
+#### Notas de caché (cerradas)
 
 - **Bucket temporal:** truncar `scheduledAt` a hora.
 - **TTL:** 1 hora (único), no por horizonte.
 - **Agrupación en el monitor** por clave de caché.
 - Caché en el **puerto de clima**; dominio solo ve pronóstico normalizado.
-- **Pendiente:** geocodificar si solo hay `locationName`.
+- ~~Geocodificar si solo hay `locationName`~~ → coords obligatorias en el alta (ADR-034).
 
 #### Proveedores HTTP
 
@@ -672,14 +676,20 @@ La estrategia óptima depende de **cómo el proveedor resuelve ubicación y tiem
 La matriz por proveedor de más arriba es contexto de cuota; no redefine la clave de caché.
 
 
+### Reprogramación automática (pendiente)
+
 - Cantidad máxima de alternativas automáticas.
 - Granularidad horaria de búsqueda.
 - Duración estimada de la actividad en slots.
 
-### Notificaciones (pendiente)
+### Notificaciones
 
-- Canales por entrega (UI, Telegram, otros).
-- Confirmación de entrega e historial.
+- ~~Canales~~ → UI in-app + Telegram (ADR-033); sin email/push.
+- Confirmación: `sentAt` en documento `Notification` (canal externo); in-app al persistir.
+
+### Despliegue (pendiente)
+
+- Proveedor cloud concreto (F-016) — aún no definido.
 
 ### Decisiones cerradas (referencia ADR)
 
@@ -692,8 +702,10 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |
 | DER | Desnormalizado — opción B (ADR-013) |
 | Persistencia E2+ | **MongoDB 7.0** (ADR-017, ADR-025); dev/test vía `spring-boot-docker-compose` (ADR-026) |
-| Votaciones | Quórum absoluto; un voto con cambio; cierre X h antes; reprogramar / mantener / cancelar (ADR-019) |
-| Clima / monitor | Caché geohash 5 + TTL 1 h; worker cada 10 min (ADR-020) |
+| Votaciones | Quórum absoluto; un voto con cambio; cierre X h antes; reprogramar / mantener / cancelar (ADR-019); empate con quórum → cancelar (ADR-030) |
+| Actividad | Plazos `joinClosesHoursBefore` / `leaveClosesHoursBefore`; cancelación manual antes del leave (ADR-031); lat/lng obligatorias (ADR-034) |
+| Clima / monitor | Caché geohash 5 + TTL 1 h; worker cada 10 min (ADR-020); ventana por `warningAnticipation` (ADR-032) |
+| Notificaciones | UI in-app + Telegram (ADR-033) |
 | Invitaciones | Link con UUID de actividad (ADR-009/012) |
 | JSON / persistencia | camelCase (Jackson + Mongo default, ADR-021); `id` interno no se expone |
 | Rutas HTTP | Endpoints funcionales bajo `/api`; excepciones `/actuator/**` y `/man/**` (ADR-023) |

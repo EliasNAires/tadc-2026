@@ -4,26 +4,25 @@
 - **Entrega:** 2
 - **Estado:** Draft
 - **Casos de uso:** `NotificarEventoActividad`, entrega de HU-08 (HU-13)
-- **ADR relacionados:** ADR-011, ADR-006
+- **ADR relacionados:** ADR-011, ADR-006, ADR-033
 
 ## Descripción
 
-Persistir notificaciones ante clima desfavorable, votación abierta, reprogramación, **actividad mantenida** (ADR-019), cancelación y actividad por empezar.
+Persistir notificaciones ante clima desfavorable, votación abierta, reprogramación, **actividad mantenida** (ADR-019), cancelación y actividad por empezar. Canales: **UI in-app** y **Telegram** (ADR-033). Mock: `notifications.html`.
 
 ## Alcance
 
 ### Incluye
-- Modelo `Notification`: tipo, payload, `userId`, leída/no leída
-- Emisión desde casos de uso (monitor, cierre votación, recordatorios)
+- Modelo `Notification`: tipo, payload, `userId`, leída/no leída, `sentAt`
+- Emisión desde casos de uso (monitor, cierre votación, recordatorios, cancelación manual)
 - `GET /api/users/me/notifications` — JWT; query `read=false|true` (default no leídas)
 - `PATCH /api/users/me/notifications/{externalId}/read` y marcado masivo de seleccionadas mediante `POST /api/users/me/notifications/read`
-- `NotificationDeliveryJob` — marca entregadas *(in-app = inmediato)*
-- Puerto `NotificationChannel` con implementación in-app
+- `NotificationDeliveryJob` — entrega in-app inmediata; Telegram vía adaptador (F-018)
+- Puerto `NotificationChannel` con `InAppChannel` (E2) y `TelegramChannel` (E3)
 - UI (FED-016): filtro No vistas / Vistas; checkbox por ítem; “Marcar como leídas”; CTAs por tipo
 
 ### No incluye
 - Push móvil
-- Telegram producción (F-018)
 - Email
 
 ### Pendiente UI (wireframe)
@@ -45,7 +44,7 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 |----------|---------|
 | Endpoints | `GET /api/users/me/notifications`, `PATCH /api/users/me/notifications/{externalId}/read`, `POST /api/users/me/notifications/read` |
 | Auth | JWT; `me` = `sub` del token |
-| Capa | application, scheduler (Notificador), infra (InAppChannel) |
+| Capa | application, scheduler (Notificador), infra (`InAppChannel`; `TelegramChannel` en F-018) |
 | Puertos | `NotificationRepository`, `NotificationChannel` |
 | Scheduler | **sí** — entrega/reintentos si canal externo |
 | Colección(es) | `notifications` |
@@ -116,12 +115,12 @@ Documentos `notifications` separados; referencia `activityId` / `votingId` inter
 ## Dependencias
 
 - **Features:** F-002, F-011. F-012 y F-013 son productores que dependen de este núcleo de notificaciones, no prerrequisitos de F-014.
-- **Pendientes arquitectura:** canales, confirmación entrega (§10 Notificaciones)
+- **Pendientes arquitectura:** — (canales ADR-033; proveedor cloud sigue en F-016)
 
 ## Notas técnicas
 
-- Wireframe: `notifications.html` (FED-016).
-- ADR-006: Telegram consume misma API — canal es adaptador.
+- Wireframe: `notifications.html` (FED-016) — ya existe en el mock.
+- ADR-006 / ADR-033: Telegram consume misma API — canal es adaptador.
 
 ## Trazabilidad
 
