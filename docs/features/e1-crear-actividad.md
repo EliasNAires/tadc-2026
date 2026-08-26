@@ -3,22 +3,23 @@
 - **ID:** F-005
 - **Entrega:** 1
 - **Estado:** Ready
-- **Casos de uso:** `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion` (HU-01–04)
-- **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021, ADR-024
+- **Casos de uso:** `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion`, `CancelarActividad` (HU-01–04)
+- **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021, ADR-024, ADR-031, ADR-032, ADR-034
 
 ## Descripción
 
-Endpoint para crear actividad con reglas climáticas, anticipación de alerta y política de reprogramación embebidas en un único documento `activities`. Organizador = `sub` del JWT. Estado inicial `PROPUESTA` o `CONFIRMADA` (si `minParticipants == 1`).
+Endpoint para crear actividad con reglas climáticas, anticipación de alerta, plazos join/leave y política de reprogramación embebidas en un único documento `activities`. Organizador = `sub` del JWT. Estado inicial `PROPUESTA` o `CONFIRMADA` (si `minParticipants == 1`). `latitude`/`longitude` obligatorias (ADR-034).
 
 ## Alcance
 
 ### Incluye
 - `POST /api/activities` con JWT
-- Validaciones: título, tipo, ubicación, `scheduledAt`, min/max participantes
-- Campos embebidos: `maxRainProbability`, temperaturas, viento, `warningAnticipation`, `votingClosesHoursBefore`, `requiredQuorum`, `maxDaysAfter`, `allowedFrom`/`allowedTo`
+- Validaciones: título, tipo, ubicación (`locationName` + **lat/lng obligatorias**), `scheduledAt`, min/max participantes
+- Campos embebidos: `maxRainProbability`, temperaturas, viento, `warningAnticipation`, `joinClosesHoursBefore`, `leaveClosesHoursBefore`, `votingClosesHoursBefore`, `requiredQuorum`, `maxDaysAfter`, `allowedFrom`/`allowedTo`
 - `organizerId` desde JWT; generación `externalId`
 - `participants[]` se inicializa con el organizador; el organizador cuenta para capacidad, mínimo, quórum y votaciones
 - Transición automática inicial: si `minParticipants == 1`, el estado inicial es `CONFIRMADA` (ya que el organizador es participante inicial); de lo contrario (`minParticipants > 1`), el estado inicial es `PROPUESTA` (ADR-024).
+- `POST /api/activities/{externalId}/cancel` — solo organizador; solo si `now < scheduledAt − leaveClosesHoursBefore` (ADR-031)
 
 ### No incluye
 - Edición parcial de reglas (`PUT .../weather-rules` — extensión E2)
@@ -26,21 +27,24 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta y 
 
 ## Criterios de aceptación
 
-- [ ] POST autenticado crea actividad con status `PROPUESTA`, UUID, `votingClosesHoursBefore` y `requiredQuorum` (enteros &gt; 0)
+- [ ] POST autenticado crea actividad con status `PROPUESTA`, UUID, `votingClosesHoursBefore`, `requiredQuorum`, `joinClosesHoursBefore` y `leaveClosesHoursBefore` (enteros &gt; 0)
 - [ ] Si `minParticipants == 1`, se crea directamente con status `CONFIRMADA` (ADR-024)
 - [ ] La actividad se crea con el organizador dentro de `participants[]` y `participantsCount: 1`
 - [ ] Sin JWT → 401
 - [ ] `maxParticipants` < `minParticipants` → 400
+- [ ] Sin `latitude` o `longitude` → 400 (ADR-034)
 - [ ] `scheduledAt` debe ser una fecha futura → 400 (error de validación)
 - [ ] Reglas climáticas y política persistidas en el mismo documento (memoria)
 - [ ] `GET /api/activities/{externalId}` devuelve actividad creada con reglas embebidas
+- [ ] Organizador cancela con `POST .../cancel` antes del plazo de leave → `CANCELADA` (ADR-031)
+- [ ] Cancelación tras `leaveClosesHoursBefore` → 409
 - [ ] OpenAPI actualizado (F-004)
 
 ## Backend (Java 21 / Spring Boot)
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | `POST /api/activities`, `GET /api/activities/{externalId}` |
+| Endpoints | `POST /api/activities`, `GET /api/activities/{externalId}`, `POST /api/activities/{externalId}/cancel` |
 | Auth | JWT requerido |
 | Capa | application (CreateActivityUseCase), domain (Activity aggregate), infra (ActivityRepository) |
 | Puertos | `ActivityRepository`, `Clock` |
@@ -58,7 +62,7 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 | **JWT** | sí |
 | **Request** | body JSON abajo; `organizerId` **no** se envía (sale de `sub`); header `Authorization: Bearer` |
 | **Response 201** | actividad creada (mismo shape que GET detalle); `status`: `PROPUESTA`; `externalId` UUID |
-| **Errores** | 401 sin/invalid JWT; 400 validación (p. ej. `maxParticipants` &lt; `minParticipants`) |
+| **Errores** | 401 sin/invalid JWT; 400 validación (p. ej. `maxParticipants` &lt; `minParticipants`, lat/lng ausentes) |
 
 ```json
 {
@@ -72,6 +76,8 @@ Header autenticado: `Authorization: Bearer <JWT>`.
   "minParticipants": 1,
   "maxParticipants": 20,
   "warningAnticipation": "PT24H",
+  "joinClosesHoursBefore": 12,
+  "leaveClosesHoursBefore": 6,
   "votingClosesHoursBefore": 6,
   "requiredQuorum": 3,
   "maxRainProbability": 40,
@@ -90,14 +96,23 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 |--|--|
 | **JWT** | sí |
 | **Request** | path `externalId`; sin body |
-| **Response 200** | `{ "externalId", "title", "description", "activityType", "locationName", "latitude", "longitude", "scheduledAt", "minParticipants", "maxParticipants", "status", "warningAnticipation", "votingClosesHoursBefore", "requiredQuorum", "maxRainProbability", "minTemperature", "maxTemperature", "maxWindSpeed", "maxDaysAfter", "allowedFrom", "allowedTo", "organizerExternalId", "participantsCount", "createdAt", "updatedAt" }` |
+| **Response 200** | `{ "externalId", "title", "description", "activityType", "locationName", "latitude", "longitude", "scheduledAt", "minParticipants", "maxParticipants", "status", "warningAnticipation", "joinClosesHoursBefore", "leaveClosesHoursBefore", "votingClosesHoursBefore", "requiredQuorum", "maxRainProbability", "minTemperature", "maxTemperature", "maxWindSpeed", "maxDaysAfter", "allowedFrom", "allowedTo", "organizerExternalId", "participantsCount", "createdAt", "updatedAt" }` |
 | **Errores** | 401; 404 |
+
+### `POST /api/activities/{externalId}/cancel`
+
+| | |
+|--|--|
+| **JWT** | sí — solo organizador |
+| **Request** | path `externalId`; body vacío |
+| **Response 200** | `{ "externalId", "status": "CANCELADA" }` |
+| **Errores** | 401; 403 no organizador; 404; 409 fuera del plazo de leave o ya cancelada (ADR-031) |
 
 ## Casos de uso (Given / When / Then)
 
 ### CrearActividad — happy
 
-**Given** JWT válido; body con reglas, `votingClosesHoursBefore` y `requiredQuorum` &gt; 0
+**Given** JWT válido; body con reglas, plazos, `votingClosesHoursBefore` y `requiredQuorum` &gt; 0; lat/lng presentes
 **When** `POST /api/activities`
 **Then** 201; `status` `PROPUESTA` (o `CONFIRMADA` si `minParticipants == 1`); `externalId` UUID; `organizerExternalId` = `sub`; organizador incluido en `participants[]`; reglas y política en el mismo documento; body camelCase (contrato GET detalle) (ADR-024)
 
@@ -113,6 +128,12 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 **When** `POST /api/activities`
 **Then** 400
 
+### CrearActividad_sinCoords — error
+
+**Given** JWT y body sin `latitude` o `longitude`
+**When** `POST /api/activities`
+**Then** 400 (ADR-034)
+
 ### CrearActividad_fechaPasada — error
 
 **Given** JWT y `scheduledAt` con una fecha en el pasado
@@ -123,24 +144,36 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 
 **Given** una actividad persistida
 **When** `GET /api/activities/{externalId}` con JWT
-**Then** 200 con reglas embebidas; no incluye `id` interno
+**Then** 200 con reglas embebidas y plazos; no incluye `id` interno
+
+### CancelarActividad — happy
+
+**Given** JWT del organizador; `now` antes de `scheduledAt − leaveClosesHoursBefore`
+**When** `POST /api/activities/{externalId}/cancel`
+**Then** 200; `status` `CANCELADA` (ADR-031)
+
+### CancelarActividad_fueraDePlazo — error
+
+**Given** JWT del organizador; `now` en o después de `scheduledAt − leaveClosesHoursBefore`
+**When** `POST /api/activities/{externalId}/cancel`
+**Then** 409 (ADR-031)
 
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/activities/new` |
-| Componentes | Formulario en grupos (FED-015): datos, ubicación (mapa Leaflet/CARTO o equivalente React), clima, reprogramación; lat/lng ocultos |
-| API consumida | `POST /api/activities` — Bearer |
+| Componentes | Formulario en grupos (FED-015): datos, ubicación (mapa Leaflet/CARTO o equivalente React), clima, plazos join/leave, reprogramación; lat/lng ocultos |
+| API consumida | `POST /api/activities`, `POST /api/activities/{externalId}/cancel` — Bearer |
 
 ## Modelo de datos (desnormalizado)
 
-Documento `activities` según DER-B: campos de WeatherRule y ReschedulingPolicy a nivel raíz; `participants[]` como JSON embebido.
+Documento `activities` según DER-B: campos de WeatherRule y ReschedulingPolicy a nivel raíz; `participants[]` como JSON embebido; plazos ADR-031.
 
 ## Dependencias
 
 - **Features:** F-002, F-003
-- **Pendientes arquitectura:** Cierre de votación / quórum: ADR-019.
+- **Pendientes arquitectura:** —
 
 ## Notas técnicas
 

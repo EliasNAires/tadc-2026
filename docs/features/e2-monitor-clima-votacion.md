@@ -4,16 +4,17 @@
 - **Entrega:** 2
 - **Estado:** Draft
 - **Casos de uso:** `NotificarClimaDesfavorable`, `AbrirVotacion`, `AgregarAlternativaManual` (HU-08–09)
-- **ADR relacionados:** ADR-003, ADR-004, ADR-011, ADR-019, ADR-020
+- **ADR relacionados:** ADR-003, ADR-004, ADR-011, ADR-019, ADR-020, ADR-032
 
 ## Descripción
 
-Worker `@Scheduled` cada 10 min (ADR-020). Si el clima es desfavorable, abre `votings` con alternativas automáticas **y** la opción `KEEP` (mantener fecha original, ADR-019). `closesAt` y `requiredQuorum` se copian de la actividad.
+Worker `@Scheduled` cada 10 min (ADR-020). Solo considera actividades `CONFIRMADA`/`REPROGRAMADA` dentro de la ventana `scheduledAt − warningAnticipation` (ADR-032). Si el clima es desfavorable, abre `votings` con alternativas automáticas **y** la opción `KEEP` (mantener fecha original, ADR-019). `closesAt` y `requiredQuorum` se copian de la actividad.
 
 ## Alcance
 
 ### Incluye
 - Componente `WeatherMonitorJob` cada **10 minutos** (ADR-020)
+- Filtro de candidatas: estado `CONFIRMADA` o `REPROGRAMADA` y `now ≥ scheduledAt − warningAnticipation` (ADR-032)
 - Agrupación de consultas por geohash 5 + bucket horario; **mismo** `WeatherProvider` failover de F-008
 - Generador de alternativas automáticas según `ReschedulingPolicy` + opción `KEEP` (`proposedAt` = `scheduledAt`, ADR-019)
 - Caso de uso `AbrirVotacion` → insert `votings` con `closesAt` y `requiredQuorum` copiados de la actividad
@@ -25,12 +26,14 @@ Worker `@Scheduled` cada 10 min (ADR-020). Si el clima es desfavorable, abre `vo
 - Registro de votos (F-013)
 - Cierre automático votación (F-013)
 - Canal Telegram de alertas (F-018)
+- Definición de cantidad máxima / granularidad de slots automáticos *(§10 pendiente)*
 
 ### Pendiente UI (wireframe)
 - Formulario / control para que el **organizador agregue alternativa manual** mientras la votación está abierta
 
 ## Criterios de aceptación
 
+- [ ] Fuera de `warningAnticipation` el monitor no consulta clima ni abre votación para esa actividad (ADR-032)
 - [ ] Monitor no crea segunda votación OPEN para misma actividad y mismo ciclo
 - [ ] Clima favorable → no abre votación
 - [ ] Clima desfavorable → crea `voting` con ≥1 opción `AUTOMATIC` **y** una `KEEP`
@@ -79,9 +82,15 @@ Workers `@Scheduled` **no** usan JWT.
 
 ### MonitorAbreVotacion — happy
 
-**Given** actividad a observar; pronóstico desfavorable; no hay votación OPEN
+**Given** actividad `CONFIRMADA` dentro de `warningAnticipation`; pronóstico desfavorable; no hay votación OPEN
 **When** corre `WeatherMonitorJob` (tick 10 min)
 **Then** se inserta `votings` con `KEEP` + automáticas; `closesAt` = `scheduledAt − votingClosesHoursBefore`; `requiredQuorum` copiado; no duplica si re-ejecuta
+
+### MonitorFueraDeVentana — skip
+
+**Given** actividad `CONFIRMADA` con `now < scheduledAt − warningAnticipation`
+**When** corre `WeatherMonitorJob`
+**Then** no consulta clima ni abre votación para esa actividad (ADR-032)
 
 ### AgregarOpcionManual — happy
 
@@ -110,7 +119,7 @@ Crea `votings` con `options[]` `{ externalId, proposedAt, source }` (`AUTOMATIC`
 ## Dependencias
 
 - **Features:** F-008, F-005, F-011, F-014
-- **Pendientes arquitectura:** cuándo empieza el monitor respecto a la fecha de la actividad (§10).
+- **Pendientes arquitectura:** cantidad / granularidad de alternativas automáticas (§10).
 
 ## Notas técnicas
 

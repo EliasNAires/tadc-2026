@@ -59,7 +59,10 @@ Reglas:
 | 409 | `ACTIVITY_FULL` | La actividad alcanzó `maxParticipants`. | F-007 |
 | 409 | `ALREADY_PARTICIPATING` | El usuario ya es participante activo de la actividad. | F-007 |
 | 404 | `PARTICIPATION_NOT_FOUND` | El usuario intenta abandonar una actividad en la que no participa activamente. | F-007 |
-| 403 | `ORGANIZER_REQUIRED` | La operación solo puede realizarla el organizador de la actividad. | F-012 |
+| 409 | `JOIN_DEADLINE_PASSED` | `now ≥ scheduledAt − joinClosesHoursBefore` (ADR-031). | F-007 |
+| 409 | `LEAVE_DEADLINE_PASSED` | `now ≥ scheduledAt − leaveClosesHoursBefore` (ADR-031). | F-007, F-005 |
+| 409 | `ACTIVITY_ALREADY_CANCELLED` | La actividad ya está `CANCELADA`. | F-005 |
+| 403 | `ORGANIZER_REQUIRED` | La operación solo puede realizarla el organizador de la actividad. | F-005, F-012 |
 
 ## Votaciones y reprogramación
 
@@ -87,9 +90,10 @@ Reglas:
 | `POST /api/activities` | `VALIDATION_ERROR` |
 | `GET /api/activities` | `INVALID_QUERY_PARAMETER` |
 | `GET /api/activities/{externalId}` | `ACTIVITY_NOT_FOUND` |
+| `POST /api/activities/{externalId}/cancel` | `ACTIVITY_NOT_FOUND`, `ORGANIZER_REQUIRED`, `LEAVE_DEADLINE_PASSED`, `ACTIVITY_ALREADY_CANCELLED` |
 | `GET /api/activities/{externalId}/join` | `ACTIVITY_NOT_FOUND` |
-| `POST /api/activities/{externalId}/participants` | `ACTIVITY_NOT_FOUND`, `ACTIVITY_FULL`, `ALREADY_PARTICIPATING` |
-| `DELETE /api/activities/{externalId}/participants/me` | `ACTIVITY_NOT_FOUND`, `PARTICIPATION_NOT_FOUND` |
+| `POST /api/activities/{externalId}/participants` | `ACTIVITY_NOT_FOUND`, `ACTIVITY_FULL`, `ALREADY_PARTICIPATING`, `JOIN_DEADLINE_PASSED` |
+| `DELETE /api/activities/{externalId}/participants/me` | `ACTIVITY_NOT_FOUND`, `PARTICIPATION_NOT_FOUND`, `LEAVE_DEADLINE_PASSED` |
 | `GET /api/activities/{externalId}/weather` | `ACTIVITY_NOT_FOUND` |
 | `POST /api/activities/{externalId}/rescheduling-options` | `ACTIVITY_NOT_FOUND`, `VOTING_NOT_FOUND`, `ORGANIZER_REQUIRED`, `VOTING_NOT_OPEN`, `RESCHEDULING_OPTION_OUTSIDE_POLICY` |
 | `GET /api/votings/open?activity=...` | `ACTIVITY_NOT_FOUND`, `OPEN_VOTING_NOT_FOUND` |

@@ -4,11 +4,11 @@
 - **Entrega:** 3
 - **Estado:** Draft
 - **Casos de uso:** canal conversacional — ADR-006
-- **ADR relacionados:** ADR-006, ADR-014
+- **ADR relacionados:** ADR-006, ADR-014, ADR-033
 
 ## Descripción
 
-Bot Telegram que consume la **misma API REST** que la UI: sesión JWT, buscar actividades, sumarse, consultar clima y recibir notificaciones vía canal Telegram en el puerto de notificaciones.
+Bot Telegram que consume la **misma API REST** que la UI: sesión JWT, buscar actividades, sumarse, consultar clima y recibir notificaciones vía canal Telegram (ADR-033) en el puerto de notificaciones.
 
 ## Alcance
 

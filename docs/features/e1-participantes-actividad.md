@@ -2,34 +2,36 @@
 
 - **ID:** F-007
 - **Entrega:** 1
-- **Estado:** Draft
+- **Estado:** Ready
 - **Casos de uso:** `SumarseAActividad`, `BajarseDeActividad` (HU-06)
-- **ADR relacionados:** ADR-009, ADR-013, ADR-014, ADR-024
+- **ADR relacionados:** ADR-009, ADR-013, ADR-014, ADR-024, ADR-031
 
 ## Descripción
 
-Gestionar inscripción en `activities.participants[]` con validación de capacidad y link de invitación. Preview público del join; acción de sumarse requiere JWT.
+Gestionar inscripción en `activities.participants[]` con validación de capacidad, plazos configurables (`joinClosesHoursBefore` / `leaveClosesHoursBefore`, ADR-031) y link de invitación. Preview público del join; acción de sumarse requiere JWT.
 
 ## Alcance
 
 ### Incluye
 - `GET /api/activities/{externalId}/join` — preview público (título, fecha, cupos)
-- `POST /api/activities/{externalId}/participants` — JWT; agrega `{ userId, joinedAt }` embebido
-- `DELETE /api/activities/{externalId}/participants/me` — JWT; remueve participante
+- `POST /api/activities/{externalId}/participants` — JWT; agrega `{ userId, joinedAt }` embebido; rechaza si `now ≥ scheduledAt − joinClosesHoursBefore`
+- `DELETE /api/activities/{externalId}/participants/me` — JWT; remueve participante; rechaza si `now ≥ scheduledAt − leaveClosesHoursBefore`
 - Validación: no superar `maxParticipants`, no duplicar usuario
 - Concurrencia: rechazar join si cupo lleno (409)
 - Transición automática de estado: si el nuevo participante hace que `participantsCount >= minParticipants`, el estado de la actividad pasa automáticamente a `CONFIRMADA` (ADR-024). Si la baja de un participante hace que `participantsCount < minParticipants`, el estado de la actividad regresa automáticamente a `PROPUESTA` (ADR-024).
 
 ### No incluye
 - Notificación al organizador al join *(E2 — F-014)*
-- Plazo límite para sumarse *(pendiente §10)*
+- Cancelación manual de la actividad *(F-005 / ADR-031)*
 
 ## Criterios de aceptación
 
 - [ ] Join autenticado incrementa `participants[]` y respeta `maxParticipants`
+- [ ] Join fuera de plazo (`joinClosesHoursBefore`) → 409 (ADR-031)
 - [ ] Al alcanzar `minParticipants` de la actividad, el estado cambia a `CONFIRMADA` (ADR-024)
 - [ ] Segundo join del mismo usuario → 409
 - [ ] Delete remueve al usuario del array
+- [ ] Leave fuera de plazo (`leaveClosesHoursBefore`) → 409 (ADR-031)
 - [ ] Al descender de `minParticipants` tras un leave, el estado cambia a `PROPUESTA` (ADR-024)
 - [ ] GET join sin JWT devuelve datos mínimos para landing
 - [ ] Actividad inexistente → 404
@@ -41,8 +43,8 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 |----------|---------|
 | Endpoints | `GET /api/activities/{externalId}/join` *(público)*, `POST /api/activities/{externalId}/participants`, `DELETE /api/activities/{externalId}/participants/me` |
 | Auth | JWT en POST/DELETE |
-| Capa | application (JoinActivity, LeaveActivity), domain (capacidad) |
-| Puertos | `ActivityRepository`, `UserRepository` |
+| Capa | application (JoinActivity, LeaveActivity), domain (capacidad, plazos) |
+| Puertos | `ActivityRepository`, `UserRepository`, `Clock` |
 | Scheduler | no |
 | Colección(es) | `activities.participants[]` |
 
@@ -54,7 +56,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 |--|--|
 | **JWT** | no (público) |
 | **Request** | path `externalId` |
-| **Response 200** | `{ "externalId", "title", "scheduledAt", "locationName", "status", "participantsCount", "maxParticipants" }` |
+| **Response 200** | `{ "externalId", "title", "scheduledAt", "locationName", "status", "participantsCount", "maxParticipants", "joinClosesHoursBefore", "leaveClosesHoursBefore" }` |
 | **Errores** | 404 |
 
 ### `POST /api/activities/{externalId}/participants`
@@ -64,7 +66,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 | **JWT** | sí — `userId` desde `sub` |
 | **Request** | path `externalId`; body vacío |
 | **Response 201** | `{ "activityExternalId", "participantsCount", "joinedAt" }` |
-| **Errores** | 401; 404; 409 duplicado o cupo lleno |
+| **Errores** | 401; 404; 409 duplicado, cupo lleno o plazo de join cerrado (ADR-031) |
 
 ### `DELETE /api/activities/{externalId}/participants/me`
 
@@ -73,7 +75,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 | **JWT** | sí — baja al usuario del token |
 | **Request** | path `externalId`; sin body |
 | **Response 204** | sin body |
-| **Errores** | 401; 404 actividad o no inscripto |
+| **Errores** | 401; 404 actividad o no inscripto; 409 plazo de leave cerrado (ADR-031) |
 
 ## Casos de uso (Given / When / Then)
 
@@ -85,7 +87,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 
 ### SumarseAActividad — happy
 
-**Given** JWT de un usuario no inscripto y cupo disponible
+**Given** JWT de un usuario no inscripto, cupo disponible y plazo de join abierto
 **When** `POST /api/activities/{externalId}/participants`
 **Then** 201; `participantsCount` incrementado; elemento en `participants[]` con `userId` y `joinedAt`
 
@@ -101,9 +103,15 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 **When** `POST .../participants`
 **Then** 409
 
+### SumarseAActividad_plazoCerrado — error
+
+**Given** `now ≥ scheduledAt − joinClosesHoursBefore`
+**When** `POST .../participants`
+**Then** 409 (ADR-031)
+
 ### BajarseDeActividad — happy
 
-**Given** el usuario del JWT está inscripto
+**Given** el usuario del JWT está inscripto y plazo de leave abierto
 **When** `DELETE /api/activities/{externalId}/participants/me`
 **Then** 204; el usuario ya no figura en `participants[]`
 
@@ -112,6 +120,12 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 **Given** actividad en estado `CONFIRMADA` con `minParticipants: 3` y `participantsCount: 3`
 **When** `DELETE /api/activities/{externalId}/participants/me` por uno de los participantes (no el organizador)
 **Then** 204; `participantsCount` pasa a 2; la actividad cambia su estado a `PROPUESTA` (ADR-024)
+
+### BajarseDeActividad_plazoCerrado — error
+
+**Given** `now ≥ scheduledAt − leaveClosesHoursBefore`
+**When** `DELETE .../participants/me`
+**Then** 409 (ADR-031)
 
 ## Frontend (React / Vite / shadcn)
 
@@ -123,12 +137,12 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 
 ## Modelo de datos (desnormalizado)
 
-Actualización atómica del array embebido `participants[]` con `userId` (interno) resuelto desde JWT `sub`.
+Actualización atómica del array embebido `participants[]` con `userId` (interno) resuelto desde JWT `sub`. Plazos leídos de la actividad (ADR-031).
 
 ## Dependencias
 
 - **Features:** F-002, F-005, F-003
-- **Pendientes arquitectura:** plazo sumarse/bajarse (§10 Actividades)
+- **Pendientes arquitectura:** —
 
 ## Notas técnicas
 

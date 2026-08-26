@@ -61,6 +61,8 @@ erDiagram
         int maxParticipants
         string status
         duration warningAnticipation
+        int joinClosesHoursBefore
+        int leaveClosesHoursBefore
         int votingClosesHoursBefore
         int requiredQuorum
         decimal maxRainProbability

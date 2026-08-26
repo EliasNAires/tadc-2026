@@ -105,13 +105,15 @@ Documentado en convención de identificadores arriba. Atributos: `id`, `external
 | `description` | string | Detalle libre; puede estar vacío. |
 | `activityType` | string | Tipo o categoría (`outdoor`, `running`, `mixed`); usado en filtros. |
 | `locationName` | string | Nombre legible del lugar. |
-| `latitude` | decimal | Coordenada para consultas meteorológicas. |
-| `longitude` | decimal | Coordenada complementaria. |
+| `latitude` | decimal | Coordenada para consultas meteorológicas. **Obligatoria** en el alta (ADR-034). |
+| `longitude` | decimal | Coordenada complementaria. **Obligatoria** en el alta (ADR-034). |
 | `scheduledAt` | datetime | Fecha y horario planificados (inicio). |
-| `minParticipants` | int | Mínimo definido por el organizador; criterio futuro de confirmación. |
+| `minParticipants` | int | Mínimo definido por el organizador; criterio de confirmación automática (ADR-024). |
 | `maxParticipants` | int | Capacidad máxima; inscripción rechazada al alcanzarla (RB-02). |
 | `status` | string | `PROPUESTA`, `CONFIRMADA`, `REPROGRAMADA`, `CANCELADA`, `FINALIZADA`. |
-| `warningAnticipation` | duration | Anticipación para alertar clima desfavorable (p. ej. `24h` antes de `scheduledAt`). |
+| `warningAnticipation` | duration | Anticipación para alertar clima desfavorable (p. ej. `PT24H` antes de `scheduledAt`). Define el inicio de la ventana de monitoreo (ADR-032). |
+| `joinClosesHoursBefore` | int | Horas antes de `scheduledAt` en que deja de aceptarse join (ADR-031). Configurable al crear. |
+| `leaveClosesHoursBefore` | int | Horas antes de `scheduledAt` en que deja de aceptarse leave y cancelación manual (ADR-031). Configurable al crear. |
 | `votingClosesHoursBefore` | int | Horas antes de `scheduledAt` en que cierra una votación abierta (ADR-019). Configurable al crear. |
 | `requiredQuorum` | int | Votos mínimos absolutos para que una opción gane (ADR-019). Configurable al crear. |
 | `createdAt` | datetime | Momento de creación. |

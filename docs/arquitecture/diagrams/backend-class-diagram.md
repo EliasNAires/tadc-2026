@@ -188,6 +188,8 @@ class Activity {
     -int maxParticipants
     -ActivityStatus status
     -Duration warningAnticipation
+    -int joinClosesHoursBefore
+    -int leaveClosesHoursBefore
     +join(UserId) void
     +leave(UserId) void
     +reprogram(Instant) void
@@ -521,6 +523,6 @@ NotificationDeliveryJob --> NotificationService
 
 ## Decisiones todavía abiertas
 
-- Transición `PROPUESTA` → `CONFIRMADA`; cupo mínimo; plazos join/leave; cancelación manual.
-- Desempate si dos opciones empatan con quórum.
-- Geocodificación si la actividad no tiene lat/lng.
+- Cantidad / granularidad de alternativas automáticas de reprogramación.
+- Comportamiento de negocio si el clima falla cerca del horario tras failover.
+- Proveedor cloud concreto (F-016).
