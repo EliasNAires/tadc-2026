@@ -2,7 +2,7 @@
 
 - **ID:** F-013
 - **Entrega:** 2
-- **Estado:** Draft
+- **Estado:** Done
 - **Casos de uso:** `RegistrarVoto`, `ConsultarResultadoVotacion`, `CerrarVotacion`, `ReprogramarActividad`, `MantenerActividad`, `CancelarActividad` (HU-10–11)
 - **ADR relacionados:** ADR-004, ADR-011, ADR-019, ADR-030
 
@@ -29,12 +29,13 @@ Participantes votan una opción (`optionExternalId` en `options[]`, incluida **m
 
 ## Criterios de aceptación
 
-- [ ] Solo participantes de la actividad pueden votar
-- [ ] Resultados parciales visibles tras cada voto
-- [ ] Cambio de voto del mismo usuario actualiza la opción (no 409)
-- [ ] Al cerrar: reprograma, mantiene o cancela según ADR-019; empate con quórum → `CANCELADA` (ADR-030)
-- [ ] Votación cerrada rechaza nuevos votos
-- [ ] No doble reprogramación por re-ejecución del job
+- [x] Solo participantes de la actividad pueden votar
+- [x] Resultados parciales visibles tras cada voto
+- [x] Cambio de voto del mismo usuario actualiza la opción (no 409)
+- [x] Al cerrar: reprograma, mantiene o cancela según ADR-019; empate con quórum → `CANCELADA` (ADR-030)
+- [x] Votación cerrada rechaza nuevos votos
+- [x] No doble reprogramación por re-ejecución del job
+- [ ] UI: opción “mantener fecha original” en `voting.html` (pendiente wireframe)
 
 ## Backend (Java 21 / Spring Boot)
 

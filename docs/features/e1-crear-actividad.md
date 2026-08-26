@@ -2,8 +2,7 @@
 
 - **ID:** F-005
 - **Entrega:** 1
-- **Estado:** Ready
-- **Casos de uso:** `CrearActividad`, `ConfigurarReglasClimaticas`, `ConfigurarAnticipacionAlerta`, `ConfigurarPoliticaReprogramacion`, `CancelarActividad` (HU-01–04)
+- **Estado:** Done
 - **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021, ADR-024, ADR-031, ADR-032, ADR-034
 
 ## Descripción

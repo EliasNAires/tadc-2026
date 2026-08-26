@@ -1,5 +1,26 @@
+# Compose E2: API + MongoDB (F-011 / ADR-026). Mongo arranca sin profiles.
 services:
-  mongo:
-    image: 'mongo:7.0'
+  api:
+    build: .
     ports:
-      - '27017'
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      SERVER_PORT: 8080
+      SPRING_PROFILES_ACTIVE: prod
+      PLANCAST_JWT_SECRET: ${PLANCAST_JWT_SECRET:-change-me-in-dev-only}
+      PLANCAST_PERSISTENCE: mongodb
+      # Boot 4: spring.mongodb.uri (ex spring.data.mongodb.uri)
+      SPRING_MONGODB_URI: mongodb://mongo:27017/plancast
+    depends_on:
+      - mongo
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  mongo:
+    image: mongo:7.0
+    ports:
+      - "27017:27017"

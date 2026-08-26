@@ -2,7 +2,7 @@
 
 - **ID:** F-011
 - **Entrega:** 2
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** *(infraestructura persistencia)*
 - **ADR relacionados:** ADR-002, ADR-013, ADR-017, ADR-021
 
@@ -26,11 +26,11 @@ Adaptador **MongoDB** de los mismos puertos que F-003. No borra la memoria: E2+ 
 ## Criterios de aceptación
 
 - [ ] Mismos tests de aplicación pasan con `plancast.persistence=mongodb`
-- [ ] `findActivitiesByParticipantUserId` usa índice multikey
-- [ ] Documentos `activities` incluyen arrays embebidos sin colecciones hijas
-- [ ] Switch memoria ↔ Mongo **solo** por `plancast.persistence` (un bean por puerto; fallar el arranque si hay 0 o 2)
+- [x] `findActivitiesByParticipantUserId` usa índice multikey
+- [x] Documentos `activities` incluyen arrays embebidos sin colecciones hijas
+- [x] Switch memoria ↔ Mongo **solo** por `plancast.persistence` (un bean por puerto; fallar el arranque si hay 0 o 2)
 - [ ] Datos sobreviven reinicio del contenedor Mongo
-- [ ] Adaptadores in-memory siguen compilando y usables en tests / `persistence=memory`
+- [x] Adaptadores in-memory siguen compilando y usables en tests / `persistence=memory`
 
 ## Backend (Java 21 / Spring Boot)
 

@@ -2,7 +2,7 @@
 
 - **ID:** F-007
 - **Entrega:** 1
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** `SumarseAActividad`, `BajarseDeActividad` (HU-06)
 - **ADR relacionados:** ADR-009, ADR-013, ADR-014, ADR-024, ADR-031
 
@@ -26,16 +26,16 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 
 ## Criterios de aceptación
 
-- [ ] Join autenticado incrementa `participants[]` y respeta `maxParticipants`
-- [ ] Join fuera de plazo (`joinClosesHoursBefore`) → 409 (ADR-031)
-- [ ] Al alcanzar `minParticipants` de la actividad, el estado cambia a `CONFIRMADA` (ADR-024)
-- [ ] Segundo join del mismo usuario → 409
-- [ ] Delete remueve al usuario del array
-- [ ] Leave fuera de plazo (`leaveClosesHoursBefore`) → 409 (ADR-031)
-- [ ] Al descender de `minParticipants` tras un leave, el estado cambia a `PROPUESTA` (ADR-024)
-- [ ] GET join sin JWT devuelve datos mínimos para landing
-- [ ] Actividad inexistente → 404
-- [ ] Índice `participants.userId` actualizado en repositorio (F-003)
+- [x] Join autenticado incrementa `participants[]` y respeta `maxParticipants`
+- [x] Join fuera de plazo (`joinClosesHoursBefore`) → 409 (ADR-031)
+- [x] Al alcanzar `minParticipants` de la actividad, el estado cambia a `CONFIRMADA` (ADR-024)
+- [x] Segundo join del mismo usuario → 409
+- [x] Delete remueve al usuario del array
+- [x] Leave fuera de plazo (`leaveClosesHoursBefore`) → 409 (ADR-031)
+- [x] Al descender de `minParticipants` tras un leave, el estado cambia a `PROPUESTA` (ADR-024)
+- [x] GET join sin JWT devuelve datos mínimos para landing
+- [x] Actividad inexistente → 404
+- [x] Índice `participants.userId` actualizado en repositorio (F-003)
 
 ## Backend (Java 21 / Spring Boot)
 

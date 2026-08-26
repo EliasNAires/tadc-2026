@@ -13,7 +13,7 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 ## Alcance
 
 ### Incluye
-- `/login` — email + password → `POST /api/auth/login` (layout auth split; ADR-027)
+- `/login` — username + password → `POST /api/auth/login` (layout auth split; ADR-027)
 - `/register` — perfil + password → `POST /api/auth/register` (sin campo admin; `admin: false`)
 - `/` — explorar + filtros tipo/ubicación/fecha → `GET /api/activities`
 - `/activities/new` — formulario: datos, ubicación/mapa (coords), clima, `warningAnticipation`, plazos `joinClosesHoursBefore`/`leaveClosesHoursBefore`, cierre votación y quórum → `POST /api/activities` (FED-015, ADR-019, ADR-031)
@@ -29,21 +29,21 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 - Pantalla admin stats (F-017)
 
 ### Pendiente UI (wireframe)
-- Estados loading / error / empty en explorar y flujos core
+- Estados loading / error / empty en explorar y flujos core *(React: carga básica; falta pulir al wireframe)*
 - UI de paginación en explorar (API ya tiene `page`/`size` en F-006)
 - Badges de veredicto climático y estado `UNAVAILABLE` en detalle (F-008)
-- Campos **`joinClosesHoursBefore`**, **`leaveClosesHoursBefore`**, **horas de cierre de votación** y **quórum absoluto** en `activity-create.html`
-- Acción **cancelar actividad** (organizador) en detalle
+- Campos **`joinClosesHoursBefore`**, **`leaveClosesHoursBefore`**, **horas de cierre de votación** y **quórum absoluto** en `activity-create.html` *(React: implementados; falta HTML wireframe)*
+- Acción **cancelar actividad** (organizador) en detalle *(React: implementada; falta HTML wireframe)*
 
 ## Criterios de aceptación
 
-- [ ] Flujo register/login → explorar → crear → detalle navegable con API E1
-- [ ] Registro nunca envía ni muestra opción admin
-- [ ] Header oculta enlace Admin si `admin` es false
-- [ ] Join desde link ofrece login y registro
-- [ ] Crear actividad: ubicación por lugar o mapa; lat/lng no visibles al usuario
-- [ ] Crear envía `votingClosesHoursBefore` y `requiredQuorum` (ADR-019)
-- [ ] UI responsive mínimo (mobile-friendly)
+- [x] Flujo register/login → explorar → crear → detalle navegable con API E1
+- [x] Registro nunca envía ni muestra opción admin
+- [x] Header oculta enlace Admin si `admin` es false
+- [x] Join desde link ofrece login y registro
+- [x] Crear actividad: ubicación por lugar o mapa; lat/lng no visibles al usuario
+- [x] Crear envía `votingClosesHoursBefore` y `requiredQuorum` (ADR-019)
+- [x] UI responsive mínimo (mobile-friendly)
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -91,7 +91,7 @@ Reutiliza contratos de F-002 y F-005–F-008 (bodies camelCase).
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/login`, `/register`, `/`, `/activities/new`, `/activities/:externalId`, `/activities/:externalId/join` |
-| Componentes | `LoginPage`, `RegisterPage`, `ActivityListPage`, `ActivityCreatePage` (mapa), `ActivityDetailPage`, `JoinPage`, `StatusBadge`, `WeatherPanel`, `UserMenu` |
+| Componentes | `LoginPage`, `RegisterPage`, `ExplorePage`, `CreateActivityPage` (mapa placeholder), `ActivityDetailPage`, `JoinActivityPage`, `StatusBadge`, Weather panel en detalle, menú usuario en `Header` |
 | API consumida | `/api/auth/**`, `/api/activities/**`, `/api/activities/{externalId}/participants/**`, `/api/activities/{externalId}/weather` |
 
 ## Modelo de datos (desnormalizado)
@@ -107,6 +107,7 @@ Formularios mapean a documento `activities` embebido (reglas + política); lat/l
 
 - Wireframes: `login.html`, `register.html`, `index.html`, `activity-create.html`, `activity-detail.html`, `activity-join.html`.
 - FEDs: 004, 005, 006, 012–015.
+- SPA: `tadc-2026-frontend` — pantallas core implementadas contra API E1; Pendiente UI wireframe permanece (paginación, polish empty/loading, badges clima).
 
 ## Trazabilidad
 

@@ -2,7 +2,7 @@
 
 - **ID:** F-003
 - **Entrega:** 1
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** *(infraestructura persistencia)*
 - **ADR relacionados:** ADR-002, ADR-008, ADR-013
 
@@ -26,12 +26,12 @@ Implementar adaptadores en memoria para todas las colecciones del DER desnormali
 
 ## Criterios de aceptación
 
-- [ ] CRUD básico por puerto funciona en tests unitarios
-- [ ] `findByExternalId` en todos los agregados expuestos por API
-- [ ] `findActivitiesByParticipantUserId` retorna actividades donde el usuario está en `participants[]`
-- [ ] Con `plancast.persistence=memory` (default) hay un bean por puerto; no hay beans Mongo
-- [ ] Casos de uso dependen solo de puertos; no hay `if` memoria/Mongo en aplicación/dominio
-- [ ] FK internas usan `id`; tests verifican que API nunca expone `id` crudo salvo diseño explícito
+- [x] CRUD básico por puerto funciona en tests unitarios
+- [x] `findByExternalId` en todos los agregados expuestos por API
+- [x] `findActivitiesByParticipantUserId` retorna actividades donde el usuario está en `participants[]`
+- [x] Con `plancast.persistence=memory` (default) hay un bean por puerto; no hay beans Mongo
+- [x] Casos de uso dependen solo de puertos; no hay `if` memoria/Mongo en aplicación/dominio
+- [x] FK internas usan `id`; tests verifican que API nunca expone `id` crudo salvo diseño explícito
 
 ## Backend (Java 21 / Spring Boot)
 
