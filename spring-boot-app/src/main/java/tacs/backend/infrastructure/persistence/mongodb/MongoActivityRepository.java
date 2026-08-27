@@ -104,4 +104,29 @@ public class MongoActivityRepository implements ActivityRepository {
 			.map(DocumentMapper::toDomain)
 			.toList();
 	}
+
+	@Override
+	public boolean existsByTitleAndOrganizerId(String title, String organizerId) {
+		if (title == null || organizerId == null) {
+			return false;
+		}
+		return springData.existsByTitleIgnoreCaseAndOrganizerId(title.trim(), organizerId);
+	}
+
+	@Override
+	public List<Activity> findByOrganizerIdAndScheduledDate(String organizerId, LocalDate date) {
+		if (organizerId == null || date == null) {
+			return List.of();
+		}
+		var start = date.atStartOfDay(ZoneOffset.UTC).toInstant();
+		var end = date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+		
+		Query query = new Query();
+		query.addCriteria(Criteria.where("organizerId").is(organizerId));
+		query.addCriteria(Criteria.where("scheduledAt").gte(start).lt(end));
+		
+		return mongoTemplate.find(query, ActivityDocument.class).stream()
+			.map(DocumentMapper::toDomain)
+			.toList();
+	}
 }

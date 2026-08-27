@@ -155,3 +155,9 @@ Actualización atómica del array embebido `participants[]` con `userId` (intern
 | HU | Pantalla / flujo UI |
 |----|---------------------|
 | HU-06 | `activity-join.html`, `activity-detail.html` |
+
+## Propuesta
+
+- (FACU) Un usuario intenta ingresare a una actividad el cual el horario se solapa con otra actividad ya inscripta:
+        → No permitir el join
+        → Un pop up en el front y que decida a cual quedarse

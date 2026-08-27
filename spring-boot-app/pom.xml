@@ -117,6 +117,16 @@
 		</dependency>
 	</dependencies>
 
+	<profiles>
+		<profile>
+			<id>debug</id>
+			<properties>
+				<spring-boot.run.arguments>--server.port=8080</spring-boot.run.arguments>
+				<spring-boot.run.jvmArguments>-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005</spring-boot.run.jvmArguments>
+			</properties>
+		</profile>
+	</profiles>
+
 	<build>
 		<plugins>
 			<plugin>

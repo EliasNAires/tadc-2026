@@ -27,6 +27,9 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta, p
 ## Criterios de aceptación
 
 - [ ] POST autenticado crea actividad con status `PROPUESTA`, UUID, `votingClosesHoursBefore`, `requiredQuorum`, `joinClosesHoursBefore` y `leaveClosesHoursBefore` (enteros &gt; 0)
+//- [ ] No debe permitir que se publique mas de 1 vez la misma Actividad. Debe comparar (...) → 403
+- [ ] No permite crear multiples actividades el mismo día en lugares distintos con horarios pisandose → 403 
+- [ ] No permite crear multiples actividades el mismo dia solapandose los horarios → 403 
 - [ ] Si `minParticipants == 1`, se crea directamente con status `CONFIRMADA` (ADR-024)
 - [ ] La actividad se crea con el organizador dentro de `participants[]` y `participantsCount: 1`
 - [ ] Sin JWT → 401
@@ -139,6 +142,12 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 **When** `POST /api/activities`
 **Then** 400 y código de error `VALIDATION_ERROR`
 
+### CrearActividad_conflictoHorario — error
+
+**Given** JWT del organizador que ya tiene actividad el 2026-09-15 de 10:00 a 12:00
+**When** `POST /api/activities` con scheduledAt 2026-09-15 11:00 y allowedFrom/To que solapa
+**Then** 403 y código de error `SCHEDULE_CONFLICT`
+
 ### ConsultarActividad — happy
 
 **Given** una actividad persistida
@@ -188,3 +197,7 @@ Documento `activities` según DER-B: campos de WeatherRule y ReschedulingPolicy 
 | HU-02 | `activity-create.html` — reglas climáticas |
 | HU-03 | `activity-create.html` — anticipación alerta |
 | HU-04 | `activity-create.html` — política reprogramación |
+
+## Tema consultar (no implementar)
+
+- No permitir que un usuario cree una actividad muy lejos de su ubicacion actual/donde vive (A DEBATIR)

@@ -301,6 +301,122 @@ class ActivityFeaturesControllerTest {
 			.andExpect(jsonPath("$.evaluation").value("UNAVAILABLE"));
 	}
 
+	@Test
+	void crearActividad_conflictoHorarioMismoDia() throws Exception {
+		String token = register();
+		Instant baseDate = Instant.now().plus(5, ChronoUnit.DAYS);
+		
+		// Crear primera actividad de 10:00 a 14:00
+		String body1 = """
+			{
+			  "title": "Actividad Mañana",
+			  "description": "Primera actividad",
+			  "activityType": "DEPORTES",
+			  "locationName": "Parque A",
+			  "latitude": -34.60,
+			  "longitude": -58.38,
+			  "scheduledAt": "%s",
+			  "minParticipants": 5,
+			  "maxParticipants": 10,
+			  "warningAnticipation": "PT24H",
+			  "joinClosesHoursBefore": 12,
+			  "leaveClosesHoursBefore": 6,
+			  "votingClosesHoursBefore": 6,
+			  "requiredQuorum": 3,
+			  "maxRainProbability": 40,
+			  "minTemperature": 10,
+			  "maxTemperature": 35,
+			  "maxWindSpeed": 40,
+			  "maxDaysAfter": 7,
+			  "allowedFrom": "10:00:00",
+			  "allowedTo": "14:00:00"
+			}
+			""".formatted(baseDate.toString());
+
+		mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body1))
+			.andExpect(status().isCreated());
+
+		// Intentar crear segunda actividad de 12:00 a 16:00 (solapa con la primera)
+		String body2 = """
+			{
+			  "title": "Actividad Tarde",
+			  "description": "Segunda actividad que solapa",
+			  "activityType": "OUTDOOR",
+			  "locationName": "Parque B (diferente lugar)",
+			  "latitude": -34.55,
+			  "longitude": -58.40,
+			  "scheduledAt": "%s",
+			  "minParticipants": 3,
+			  "maxParticipants": 8,
+			  "warningAnticipation": "PT12H",
+			  "joinClosesHoursBefore": 6,
+			  "leaveClosesHoursBefore": 3,
+			  "votingClosesHoursBefore": 3,
+			  "requiredQuorum": 2,
+			  "maxRainProbability": 30,
+			  "minTemperature": 15,
+			  "maxTemperature": 30,
+			  "maxWindSpeed": 25,
+			  "maxDaysAfter": 5,
+			  "allowedFrom": "12:00:00",
+			  "allowedTo": "16:00:00"
+			}
+			""".formatted(baseDate.toString());
+
+		mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body2))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("SCHEDULE_CONFLICT"))
+			.andExpect(jsonPath("$.message").value("Ya tiene una actividad programada en ese horario."));
+	}
+
+	@Test
+	void crearActividad_sinConflictoHorarioDiferenteDia() throws Exception {
+		String token = register();
+		
+		// Crear primera actividad
+		createActivity(token, "Actividad Día 1", "DEPORTES", "Parque A", Instant.now().plus(5, ChronoUnit.DAYS));
+		
+		// Crear segunda actividad en otro día (debe funcionar)
+		String body = """
+			{
+			  "title": "Actividad Día 2",
+			  "description": "En otro día",
+			  "activityType": "DEPORTES",
+			  "locationName": "Parque B",
+			  "latitude": -34.60,
+			  "longitude": -58.38,
+			  "scheduledAt": "%s",
+			  "minParticipants": 5,
+			  "maxParticipants": 10,
+			  "warningAnticipation": "PT24H",
+			  "joinClosesHoursBefore": 12,
+			  "leaveClosesHoursBefore": 6,
+			  "votingClosesHoursBefore": 6,
+			  "requiredQuorum": 3,
+			  "maxRainProbability": 40,
+			  "minTemperature": 10,
+			  "maxTemperature": 35,
+			  "maxWindSpeed": 40,
+			  "maxDaysAfter": 7,
+			  "allowedFrom": "10:00:00",
+			  "allowedTo": "14:00:00"
+			}
+			""".formatted(Instant.now().plus(6, ChronoUnit.DAYS).toString());
+
+		mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.externalId").exists());
+	}
+
 	private String register() throws Exception {
 		int n = USER_SEQ.getAndIncrement();
 		MvcResult result = mockMvc.perform(post("/api/auth/register")
