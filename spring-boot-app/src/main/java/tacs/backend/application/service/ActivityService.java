@@ -2,6 +2,9 @@ package tacs.backend.application.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -272,5 +275,65 @@ public class ActivityService {
 		if (!command.scheduledAt().isAfter(Instant.now(clock))) {
 			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
 		}
+		
+		// Validar actividad duplicada (mismo título y organizador) - comentado según spec actualizado
+		// if (activityRepository.existsByTitleAndOrganizerId(command.title(), command.organizerUserId())) {
+		// 	throw new DomainException("DUPLICATE_ACTIVITY", "Ya existe una actividad con este título.", 403);
+		// }
+		
+		// Validar conflictos horarios con actividades existentes del mismo organizador
+		validateScheduleConflicts(command);
+	}
+
+	private void validateScheduleConflicts(CreateActivityCommand command) {
+		LocalDate scheduledDate = command.scheduledAt().atZone(ZoneOffset.UTC).toLocalDate();
+		List<Activity> activitiesOnSameDay = activityRepository.findByOrganizerIdAndScheduledDate(
+			command.organizerUserId(),
+			scheduledDate
+		);
+
+		if (activitiesOnSameDay.isEmpty()) {
+			return;
+		}
+
+		// Obtener la hora de la nueva actividad
+		LocalTime newActivityTime = command.scheduledAt().atZone(ZoneOffset.UTC).toLocalTime();
+		LocalTime newFrom = command.allowedFrom();
+		LocalTime newTo = command.allowedTo();
+
+		// Verificar solapamiento con cada actividad existente
+		for (Activity existing : activitiesOnSameDay) {
+			LocalTime existingTime = existing.getScheduledAt().atZone(ZoneOffset.UTC).toLocalTime();
+			LocalTime existingFrom = existing.getAllowedFrom();
+			LocalTime existingTo = existing.getAllowedTo();
+
+			// Verificar si los rangos horarios se solapan
+			if (timeRangesOverlap(newFrom, newTo, existingFrom, existingTo)) {
+				throw new DomainException(
+					"SCHEDULE_CONFLICT",
+					"Ya tiene una actividad programada en ese horario.",
+					403
+				);
+			}
+
+			// También verificar si scheduledAt cae dentro del rango de la otra actividad
+			if (isTimeBetween(newActivityTime, existingFrom, existingTo) ||
+				isTimeBetween(existingTime, newFrom, newTo)) {
+				throw new DomainException(
+					"SCHEDULE_CONFLICT",
+					"Ya tiene una actividad programada en ese horario.",
+					403
+				);
+			}
+		}
+	}
+
+	private boolean timeRangesOverlap(LocalTime start1, LocalTime end1, LocalTime start2, LocalTime end2) {
+		// Dos rangos se solapan si: start1 < end2 && start2 < end1
+		return start1.isBefore(end2) && start2.isBefore(end1);
+	}
+
+	private boolean isTimeBetween(LocalTime time, LocalTime start, LocalTime end) {
+		return !time.isBefore(start) && !time.isAfter(end);
 	}
 }

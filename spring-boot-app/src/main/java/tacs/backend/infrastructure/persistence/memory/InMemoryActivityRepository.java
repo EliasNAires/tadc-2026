@@ -144,4 +144,35 @@ public class InMemoryActivityRepository implements ActivityRepository {
 			}
 		}
 	}
+
+	@Override
+	public boolean existsByTitleAndOrganizerId(String title, String organizerId) {
+		if (title == null || organizerId == null) {
+			return false;
+		}
+		String normalizedTitle = title.trim().toLowerCase(Locale.ROOT);
+		return byId.values().stream()
+			.anyMatch(activity ->
+				organizerId.equals(activity.getOrganizerId()) &&
+				activity.getTitle() != null &&
+				activity.getTitle().trim().toLowerCase(Locale.ROOT).equals(normalizedTitle)
+			);
+	}
+
+	@Override
+	public List<Activity> findByOrganizerIdAndScheduledDate(String organizerId, LocalDate date) {
+		if (organizerId == null || date == null) {
+			return List.of();
+		}
+		return byId.values().stream()
+			.filter(activity -> organizerId.equals(activity.getOrganizerId()))
+			.filter(activity -> {
+				if (activity.getScheduledAt() == null) {
+					return false;
+				}
+				LocalDate scheduledDay = activity.getScheduledAt().atZone(ZoneOffset.UTC).toLocalDate();
+				return date.equals(scheduledDay);
+			})
+			.toList();
+	}
 }
