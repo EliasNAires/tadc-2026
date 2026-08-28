@@ -38,11 +38,11 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 - [x] GET join sin JWT devuelve datos mínimos para landing
 - [x] Actividad inexistente → 404
 - [x] Índice `participants.userId` actualizado en repositorio (F-003)
-- [ ] Join en actividad cancelada → 409 (`ACTIVITY_ALREADY_CANCELLED`)
-- [ ] Join con votación de reprogramación abierta → 409 (`VOTING_IN_PROGRESS`)
-- [ ] Leave del organizador → 409 (`ORGANIZER_CANNOT_LEAVE`)
-- [ ] Leave en actividad cancelada → 409 (`ACTIVITY_ALREADY_CANCELLED`)
-- [ ] Leave con votación de reprogramación abierta → 409 (`VOTING_IN_PROGRESS`)
+- [x] Join en actividad cancelada → 409 (`ACTIVITY_ALREADY_CANCELLED`)
+- [x] Join con votación de reprogramación abierta → 409 (`VOTING_IN_PROGRESS`)
+- [x] Leave del organizador → 409 (`ORGANIZER_CANNOT_LEAVE`)
+- [x] Leave en actividad cancelada → 409 (`ACTIVITY_ALREADY_CANCELLED`)
+- [x] Leave con votación de reprogramación abierta → 409 (`VOTING_IN_PROGRESS`)
 
 ## Backend (Java 21 / Spring Boot)
 
