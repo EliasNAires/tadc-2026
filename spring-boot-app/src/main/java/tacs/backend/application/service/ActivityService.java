@@ -109,6 +109,15 @@ public class ActivityService {
 		Activity activity = getByExternalId(externalId);
 		Instant now = Instant.now(clock);
 
+		if (activity.getStatus() == ActivityStatus.CANCELADA) {
+			throw new DomainException("ACTIVITY_ALREADY_CANCELLED", "La actividad ya está cancelada.", 409);
+		}
+
+		boolean hasOpenVoting = votingRepository.findOpenByActivityId(activity.getId()).isPresent();
+		if (hasOpenVoting) {
+			throw new DomainException("VOTING_IN_PROGRESS", "No se permiten cambios de participantes mientras hay una votación en curso.", 409);
+		}
+
 		Instant joinDeadline = activity.getScheduledAt().minus(activity.getJoinClosesHoursBefore(), ChronoUnit.HOURS);
 		if (!now.isBefore(joinDeadline)) {
 			throw new DomainException("JOIN_DEADLINE_PASSED", "El plazo para sumarse a la actividad ya venció.", 409);
@@ -135,6 +144,19 @@ public class ActivityService {
 	public void leave(UUID externalId, String userId) {
 		Activity activity = getByExternalId(externalId);
 		Instant now = Instant.now(clock);
+
+		if (userId.equals(activity.getOrganizerId())) {
+			throw new DomainException("ORGANIZER_CANNOT_LEAVE", "El organizador de la actividad no puede darse de baja de la misma.", 409);
+		}
+
+		if (activity.getStatus() == ActivityStatus.CANCELADA) {
+			throw new DomainException("ACTIVITY_ALREADY_CANCELLED", "La actividad ya está cancelada.", 409);
+		}
+
+		boolean hasOpenVoting = votingRepository.findOpenByActivityId(activity.getId()).isPresent();
+		if (hasOpenVoting) {
+			throw new DomainException("VOTING_IN_PROGRESS", "No se permiten cambios de participantes mientras hay una votación en curso.", 409);
+		}
 
 		Instant leaveDeadline = activity.getScheduledAt().minus(activity.getLeaveClosesHoursBefore(), ChronoUnit.HOURS);
 		if (!now.isBefore(leaveDeadline)) {
