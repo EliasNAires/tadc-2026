@@ -27,6 +27,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
+import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.Voting;
+import tacs.backend.domain.model.VotingStatus;
+import tacs.backend.domain.port.ActivityRepository;
+import tacs.backend.domain.port.VotingRepository;
 import tacs.backend.domain.port.WeatherProvider;
 import tacs.backend.infrastructure.weather.WeatherProviderException;
 
@@ -44,6 +49,12 @@ class ActivityFeaturesControllerTest {
 
 	@Autowired
 	private ObjectMapper objectMapper;
+
+	@Autowired
+	private VotingRepository votingRepository;
+
+	@Autowired
+	private ActivityRepository activityRepository;
 
 	@MockitoBean
 	private WeatherProvider weatherProvider;
@@ -419,5 +430,109 @@ class ActivityFeaturesControllerTest {
 			.andExpect(status().isCreated())
 			.andReturn();
 		return UUID.fromString(objectMapper.readTree(result.getResponse().getContentAsString()).get("externalId").asText());
+	}
+
+	@Test
+	void sumarseAActividad_actividadCancelada() throws Exception {
+		String organizerToken = register();
+		UUID externalId = createActivity(organizerToken, "CancelJoin", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		String joinerToken = register();
+
+		// Cancelar la actividad
+		mockMvc.perform(post("/api/activities/{id}/cancel", externalId)
+				.header("Authorization", "Bearer " + organizerToken))
+			.andExpect(status().isOk());
+
+		// Intentar sumarse
+		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("ACTIVITY_ALREADY_CANCELLED"));
+	}
+
+	@Test
+	void sumarseAActividad_votacionEnCurso() throws Exception {
+		String organizerToken = register();
+		UUID externalId = createActivity(organizerToken, "VoteInProgressJoin", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		String joinerToken = register();
+
+		// Buscar la actividad para obtener su ID interno y crear una votación abierta
+		Activity activity = activityRepository.findByExternalId(externalId).orElseThrow();
+		Voting voting = new Voting();
+		voting.setActivityId(activity.getId());
+		voting.setStatus(VotingStatus.OPEN);
+		voting.setOpenedAt(Instant.now());
+		voting.setClosesAt(activity.getScheduledAt().minus(12, ChronoUnit.HOURS));
+		voting.setRequiredQuorum(1);
+		votingRepository.save(voting);
+
+		// Intentar sumarse
+		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("VOTING_IN_PROGRESS"));
+	}
+
+	@Test
+	void bajarseDeActividad_organizador() throws Exception {
+		String organizerToken = register();
+		UUID externalId = createActivity(organizerToken, "OrgLeave", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+
+		// El organizador intenta bajarse
+		mockMvc.perform(delete("/api/activities/{id}/participants/me", externalId)
+				.header("Authorization", "Bearer " + organizerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("ORGANIZER_CANNOT_LEAVE"));
+	}
+
+	@Test
+	void bajarseDeActividad_actividadCancelada() throws Exception {
+		String organizerToken = register();
+		UUID externalId = createActivity(organizerToken, "CancelLeave", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		String joinerToken = register();
+
+		// El invitado se suma
+		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isCreated());
+
+		// Cancelar la actividad
+		mockMvc.perform(post("/api/activities/{id}/cancel", externalId)
+				.header("Authorization", "Bearer " + organizerToken))
+			.andExpect(status().isOk());
+
+		// El invitado intenta bajarse
+		mockMvc.perform(delete("/api/activities/{id}/participants/me", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("ACTIVITY_ALREADY_CANCELLED"));
+	}
+
+	@Test
+	void bajarseDeActividad_votacionEnCurso() throws Exception {
+		String organizerToken = register();
+		UUID externalId = createActivity(organizerToken, "VoteInProgressLeave", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		String joinerToken = register();
+
+		// El invitado se suma
+		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isCreated());
+
+		// Buscar la actividad para obtener su ID interno y crear una votación abierta
+		Activity activity = activityRepository.findByExternalId(externalId).orElseThrow();
+		Voting voting = new Voting();
+		voting.setActivityId(activity.getId());
+		voting.setStatus(VotingStatus.OPEN);
+		voting.setOpenedAt(Instant.now());
+		voting.setClosesAt(activity.getScheduledAt().minus(12, ChronoUnit.HOURS));
+		voting.setRequiredQuorum(1);
+		votingRepository.save(voting);
+
+		// El invitado intenta bajarse
+		mockMvc.perform(delete("/api/activities/{id}/participants/me", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("VOTING_IN_PROGRESS"));
 	}
 }
