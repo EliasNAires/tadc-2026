@@ -239,13 +239,24 @@ class VotingFeaturesControllerTest {
 	@Test
 	void cerrarVotacion_empateConQuorum() throws Exception {
 		String organizerToken = register();
-		Voting voting = openVoting(organizerToken);
-		Activity activity = activityRepository.findById(voting.getActivityId()).orElseThrow();
+		UUID activityExternalId = createActivityNearWindow(organizerToken);
+		Activity activity = activityRepository.findByExternalId(activityExternalId).orElseThrow();
 
 		String participantToken = register();
 		mockMvc.perform(post("/api/activities/{id}/participants", activity.getExternalId())
 				.header("Authorization", "Bearer " + participantToken))
 			.andExpect(status().isCreated());
+
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenReturn(new Forecast(
+				activity.getScheduledAt(),
+				new BigDecimal("95"),
+				new BigDecimal("5"),
+				new BigDecimal("50")
+			));
+		weatherMonitorJob.run();
+
+		Voting voting = votingService.getOpenByActivityExternalId(activityExternalId);
 
 		UUID keep = voting.getOptions().stream()
 			.filter(o -> o.getSource().name().equals("KEEP"))
