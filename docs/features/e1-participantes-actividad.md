@@ -15,7 +15,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 ### Incluye
 - `GET /api/activities/{externalId}/join` — preview público (título, fecha, cupos)
 - `POST /api/activities/{externalId}/participants` — JWT; agrega `{ userId, joinedAt }` embebido; rechaza si `now ≥ scheduledAt − joinClosesHoursBefore`
-  - Validación en POST: rechazar si la actividad está en estado `CANCELADA` (409), si posee una votación de reprogramación abierta (`VOTING_IN_PROGRESS` - 409) o si el usuario ya participa/organiza otra actividad activa con solapamiento horario en la misma fecha (`SCHEDULE_CONFLICT` - 409)
+  - Validación en POST: rechazar si la actividad está en estado `CANCELADA` (409), si posee una votación de reprogramación abierta (`VOTING_IN_PROGRESS` - 409) o si el usuario ya participa/organiza otra actividad activa programada en el mismo horario (`scheduledAt`) (`SCHEDULE_CONFLICT` - 409)
 - `DELETE /api/activities/{externalId}/participants/me` — JWT; remueve participante; rechaza si `now ≥ scheduledAt − leaveClosesHoursBefore`
   - Validación en DELETE: rechazar si el usuario es el organizador de la actividad (`ORGANIZER_CANNOT_LEAVE` - 409), si la actividad está en estado `CANCELADA` (409) o si posee una votación de reprogramación abierta (`VOTING_IN_PROGRESS` - 409)
 - Validación: no superar `maxParticipants`, no duplicar usuario
@@ -43,7 +43,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 - [x] Leave del organizador → 409 (`ORGANIZER_CANNOT_LEAVE`)
 - [x] Leave en actividad cancelada → 409 (`ACTIVITY_ALREADY_CANCELLED`)
 - [x] Leave con votación de reprogramación abierta → 409 (`VOTING_IN_PROGRESS`)
-- [ ] Join con solapamiento horario en otra actividad inscripta del usuario → 409 (`SCHEDULE_CONFLICT`)
+- [x] Join con solapamiento horario en otra actividad inscripta del usuario → 409 (`SCHEDULE_CONFLICT`)
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -131,8 +131,8 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 
 ### SumarseAActividad_conflictoHorario — error
 
-**Given** un usuario con JWT inscripto en una actividad activa el `2026-09-15` de `10:00` a `14:00`
-**When** `POST /api/activities/{externalId}/participants` para sumarse a otra actividad del día `2026-09-15` con horario `12:00` a `16:00`
+**Given** un usuario con JWT inscripto en una actividad activa programada el `2026-09-15T10:00:00Z`
+**When** `POST /api/activities/{externalId}/participants` para sumarse a otra actividad programada en el mismo horario (`2026-09-15T10:00:00Z`)
 **Then** 409 (`SCHEDULE_CONFLICT`)
 
 ### BajarseDeActividad — happy

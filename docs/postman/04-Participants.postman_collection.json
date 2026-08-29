@@ -161,7 +161,7 @@
 					"host": ["{{baseUrl}}"],
 					"path": ["api", "activities", "{{activityExternalId}}", "participants"]
 				},
-				"description": "Join cuando el usuario ya participa u organiza otra actividad activa con horario solapado el mismo día. Debe devolver 409 SCHEDULE_CONFLICT."
+				"description": "Join cuando el usuario ya participa u organiza otra actividad activa programada en el mismo horario (scheduledAt). Debe devolver 409 SCHEDULE_CONFLICT."
 			},
 			"response": []
 		},

@@ -711,4 +711,94 @@ class ActivityFeaturesControllerTest {
 			.andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("VOTING_IN_PROGRESS"));
 	}
+
+	@Test
+	void sumarseAActividad_conflictoHorario() throws Exception {
+		String org1Token = register();
+		String org2Token = register();
+		String joinerToken = register();
+
+		Instant baseDate = Instant.now().plus(5, ChronoUnit.DAYS).truncatedTo(ChronoUnit.DAYS).plus(10, ChronoUnit.HOURS);
+
+		// Actividad 1: 10:00 a 14:00
+		String body1 = """
+			{
+			  "title": "Actividad Mañana",
+			  "description": "Primera actividad",
+			  "activityType": "AIRE_LIBRE",
+			  "locationName": "Parque A",
+			  "latitude": -34.60,
+			  "longitude": -58.38,
+			  "scheduledAt": "%s",
+			  "minParticipants": 2,
+			  "maxParticipants": 10,
+			  "warningAnticipation": "PT24H",
+			  "joinClosesHoursBefore": 1,
+			  "leaveClosesHoursBefore": 1,
+			  "votingClosesHoursBefore": 1,
+			  "requiredQuorum": 2,
+			  "maxRainProbability": 40,
+			  "minTemperature": 10,
+			  "maxTemperature": 35,
+			  "maxWindSpeed": 40,
+			  "maxDaysAfter": 7,
+			  "allowedFrom": "10:00:00",
+			  "allowedTo": "14:00:00"
+			}
+			""".formatted(baseDate.toString());
+
+		MvcResult res1 = mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + org1Token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body1))
+			.andExpect(status().isCreated())
+			.andReturn();
+		UUID act1Id = UUID.fromString(objectMapper.readTree(res1.getResponse().getContentAsString()).get("externalId").asText());
+
+		// Actividad 2: 12:00 a 16:00 (solapada con la primera)
+		String body2 = """
+			{
+			  "title": "Actividad Tarde",
+			  "description": "Segunda actividad",
+			  "activityType": "AIRE_LIBRE",
+			  "locationName": "Parque B",
+			  "latitude": -34.60,
+			  "longitude": -58.38,
+			  "scheduledAt": "%s",
+			  "minParticipants": 2,
+			  "maxParticipants": 10,
+			  "warningAnticipation": "PT24H",
+			  "joinClosesHoursBefore": 1,
+			  "leaveClosesHoursBefore": 1,
+			  "votingClosesHoursBefore": 1,
+			  "requiredQuorum": 2,
+			  "maxRainProbability": 40,
+			  "minTemperature": 10,
+			  "maxTemperature": 35,
+			  "maxWindSpeed": 40,
+			  "maxDaysAfter": 7,
+			  "allowedFrom": "12:00:00",
+			  "allowedTo": "16:00:00"
+			}
+			""".formatted(baseDate.toString());
+
+		MvcResult res2 = mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + org2Token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body2))
+			.andExpect(status().isCreated())
+			.andReturn();
+		UUID act2Id = UUID.fromString(objectMapper.readTree(res2.getResponse().getContentAsString()).get("externalId").asText());
+
+		// El joiner se suma a la primera actividad exitosamente
+		mockMvc.perform(post("/api/activities/{id}/participants", act1Id)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isCreated());
+
+		// El joiner intenta sumarse a la segunda actividad (solapada en el mismo día) -> 409 SCHEDULE_CONFLICT
+		mockMvc.perform(post("/api/activities/{id}/participants", act2Id)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("SCHEDULE_CONFLICT"));
+	}
 }
