@@ -227,3 +227,90 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Decisión:** Variables `:root` (--primary, --muted, --radius, etc.) y componentes utilitarios (.card, .btn, .badge) sin dependencias npm.
 - **Trazabilidad:** ADR-010.
 - **Alternativas descartadas:** CDN de Bootstrap/Tailwind en la propuesta estática.
+
+---
+
+## FED-018 — Copy técnico no visible en la app real (no solo en el mock)
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Pantallas afectadas:** `register.html`, `activity-create.html`, `index.html`, `activity-detail.html` (y sus equivalentes React)
+- **Contexto:** Revisión de la implementación React (`tadc-2026-frontend/src/pages`) encontró que, a diferencia del mock estático (que ya cumple la regla de "sin detalles de implementación" del brandbook), la app real mostraba: mención del rol admin en el registro, el formato `ISO-8601 Duration` en la anticipación de alerta, el endpoint `GET /api/activities/{externalId}/weather` en la card de Pronóstico, y los nombres de parámetro `type / location / date` en la descripción de Filtros.
+- **Decisión:** Extender explícitamente la regla "sin HU/endpoints/detalles de implementación en copy visible" (ya vigente para `docs/frontend/design/*.html`) a la aplicación React real. Ninguna pantalla, mock o implementada, debe mostrar nombres de campo, formatos de datos (ISO-8601), verbos/rutas HTTP, ni menciones a roles/flags técnicos que el usuario no gestiona.
+- **Trazabilidad:** Brandbook — "Qué NO debe aparecer en el HTML de propuesta"; "Tono de copy".
+- **Alternativas descartadas:** Dejar la regla limitada solo al mock estático.
+
+---
+
+## FED-019 — Sección "Plazos y votación" en Crear actividad
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Pantallas afectadas:** `activity-create.html`
+- **Contexto:** Los campos `joinClosesHoursBefore`, `leaveClosesHoursBefore`, `votingClosesHoursBefore` y `requiredQuorum` existen en el contrato de F-005 pero nunca se diseñaron en el mock; la implementación React los agregó por su cuenta con labels iguales a los nombres de campo del backend ("Cierre join (horas antes)", etc.), sin pasar por diseño.
+- **Decisión:** Nueva sección "4. Plazos y votación" (recorriendo "Reprogramación" a sección 5) con labels en español: "Cierre de inscripción (hs antes)", "Cierre de baja (hs antes)", "Cierre de votación (hs antes)", "Quórum requerido" + texto de ayuda "Cantidad mínima de votos para que la votación sea válida." Sin nombres de campo backend visibles.
+- **Trazabilidad:** F-005 (`docs/features/e1-crear-actividad.md`); ADR-019 (quórum = cantidad absoluta).
+- **Alternativas descartadas:** Mantener los labels con nombre de campo crudo; agrupar estos campos dentro de "Reprogramación".
+
+---
+
+## FED-020 — Veredicto climático como badge de 3 estados
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Pantallas afectadas:** `activity-detail.html`
+- **Contexto:** El mock solo mostraba el caso feliz ("Condiciones dentro de lo aceptable...") como texto libre, sin cubrir los tres estados reales de F-008 (`ACCEPTABLE` / `UNACCEPTABLE` / `UNAVAILABLE`). Coincide con el pendiente ya registrado en `docs/features/README.md`: "F-008/F-010 — Badges veredicto clima + estado UNAVAILABLE".
+- **Decisión:** Reemplazar el texto libre por un badge de 3 estados: **Acorde** (verde, `.badge-clima-acorde`), **No acorde** (rojo, `.badge-clima-no-acorde`), **Sin datos disponibles** (gris, `.badge-clima-sin-datos`) — mismo patrón visual que los badges de estado de actividad.
+- **Trazabilidad:** F-008 (`docs/features/e1-consultar-pronostico.md`); pendiente UI cerrado en `docs/features/README.md`.
+- **Alternativas descartadas:** Mostrar el enum del backend (`ACCEPTABLE`/`UNACCEPTABLE`/`UNAVAILABLE`) sin traducir.
+
+---
+
+## FED-021 — Plazos como fecha/hora concreta, no horas relativas
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Pantallas afectadas:** `activity-detail.html`
+- **Contexto:** La implementación React mostraba "Join cierra Xh antes · Leave Xh antes" y la alerta climática como "PT24H" crudo — ambos son detalles de implementación, no información útil por sí sola para decidir si todavía se puede actuar.
+- **Decisión:**
+  - Inscripción/baja/votación: mostrar fecha y hora concreta de cierre, calculada en el cliente a partir de `scheduledAt` menos las horas configuradas (ej. "Podés sumarte hasta el 22 de agosto a las 20:00"). No requiere cambios de contrato backend.
+  - Alerta climática: frase genérica "Te avisamos si el clima empeora, con N horas de anticipación" en vez del valor ISO-8601 crudo.
+  - **Pendiente explícito:** la frase de alerta climática no incluye todavía el día/horario concreto del aviso ("...en tu horario de mañana a las 18:00") porque depende de cuándo corre el monitor de clima, que es F-012 (todavía no implementado). Retomar esta redacción cuando F-012 esté implementado.
+- **Trazabilidad:** F-005 (campos de plazos); F-012 (monitor de clima, pendiente).
+- **Alternativas descartadas:** Mantener el conteo relativo en horas; anticipar una fecha/horario de alerta concretos sin tener F-012 implementado (se descarta por inventar un dato que hoy no existe).
+
+---
+
+## FED-022 — Geocoding interino en Crear actividad mientras no exista el mapa real en React
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada — decisión interina, no reemplaza FED-015
+- **Pantallas afectadas:** ninguna del mock (ya cumple FED-015 con Leaflet real); aplica solo a la implementación React actual (F-010)
+- **Contexto:** El mock (`activity-create.html`) ya integra Leaflet + búsqueda por lugar desde FED-015. La SPA React todavía no integró esa librería: hoy tiene un botón "Fijar punto en el mapa" que ignora el nombre de lugar tipeado y siempre fija las mismas coordenadas de Buenos Aires (CABA), por lo que cualquier actividad creada con un lugar distinto queda geográficamente mal ubicada.
+- **Decisión:** Mientras F-010 no integre el mapa real, derivar lat/lng con un geocoding **determinístico** simple a partir del texto de `locationName` (ej. offset reproducible sobre una coordenada base a partir de un hash del string), para que lugares distintos no colapsen todos en el mismo punto. Es una medida interina explícita, no la solución final.
+- **Trazabilidad:** FED-015 (mapa real, sigue siendo el objetivo); F-010 (SPA, deuda pendiente).
+- **Alternativas descartadas:** Integrar Leaflet en React ahora mismo (excede el alcance de un cambio mínimo); dejar las coordenadas fijas de CABA sin avisar del problema.
+
+---
+
+## FED-023 — Confirmación de acciones destructivas con modal propio (decisión futura, no implementada)
+
+- **Fecha:** 2026-08-29
+- **Estado:** propuesta — no implementar todavía
+- **Pantallas afectadas:** `activity-detail.html` (acción "Cancelar actividad" del organizador, aún no representada en el mock)
+- **Contexto:** La implementación React usa `window.confirm()` nativo del navegador para confirmar la cancelación de una actividad, lo cual rompe la identidad visual de la app (aparece un diálogo del sistema operativo, no de PlanCast).
+- **Decisión:** Se documenta la intención de reemplazarlo, en una iteración futura, por un componente de confirmación propio (ej. `AlertDialog` de shadcn/ui) consistente con el resto de la UI. No se implementa en este momento ni se agrega al mock estático.
+- **Trazabilidad:** Brandbook — identidad visual consistente.
+- **Alternativas descartadas:** Implementarlo ya (fuera de alcance del pedido actual, que lo marcó como innecesario por ahora).
+
+---
+
+## FED-024 — Tipo y organizador legibles en el detalle (constancia de un patrón ya vigente)
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Pantallas afectadas:** `activity-detail.html` (y su equivalente React)
+- **Contexto:** `activity-detail.html` ya mostraba desde su diseño original el patrón "Tipo: {texto legible}" (ej. "Tipo: al aire libre") y "Organiza **{username}**" — nunca un código de catálogo crudo (`AIRE_LIBRE`) ni un ID. La implementación React se había desviado (mostraba `AIRE_LIBRE` sin traducir y el `organizerExternalId` truncado) porque el backend no exponía el username del organizador; recién ahora F-005 agrega `organizerUsername` al contrato y React lo puede consumir. Esta FED no es una decisión nueva — dejaba sin registrar formalmente un patrón que el mock ya tenía, a diferencia de FED-018/020/021 que sí documentaron desvíos con decisión nueva de por medio.
+- **Decisión:** Mantener el patrón ya vigente en el mock: `activityType` siempre se muestra traducido a texto legible (catálogo cerrado ADR-036: "Al aire libre" / "Techada" / "Mixta"), nunca el código crudo; el organizador se identifica por `username`, nunca por `externalId` ni ID interno.
+- **Trazabilidad:** Mock original `activity-detail.html`; F-005 (`organizerUsername`, ADR-036 `activityType`).
+- **Alternativas descartadas:** Ninguna — es la constancia de una decisión ya tomada en el diseño original, no una elección nueva entre opciones.
