@@ -438,8 +438,9 @@ Authorization: Bearer {{token}}
 1. `Join Activity - Duplicate (409)` → Usuario ya inscripto
 2. `Join Activity - Full Capacity (409)` → Cupo lleno
 3. `Join Activity - After Deadline (409)` → Después de joinClosesHoursBefore
-4. `Leave Activity - Not Participant (404)` → Usuario no inscripto
-5. `Leave Activity - After Deadline (409)` → Después de leaveClosesHoursBefore
+4. `Join Activity - Schedule Conflict (409)` → Solapamiento horario con otra actividad inscripta
+5. `Leave Activity - Not Participant (404)` → Usuario no inscripto
+6. `Leave Activity - After Deadline (409)` → Después de leaveClosesHoursBefore
 
 ### Votaciones (403/404/409)
 1. `Add Manual Option - Not Organizer (403)` → Solo organizador puede agregar opciones
