@@ -15,7 +15,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 ### Incluye
 - `GET /api/activities/{externalId}/join` — preview público (título, fecha, cupos)
 - `POST /api/activities/{externalId}/participants` — JWT; agrega `{ userId, joinedAt }` embebido; rechaza si `now ≥ scheduledAt − joinClosesHoursBefore`
-  - Validación en POST: rechazar si la actividad está en estado `CANCELADA` (409) o si posee una votación de reprogramación abierta (`VOTING_IN_PROGRESS` - 409)
+  - Validación en POST: rechazar si la actividad está en estado `CANCELADA` (409), si posee una votación de reprogramación abierta (`VOTING_IN_PROGRESS` - 409) o si el usuario ya participa/organiza otra actividad activa con solapamiento horario en la misma fecha (`SCHEDULE_CONFLICT` - 409)
 - `DELETE /api/activities/{externalId}/participants/me` — JWT; remueve participante; rechaza si `now ≥ scheduledAt − leaveClosesHoursBefore`
   - Validación en DELETE: rechazar si el usuario es el organizador de la actividad (`ORGANIZER_CANNOT_LEAVE` - 409), si la actividad está en estado `CANCELADA` (409) o si posee una votación de reprogramación abierta (`VOTING_IN_PROGRESS` - 409)
 - Validación: no superar `maxParticipants`, no duplicar usuario
@@ -43,6 +43,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 - [x] Leave del organizador → 409 (`ORGANIZER_CANNOT_LEAVE`)
 - [x] Leave en actividad cancelada → 409 (`ACTIVITY_ALREADY_CANCELLED`)
 - [x] Leave con votación de reprogramación abierta → 409 (`VOTING_IN_PROGRESS`)
+- [ ] Join con solapamiento horario en otra actividad inscripta del usuario → 409 (`SCHEDULE_CONFLICT`)
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -73,7 +74,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 | **JWT** | sí — `userId` desde `sub` |
 | **Request** | path `externalId`; body vacío |
 | **Response 201** | `{ "activityExternalId", "participantsCount", "joinedAt" }` |
-| **Errores** | 401; 404; 409 duplicado (`ALREADY_PARTICIPATING`), cupo lleno (`ACTIVITY_FULL`), plazo de join cerrado (`JOIN_DEADLINE_PASSED`), actividad cancelada (`ACTIVITY_ALREADY_CANCELLED`) o votación abierta en curso (`VOTING_IN_PROGRESS`) |
+| **Errores** | 401; 404; 409 duplicado (`ALREADY_PARTICIPATING`), cupo lleno (`ACTIVITY_FULL`), plazo de join cerrado (`JOIN_DEADLINE_PASSED`), actividad cancelada (`ACTIVITY_ALREADY_CANCELLED`), votación abierta en curso (`VOTING_IN_PROGRESS`) o conflicto de horario (`SCHEDULE_CONFLICT`) |
 
 ### `DELETE /api/activities/{externalId}/participants/me`
 
@@ -128,6 +129,12 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 **When** `POST /api/activities/{externalId}/participants` con JWT de un usuario
 **Then** 409 (`VOTING_IN_PROGRESS`)
 
+### SumarseAActividad_conflictoHorario — error
+
+**Given** un usuario con JWT inscripto en una actividad activa el `2026-09-15` de `10:00` a `14:00`
+**When** `POST /api/activities/{externalId}/participants` para sumarse a otra actividad del día `2026-09-15` con horario `12:00` a `16:00`
+**Then** 409 (`SCHEDULE_CONFLICT`)
+
 ### BajarseDeActividad — happy
 
 **Given** el usuario del JWT está inscripto y plazo de leave abierto
@@ -169,7 +176,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/activities/:externalId/join`, botones en `/activities/:externalId` |
-| Componentes | `JoinLanding`, `JoinButton`, `LeaveButton` |
+| Componentes | `JoinLanding`, `JoinButton`, `LeaveButton`, diálogo de confirmación ante conflicto horario |
 | API consumida | `GET /api/activities/{externalId}/join`, `POST /api/activities/{externalId}/participants`, `DELETE /api/activities/{externalId}/participants/me` |
 
 ## Modelo de datos (desnormalizado)
@@ -186,6 +193,7 @@ Actualización atómica del array embebido `participants[]` con `userId` (intern
 - Wireframes: `activity-join.html`, `activity-detail.html` (FED-006).
 - Tests concurrencia: N joins paralelos con cupo limitado.
 - Link invitación usa `externalId` de actividad (UUID).
+- Manejo de `SCHEDULE_CONFLICT` (409): si la API rechaza el join por solapamiento de horario con otra actividad activa inscripta, la UI muestra un diálogo/modal de advertencia permitiendo al usuario decidir si desea darse de baja de la actividad anterior para unirse a la nueva.
 
 ## Trazabilidad
 
