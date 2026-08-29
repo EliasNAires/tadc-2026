@@ -438,7 +438,7 @@ Authorization: Bearer {{token}}
 1. `Join Activity - Duplicate (409)` → Usuario ya inscripto
 2. `Join Activity - Full Capacity (409)` → Cupo lleno
 3. `Join Activity - After Deadline (409)` → Después de joinClosesHoursBefore
-4. `Join Activity - Schedule Conflict (409)` → Solapamiento horario con otra actividad inscripta
+4. `Join Activity - Schedule Conflict (409)` → Horario (`scheduledAt`) coincidente con otra actividad activa inscripta
 5. `Leave Activity - Not Participant (404)` → Usuario no inscripto
 6. `Leave Activity - After Deadline (409)` → Después de leaveClosesHoursBefore
 

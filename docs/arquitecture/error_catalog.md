@@ -65,7 +65,7 @@ Reglas:
 | 403 | `ORGANIZER_REQUIRED` | La operación solo puede realizarla el organizador de la actividad. | F-005, F-012 |
 | 409 | `ORGANIZER_CANNOT_LEAVE` | El organizador de la actividad no puede darse de baja de la misma. | F-007 |
 | 409 | `VOTING_IN_PROGRESS` | No se permiten unirse/bajarse de la actividad mientras exista una votación de reprogramación abierta. | F-007 |
-| 409 | `SCHEDULE_CONFLICT` | El usuario ya participa u organiza otra actividad programada con solapamiento horario en la misma fecha. | F-007 |
+| 409 | `SCHEDULE_CONFLICT` | El usuario ya participa u organiza otra actividad activa programada en el mismo horario (`scheduledAt`). | F-007 |
 
 ## Votaciones y reprogramación
 

@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -136,6 +137,8 @@ public class ActivityService {
 		if (activity.participantsCount() >= activity.getMaxParticipants()) {
 			throw new DomainException("ACTIVITY_FULL", "La actividad alcanzó el cupo máximo de participantes.", 409);
 		}
+
+		validateScheduleConflict(activity, userId);
 
 		List<ActivityParticipant> participants = new ArrayList<>(activity.getParticipants());
 		participants.add(new ActivityParticipant(userId, now));
@@ -303,6 +306,39 @@ public class ActivityService {
 		}
 		if (!command.scheduledAt().isAfter(Instant.now(clock))) {
 			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+	}
+
+	private void validateScheduleConflict(Activity targetActivity, String userId) {
+		if (targetActivity.getScheduledAt() == null) {
+			return;
+		}
+
+		List<Activity> userActivities = new ArrayList<>(activityRepository.findActivitiesByParticipantUserId(userId));
+		for (Activity organizerActivity : activityRepository.findActivitiesByOrganizerId(userId)) {
+			if (userActivities.stream().noneMatch(a -> Objects.equals(a.getExternalId(), organizerActivity.getExternalId()))) {
+				userActivities.add(organizerActivity);
+			}
+		}
+
+		for (Activity existing : userActivities) {
+			if (Objects.equals(existing.getExternalId(), targetActivity.getExternalId())) {
+				continue;
+			}
+			if (existing.getStatus() == ActivityStatus.CANCELADA || existing.getStatus() == ActivityStatus.FINALIZADA) {
+				continue;
+			}
+			if (existing.getScheduledAt() == null) {
+				continue;
+			}
+
+			if (targetActivity.getScheduledAt().equals(existing.getScheduledAt())) {
+				throw new DomainException(
+					"SCHEDULE_CONFLICT",
+					"El usuario ya participa en otra actividad programada en ese horario.",
+					409
+				);
+			}
 		}
 	}
 }
