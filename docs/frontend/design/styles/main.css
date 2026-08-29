@@ -495,6 +495,11 @@ legend {
 .badge-cancelada { background: #fee2e2; color: #b91c1c; }
 .badge-finalizada { background: #eef2f8; color: #5a6577; }
 
+/* Veredicto climático (FED-020) */
+.badge-clima-acorde { background: #dcfce7; color: #15803d; }
+.badge-clima-no-acorde { background: #fee2e2; color: #b91c1c; }
+.badge-clima-sin-datos { background: #eef2f8; color: #5a6577; }
+
 /* Activity list */
 .activity-item {
   display: flex;

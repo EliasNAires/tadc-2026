@@ -20,16 +20,13 @@ Worker `@Scheduled` cada 10 min (ADR-020). Solo considera actividades `CONFIRMAD
 - Caso de uso `AbrirVotacion` → insert `votings` con `closesAt` y `requiredQuorum` copiados de la actividad
 - Endpoint organizador: `POST /api/activities/{externalId}/rescheduling-options` (alternativa manual)
 - Emisión de eventos/notificaciones hacia F-014
-- UI: banner “votación abierta” en detalle + link a votar (FED-007)
+- UI: banner “votación abierta” en detalle + link a votar (FED-007); bloque de alternativa manual del organizador (FED-025)
 
 ### No incluye
 - Registro de votos (F-013)
 - Cierre automático votación (F-013)
 - Canal Telegram de alertas (F-018)
 - Definición de cantidad máxima / granularidad de slots automáticos *(§10 pendiente)*
-
-### Pendiente UI (wireframe)
-- Formulario / control para que el **organizador agregue alternativa manual** mientras la votación está abierta
 
 ## Criterios de aceptación
 
@@ -38,10 +35,10 @@ Worker `@Scheduled` cada 10 min (ADR-020). Solo considera actividades `CONFIRMAD
 - [x] Clima favorable → no abre votación
 - [x] Clima desfavorable → crea `voting` con ≥1 opción `AUTOMATIC` **y** una `KEEP`
 - [x] `closesAt` = `scheduledAt − votingClosesHoursBefore`; `requiredQuorum` entero copiado de la actividad
-- [x] Organizador puede agregar alternativa manual mientras votación abierta *(API + UI pendiente wireframe)*
+- [x] Organizador puede agregar alternativa manual mientras votación abierta
 - [x] Observaciones append en `weatherObservations`
 - [x] Proveedor caído: failover F-008; si fallan los tres, no abre votación ni corrompe estado (log + reintento en el próximo ciclo)
-- [ ] Detalle muestra alert de votación abierta con enlace a `/votings/:id`
+- [x] Detalle muestra alert de votación abierta con enlace a `/votings/:id`
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -109,8 +106,8 @@ Workers `@Scheduled` **no** usan JWT.
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/activities/:externalId` — banner votación abierta |
-| Componentes | `VotingAlert`, link a `/votings/:externalId`; **pendiente:** UI alternativa manual organizador |
-| API consumida | `GET /api/votings/open?activity=...`, `POST /api/activities/{externalId}/rescheduling-options` *(cuando exista UI)* |
+| Componentes | Card "Votación abierta" en `ActivityDetailPage`; **botón "Ver alternativas y votar" deshabilitado** (link a `/votings/:externalId`, pantalla de F-013 aún sin implementar en React — ver Notas técnicas) y formulario de alternativa manual (solo organizador) |
+| API consumida | `GET /api/votings/open?activity=...`, `POST /api/activities/{externalId}/rescheduling-options` |
 
 ## Modelo de datos (desnormalizado)
 
@@ -123,9 +120,12 @@ Crea `votings` con `options[]` `{ externalId, proposedAt, source }` (`AUTOMATIC`
 
 ## Notas técnicas
 
-- Idempotencia: clave `(activityId, weatherEventId)` o hash de observación.
+- Idempotencia: no se usa una clave `(activityId, weatherEventId)` ni hash de observación. `WeatherMonitorJob` descarta como candidata cualquier actividad que ya tenga una votación `OPEN` (`votingRepository.findOpenByActivityId`) **antes** de consultar el clima — alcanza porque la regla real es "nunca dos votaciones abiertas para la misma actividad", no "no reaccionar dos veces al mismo evento climático". Suficiente en el alcance actual: servicio único, sin múltiples instancias del scheduler corriendo en paralelo (ADR-011).
+- 2026-08-29: agregados tests que faltaban (`VotingFeaturesControllerTest`: clima favorable no abre, proveedor caído no abre ni rompe, observaciones persistidas; `AlternativesGeneratorTest` unitario: máx. 3 slots, `maxDaysAfter` chico, `allowedTo <= allowedFrom`).
 - ADR-003: monitor desacoplado lógicamente, mismo JVM (ADR-011).
-- Wireframe parcial: `activity-detail.html` (banner); falta bloque organizador.
+- 2026-08-29: implementado en React el banner de votación abierta y el bloque de alternativa manual del organizador en `ActivityDetailPage.tsx` (FED-025), consumiendo `GET /api/votings/open` y `POST .../rescheduling-options`. Wireframe: `activity-detail.html`.
+- **El botón "Ver alternativas y votar" está deshabilitado a propósito**: navega a `/votings/:externalId`, que es la pantalla de **F-013**, y esa pantalla no está implementada en React todavía (F-013 no tiene `VotingPage` real pese a figurar "Done" en su doc — ver nota en `e2-votaciones.md`). Reactivar el botón cuando F-013 tenga su UI real.
+- El bloque de alternativa manual muestra el rango exacto de reprogramación (`scheduledAt` a `scheduledAt + maxDaysAfter` días, horario `allowedFrom`–`allowedTo`) calculado en el cliente, sin cambios de contrato backend — antes no se explicitaba en ningún lado de la UI.
 - **§10 defaults E2 (implementación):** máx. 3 slots `AUTOMATIC`, granularidad horaria dentro de `[allowedFrom, allowedTo]`, acotados por `maxDaysAfter` (ver `AlternativesGenerator`).
 
 ## Trazabilidad

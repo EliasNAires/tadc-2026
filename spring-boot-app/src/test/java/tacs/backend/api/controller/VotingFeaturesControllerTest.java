@@ -64,6 +64,9 @@ class VotingFeaturesControllerTest {
 	@Autowired
 	private VotingCloserJob votingCloserJob;
 
+	@Autowired
+	private tacs.backend.domain.port.WeatherObservationRepository weatherObservationRepository;
+
 	@MockitoBean
 	private WeatherProvider weatherProvider;
 
@@ -129,6 +132,65 @@ class VotingFeaturesControllerTest {
 				.header("Authorization", "Bearer " + token))
 			.andExpect(status().isNotFound())
 			.andExpect(jsonPath("$.code").value("OPEN_VOTING_NOT_FOUND"));
+	}
+
+	@Test
+	void monitorClimaFavorable_noAbre() throws Exception {
+		String token = register();
+		UUID activityId = createActivityNearWindow(token);
+		Activity activity = activityRepository.findByExternalId(activityId).orElseThrow();
+
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenReturn(new Forecast(
+				activity.getScheduledAt(),
+				new BigDecimal("10"),
+				new BigDecimal("20"),
+				new BigDecimal("10")
+			));
+
+		weatherMonitorJob.run();
+
+		mockMvc.perform(get("/api/votings/open")
+				.param("activity", activityId.toString())
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("OPEN_VOTING_NOT_FOUND"));
+	}
+
+	@Test
+	void monitorProveedorCaido_noAbreNiRompe() throws Exception {
+		String token = register();
+		UUID activityId = createActivityNearWindow(token);
+
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenThrow(new tacs.backend.infrastructure.weather.WeatherProviderException("all providers failed"));
+
+		weatherMonitorJob.run();
+
+		mockMvc.perform(get("/api/votings/open")
+				.param("activity", activityId.toString())
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("OPEN_VOTING_NOT_FOUND"));
+	}
+
+	@Test
+	void monitorPersisteObservaciones() throws Exception {
+		String token = register();
+		UUID activityId = createActivityNearWindow(token);
+		Activity activity = activityRepository.findByExternalId(activityId).orElseThrow();
+
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenReturn(new Forecast(
+				activity.getScheduledAt(),
+				new BigDecimal("10"),
+				new BigDecimal("20"),
+				new BigDecimal("10")
+			));
+
+		weatherMonitorJob.run();
+
+		assertThat(weatherObservationRepository.findByActivityId(activity.getId())).isNotEmpty();
 	}
 
 	@Test
