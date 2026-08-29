@@ -1,6 +1,7 @@
 package tacs.backend.api.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -472,6 +473,18 @@ class ActivityFeaturesControllerTest {
 				.header("Authorization", "Bearer " + token))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.evaluation").value("UNAVAILABLE"));
+	}
+
+	@Test
+	void consultarActividad_incluyeOrganizerUsername() throws Exception {
+		String token = register();
+		UUID externalId = createActivity(token, "ConOrganizador", "AIRE_LIBRE", "Parque", Instant.now().plus(5, ChronoUnit.DAYS));
+
+		mockMvc.perform(get("/api/activities/{id}", externalId).header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.organizerExternalId").exists())
+			.andExpect(jsonPath("$.organizerUsername").isNotEmpty())
+			.andExpect(jsonPath("$.organizerUsername").value(startsWith("user")));
 	}
 
 	private String register() throws Exception {

@@ -31,6 +31,7 @@ public record ActivityResponse(
 	LocalTime allowedFrom,
 	LocalTime allowedTo,
 	UUID organizerExternalId,
+	String organizerUsername,
 	int participantsCount,
 	Instant createdAt,
 	Instant updatedAt

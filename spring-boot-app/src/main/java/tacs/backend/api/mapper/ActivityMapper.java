@@ -18,10 +18,10 @@ public final class ActivityMapper {
 	}
 
 	public static ActivityResponse toResponse(Activity activity, User organizer) {
-		return toResponse(activity, organizer.getExternalId());
+		return toResponse(activity, organizer.getExternalId(), organizer.getUsername());
 	}
 
-	public static ActivityResponse toResponse(Activity activity, UUID organizerExternalId) {
+	public static ActivityResponse toResponse(Activity activity, UUID organizerExternalId, String organizerUsername) {
 		return new ActivityResponse(
 			activity.getExternalId(),
 			activity.getTitle(),
@@ -47,6 +47,7 @@ public final class ActivityMapper {
 			activity.getAllowedFrom(),
 			activity.getAllowedTo(),
 			organizerExternalId,
+			organizerUsername,
 			activity.participantsCount(),
 			activity.getCreatedAt(),
 			activity.getUpdatedAt()
