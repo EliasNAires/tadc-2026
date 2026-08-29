@@ -329,7 +329,7 @@ class VotingFeaturesControllerTest {
 			{
 			  "title": "VoteAct",
 			  "description": "desc",
-			  "activityType": "OUTDOOR",
+			  "activityType": "AIRE_LIBRE",
 			  "locationName": "Parque",
 			  "latitude": -34.60,
 			  "longitude": -58.38,

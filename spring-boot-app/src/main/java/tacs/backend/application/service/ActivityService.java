@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -30,6 +31,9 @@ import tacs.backend.domain.port.VotingRepository;
 
 @Service
 public class ActivityService {
+
+	/** Catálogo cerrado de activityType (ADR-036, consigna §3.1); whitelist ampliable sin migración. */
+	private static final Set<String> ACTIVITY_TYPES = Set.of("AIRE_LIBRE", "TECHADA", "MIXTA");
 
 	private final ActivityRepository activityRepository;
 	private final UserRepository userRepository;
@@ -289,6 +293,12 @@ public class ActivityService {
 			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
 		}
 		if (command.maxParticipants() < command.minParticipants()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		if (command.activityType() == null || !ACTIVITY_TYPES.contains(command.activityType().trim())) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		if (command.requiredQuorum() < command.minParticipants() || command.requiredQuorum() > command.maxParticipants()) {
 			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
 		}
 		if (!command.scheduledAt().isAfter(Instant.now(clock))) {

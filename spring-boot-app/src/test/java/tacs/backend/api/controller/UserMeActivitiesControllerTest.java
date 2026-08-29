@@ -116,7 +116,7 @@ class UserMeActivitiesControllerTest {
 			{
 			  "title": "%s",
 			  "description": "desc",
-			  "activityType": "OUTDOOR",
+			  "activityType": "AIRE_LIBRE",
 			  "locationName": "Parque",
 			  "latitude": -34.60,
 			  "longitude": -58.38,

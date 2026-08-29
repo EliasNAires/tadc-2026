@@ -3,7 +3,7 @@
 - **ID:** F-005
 - **Entrega:** 1
 - **Estado:** Done
-- **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021, ADR-024, ADR-031, ADR-032, ADR-034
+- **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021, ADR-024, ADR-031, ADR-032, ADR-034, ADR-035, ADR-036
 
 ## Descripción
 
@@ -13,7 +13,7 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta, p
 
 ### Incluye
 - `POST /api/activities` con JWT
-- Validaciones: título, tipo, ubicación (`locationName` + **lat/lng obligatorias**), `scheduledAt`, min/max participantes
+- Validaciones: título, `activityType` (catálogo cerrado `AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036), ubicación (`locationName` + **lat/lng obligatorias**), `scheduledAt`, min/max participantes
 - Campos embebidos: `maxRainProbability`, temperaturas, viento, `warningAnticipation`, `joinClosesHoursBefore`, `leaveClosesHoursBefore`, `votingClosesHoursBefore`, `requiredQuorum`, `maxDaysAfter`, `allowedFrom`/`allowedTo`
 - `organizerId` desde JWT; generación `externalId`
 - `participants[]` se inicializa con el organizador; el organizador cuenta para capacidad, mínimo, quórum y votaciones
@@ -33,6 +33,8 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta, p
 - [ ] `maxParticipants` < `minParticipants` → 400
 - [ ] Sin `latitude` o `longitude` → 400 (ADR-034)
 - [ ] `scheduledAt` debe ser una fecha futura → 400 (error de validación)
+- [x] `requiredQuorum` fuera del rango [`minParticipants`, `maxParticipants`] → 400 (ADR-035)
+- [x] `activityType` fuera del catálogo cerrado (`AIRE_LIBRE` \| `TECHADA` \| `MIXTA`) → 400 (ADR-036)
 - [ ] Reglas climáticas y política persistidas en el mismo documento (memoria)
 - [ ] `GET /api/activities/{externalId}` devuelve actividad creada con reglas embebidas
 - [ ] Organizador cancela con `POST .../cancel` antes del plazo de leave → `CANCELADA` (ADR-031)
@@ -61,13 +63,15 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 | **JWT** | sí |
 | **Request** | body JSON abajo; `organizerId` **no** se envía (sale de `sub`); header `Authorization: Bearer` |
 | **Response 201** | actividad creada (mismo shape que GET detalle); `status`: `PROPUESTA`; `externalId` UUID |
-| **Errores** | 401 sin/invalid JWT; 400 validación (p. ej. `maxParticipants` &lt; `minParticipants`, lat/lng ausentes) |
+| **Errores** | 401 sin/invalid JWT; 400 validación (p. ej. `maxParticipants` &lt; `minParticipants`, lat/lng ausentes, `activityType` fuera de catálogo) |
+
+`activityType` acepta únicamente `AIRE_LIBRE` \| `TECHADA` \| `MIXTA` (catálogo cerrado, ADR-036; consigna §3.1).
 
 ```json
 {
   "title": "string",
   "description": "string",
-  "activityType": "string",
+  "activityType": "AIRE_LIBRE",
   "locationName": "string",
   "latitude": 0,
   "longitude": 0,
@@ -139,6 +143,18 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 **When** `POST /api/activities`
 **Then** 400 y código de error `VALIDATION_ERROR`
 
+### CrearActividad_quorumFueraDeRango — error
+
+**Given** JWT y `requiredQuorum` fuera del rango [`minParticipants`, `maxParticipants`]
+**When** `POST /api/activities`
+**Then** 400 y código de error `VALIDATION_ERROR`
+
+### CrearActividad_tipoInvalido — error
+
+**Given** JWT y `activityType` fuera del catálogo `AIRE_LIBRE` \| `TECHADA` \| `MIXTA`
+**When** `POST /api/activities`
+**Then** 400 y código de error `VALIDATION_ERROR` (ADR-036)
+
 ### ConsultarActividad — happy
 
 **Given** una actividad persistida
@@ -162,7 +178,7 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/activities/new` |
-| Componentes | Formulario en grupos (FED-015): datos, ubicación (mapa Leaflet/CARTO o equivalente React), clima, plazos join/leave, reprogramación; lat/lng ocultos |
+| Componentes | Formulario en grupos (FED-015): datos, ubicación (mapa Leaflet/CARTO o equivalente React), clima, plazos join/leave, reprogramación; lat/lng ocultos; validación cliente de `requiredQuorum` ∈ [minParticipants, maxParticipants] (ADR-035) antes de enviar, además de la del backend |
 | API consumida | `POST /api/activities`, `POST /api/activities/{externalId}/cancel` — Bearer |
 
 ## Modelo de datos (desnormalizado)
@@ -179,6 +195,8 @@ Documento `activities` según DER-B: campos de WeatherRule y ReschedulingPolicy 
 - Alinear formulario con `activity-create.html` (FED-005, FED-015).
 - Tests dominio: validación rangos climáticos sin infraestructura.
 - `scheduledAt` en UTC o zona configurable; documentar en API.
+- `requiredQuorum` debe validarse contra `minParticipants`/`maxParticipants` (inclusive en ambos extremos) al crear la actividad — regla cerrada por ADR-035 (extiende ADR-019); no se revalida en tiempo de votación.
+- `activityType` es catálogo cerrado (`AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036) — string plano en persistencia, sin migración si se agrega un valor nuevo a la whitelist más adelante. Reemplaza el string libre documentado antes en `data_model.md`.
 
 ## Trazabilidad
 

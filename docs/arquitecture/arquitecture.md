@@ -472,11 +472,12 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | RB-06 | Solo participantes votan                                       | Autorización en RegistrarVoto                         |
 | RB-07 | Resolución al cerrar: reprogramar, **mantener** o cancelar (ADR-019); empate con quórum → cancelar (ADR-030) | Motor de votaciones + planificador; `closesAt` = `scheduledAt` − horas configuradas |
 | RB-09 | Un voto por usuario; **cambio de voto permitido** (ADR-019) | Unicidad `(votingId, userId)`; update, no segundo insert |
-| RB-10 | Quórum = cantidad absoluta de votos (ADR-019) | `requiredQuorum` entero en Activity/Voting |
+| RB-10 | Quórum = cantidad absoluta de votos (ADR-019); acotado entre `minParticipants` y `maxParticipants` (ADR-035) | `requiredQuorum` entero en Activity/Voting; validado al crear |
 | RB-11 | Caché clima: geohash 5, TTL 1 h (ADR-020) | Puerto de clima; agrupación en monitor |
 | RB-12 | Monitor cada 10 minutos (ADR-020); ventana por `warningAnticipation` (ADR-032) | `WeatherMonitorJob` `@Scheduled` |
 | RB-13 | Plazos join/leave por actividad; cancelación manual antes del leave (ADR-031) | `joinClosesHoursBefore`, `leaveClosesHoursBefore` |
 | RB-14 | Lat/lng obligatorias en el alta (ADR-034) | Validación en CreateActivity |
+| RB-15 | `activityType` restringido a catálogo cerrado: `AIRE_LIBRE` / `TECHADA` / `MIXTA` (ADR-036) | Validación en CreateActivity; filtro exacto en búsqueda (F-006) |
 | RB-08 | Consistencia actividad–participantes–votaciones–notificaciones | Transacciones o compensación; idempotencia en monitor |
 
 
@@ -551,6 +552,7 @@ Puntos **aún abiertos**. Lo cerrado está en ADRs (incl. ADR-018…029; ADR-030
 
 - ~~Cierre~~ → `closesAt` = inicio de actividad menos `votingClosesHoursBefore` (configurable al crear; ADR-019).
 - ~~Quórum~~ → entero absoluto (ADR-019).
+- ~~Rango válido de `requiredQuorum`~~ → entre `minParticipants` y `maxParticipants`, inclusive (ADR-035).
 - ~~Un voto / cambio~~ → un voto por usuario; cambio permitido (ADR-019).
 - ~~Desempate~~ → empate con quórum → **sin ganador**, actividad `CANCELADA` (ADR-030).
 
@@ -702,7 +704,7 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |
 | DER | Desnormalizado — opción B (ADR-013) |
 | Persistencia E2+ | **MongoDB 7.0** (ADR-017, ADR-025); dev/test vía `spring-boot-docker-compose` (ADR-026) |
-| Votaciones | Quórum absoluto; un voto con cambio; cierre X h antes; reprogramar / mantener / cancelar (ADR-019); empate con quórum → cancelar (ADR-030) |
+| Votaciones | Quórum absoluto, acotado entre `minParticipants` y `maxParticipants` (ADR-019, ADR-035); un voto con cambio; cierre X h antes; reprogramar / mantener / cancelar (ADR-019); empate con quórum → cancelar (ADR-030) |
 | Actividad | Plazos `joinClosesHoursBefore` / `leaveClosesHoursBefore`; cancelación manual antes del leave (ADR-031); lat/lng obligatorias (ADR-034) |
 | Clima / monitor | Caché geohash 5 + TTL 1 h; worker cada 10 min (ADR-020); ventana por `warningAnticipation` (ADR-032) |
 | Notificaciones | UI in-app + Telegram (ADR-033) |
