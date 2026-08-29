@@ -314,3 +314,15 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Decisión:** Mantener el patrón ya vigente en el mock: `activityType` siempre se muestra traducido a texto legible (catálogo cerrado ADR-036: "Al aire libre" / "Techada" / "Mixta"), nunca el código crudo; el organizador se identifica por `username`, nunca por `externalId` ni ID interno.
 - **Trazabilidad:** Mock original `activity-detail.html`; F-005 (`organizerUsername`, ADR-036 `activityType`).
 - **Alternativas descartadas:** Ninguna — es la constancia de una decisión ya tomada en el diseño original, no una elección nueva entre opciones.
+
+---
+
+## FED-025 — Alternativa manual del organizador dentro de la votación abierta
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Pantallas afectadas:** `activity-detail.html`
+- **Contexto:** F-012 permite al organizador agregar una alternativa manual (fecha/hora propia) mientras hay una votación `OPEN`, pero el mock nunca tuvo ese bloque diseñado — quedaba marcado como "Pendiente UI" en `docs/features/e2-monitor-clima-votacion.md`. La sección "Votación abierta" solo mostraba el link a votar.
+- **Decisión:** Agregar, dentro de la misma card "Votación abierta", un bloque separado por un divisor: título corto ("¿Organizás vos esta actividad?"), un único campo de fecha/hora (`datetime-local`) y un botón "Agregar alternativa". Sin validar visualmente el rango de la política de reprogramación en el mock (eso lo hace el backend) — el texto de ayuda solo menciona que la fecha debe estar dentro de la política del organizador. El bloque convive con el link "Ver alternativas y votar", no lo reemplaza.
+- **Trazabilidad:** F-012 (`docs/features/e2-monitor-clima-votacion.md`) — CA "Organizador puede agregar alternativa manual mientras votación abierta"; `POST /api/activities/{externalId}/rescheduling-options`.
+- **Alternativas descartadas:** Modal separado para la alternativa manual (se descarta por agregar un paso extra a una acción simple de un solo campo); mezclar el campo con el formulario de `activity-create.html` (son flujos distintos: alta vs. alternativa sobre una actividad ya existente).
