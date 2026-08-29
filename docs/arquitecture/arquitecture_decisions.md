@@ -238,7 +238,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 ## ADR-019 — Resolución de votación: mantener, quórum absoluto, un voto con cambio, cierre configurable
 
 - **Fecha:** 2026-08-24
-- **Estado:** aceptada
+- **Estado:** aceptada — rango válido de `requiredQuorum` extendido por **ADR-035**
 - **Contexto:** El PDF (p. 2, objetivo) dice que según la votación la actividad se reprograma, **se mantiene** o se cancela. La HU-11 solo habla de reprogramar o cancelar por quórum. Había que fijar unidad de quórum, unicidad de voto, cambio de voto y cuándo cierra la votación. El número **018** ya estaba tomado por versiones de Java/Spring Boot.
 - **Decisión:**
   - **Tres resultados:** reprogramar (alternativa con quórum), **mantener fecha original** (opción explícita `KEEP_ORIGINAL` / `source: KEEP` en `options[]` con `proposedAt` = `scheduledAt` actual), o cancelar si **ninguna** opción alcanza quórum (HU-11).
@@ -456,3 +456,29 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Decisión:** `latitude` y `longitude` son **obligatorias** en `POST /api/activities`. No se admite actividad solo con `locationName`. La ubicación en UI se resuelve siempre a coordenadas (mapa / geocodificación en el cliente o al armar el body); el backend valida presencia y rango de coords y consulta clima solo por lat/lng.
 - **Consecuencias:** Elimina geocoder server-side obligatorio y el pendiente de §10 Caché. F-005/F-008 asumen coords siempre presentes. `locationName` sigue siendo el rótulo legible.
 - **Alternativas descartadas:** geocodificar en backend desde `locationName` cuando falten coords; permitir alta sin coordenadas.
+
+---
+
+## ADR-035 — Rango válido de `requiredQuorum` respecto a la capacidad de la actividad
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada — extiende ADR-019 (no la reemplaza)
+- **Contexto:** ADR-019 fija `requiredQuorum` como cantidad absoluta de votos, configurada al crear la actividad, pero no acota su valor respecto a `minParticipants`/`maxParticipants`. Sin este límite se puede crear una actividad con `requiredQuorum` inalcanzable (mayor a `maxParticipants`, ninguna votación podría cerrar con ganador) o trivial (menor a `minParticipants`, siempre alcanzado apenas se llega al mínimo de participantes). La especificación funcional deja el quórum como decisión abierta del equipo (`tacs_2026c2_especificacion.md`, líneas 192 y 1041–1042: *"la definición exacta de quórum mínimo... no está especificada en la consigna y deberá definirse como decisión funcional del equipo"*), no hay conflicto con el PDF.
+- **Decisión:** Al crear la actividad, `requiredQuorum` debe cumplir `minParticipants ≤ requiredQuorum ≤ maxParticipants` (**inclusive en ambos extremos**). Fuera de ese rango, `POST /api/activities` responde 400 (`VALIDATION_ERROR`). El organizador cuenta como participante para este rango igual que para capacidad y votaciones (ADR-013 / ya vigente). No se revalida en tiempo de votación: el rango se fija una sola vez, al crear la actividad (igual que el resto de los plazos de ADR-019/ADR-031).
+- **Consecuencias:** F-005 (`CreateActivity`) agrega esta validación junto a la de `maxParticipants ≥ minParticipants`. No afecta el cierre de votación (`VotingCloserJob`, F-013) ni el DER — `requiredQuorum` sigue siendo el mismo entero copiado de `Activity` a `Voting` al abrir. No aplica a actividades ya existentes creadas antes de esta ADR (no hay migración retroactiva en el alcance del TP).
+- **Alternativas descartadas:** dejar el rango sin acotar (riesgo de quórum inalcanzable o trivial, ya observado en revisión de F-006); acotar solo el límite superior (`≤ maxParticipants`) sin piso inferior — se descarta porque un quórum menor a `minParticipants` no cumple ningún propósito de validación real, siempre se cumple apenas la actividad pasa a `CONFIRMADA`; revalidar el rango dinámicamente si cambia `participantsCount` — se descarta porque `minParticipants`/`maxParticipants` son fijos desde la creación (no hay edición parcial en el alcance de F-005) y agregaría complejidad sin beneficio.
+
+---
+
+## ADR-036 — Catálogo cerrado de `activityType`
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Contexto:** La consigna (§3.1) fija un catálogo concreto al describir el alta de actividad: *"tipo de actividad: al aire libre / techada / mixta"*. `data_model.md` documentaba `activityType` como string libre con ejemplos distintos (`outdoor`, `running`, `mixed`), y el código (`Activity.activityType`, `CreateActivityRequest.activityType`) es un `String` sin validar — contradice la consigna, no una decisión de equipo ya tomada, y salió a la luz en la revisión de F-006/Explorar (filtro case-sensitive sobre texto libre).
+- **Decisión:**
+  - `activityType` pasa a ser un **catálogo cerrado**, con estos tres valores canónicos al cierre de esta ADR: **`AIRE_LIBRE`**, **`TECHADA`**, **`MIXTA`**. Se eligen en español mayúsculas por consistencia con el enum ya establecido `ActivityStatus` (`PROPUESTA`, `CONFIRMADA`, ...) del mismo agregado `Activity` — no `OUTDOOR`/`INDOOR`/`MIXED` en inglés, que introduciría una segunda convención de nombres dentro del mismo documento.
+  - `POST /api/activities` valida `activityType` contra el catálogo; valor fuera del catálogo → 400 (`VALIDATION_ERROR`).
+  - `GET /api/activities` (búsqueda, F-006) sigue comparando `activityType` de forma exacta (ya definido en F-006), ahora sobre un dominio de valores finito y conocido — deja de ser relevante la sensibilidad a mayúsculas/minúsculas porque el cliente ofrece los valores válidos (dropdown), no texto libre.
+  - **Extensible sin romper compatibilidad:** agregar un valor nuevo al catálogo (p. ej. si más adelante se necesita una categoría adicional) es una whitelist ampliable en el validador — no requiere migración de datos porque se persiste como string plano, no como tipo enumerado a nivel de motor. Actividades ya creadas con valores previos al cierre de esta ADR no se migran retroactivamente (fuera de alcance del TP).
+- **Consecuencias:** `data_model.md` y este documento se actualizan. F-005 (creación) agrega validación + CA + error 400. F-006 (búsqueda) aclara que el filtro opera sobre el catálogo. Frontend (F-010): `<select>` en vez de texto libre en creación y en el filtro de Explorar — el wireframe (`activity-create.html`) ya tenía esto bien resuelto con estas mismas 3 categorías (en español legible), el desvío estaba solo en `data_model.md` y en el código React.
+- **Alternativas descartadas:** mantener `activityType` como string libre (contradice la consigna, ya generó una divergencia real entre mock y código); usar códigos en inglés (`OUTDOOR`/`INDOOR`/`MIXED`) — se descarta por consistencia de nomenclatura con `ActivityStatus`; validar solo en frontend sin validar en backend — se descarta porque el backend es la fuente de verdad y la API queda abierta a valores inválidos vía llamadas directas.

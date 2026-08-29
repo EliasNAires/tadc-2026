@@ -103,7 +103,7 @@ Documentado en convención de identificadores arriba. Atributos: `id`, `external
 | `organizerId` | string FK → User.id | Usuario que creó y administra la actividad. |
 | `title` | string | Título breve (obligatorio al crear). |
 | `description` | string | Detalle libre; puede estar vacío. |
-| `activityType` | string | Tipo o categoría (`outdoor`, `running`, `mixed`); usado en filtros. |
+| `activityType` | string (catálogo cerrado) | `AIRE_LIBRE` \| `TECHADA` \| `MIXTA` (ADR-036, consigna §3.1); usado en filtros por igualdad exacta. Extensible agregando valores a la whitelist del validador, sin migración de datos. |
 | `locationName` | string | Nombre legible del lugar. |
 | `latitude` | decimal | Coordenada para consultas meteorológicas. **Obligatoria** en el alta (ADR-034). |
 | `longitude` | decimal | Coordenada complementaria. **Obligatoria** en el alta (ADR-034). |
