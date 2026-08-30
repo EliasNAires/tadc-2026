@@ -13,8 +13,8 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 ## Alcance
 
 ### Incluye
-- `/login` — username + password → `POST /api/auth/login` (layout auth split; ADR-027)
-- `/register` — perfil + password → `POST /api/auth/register` (sin campo admin; `admin: false`)
+- `/login` — email + password → `POST /api/auth/login` (layout auth split; ADR-027)
+- `/signup` — email + password → `POST /api/auth/signup` (sin campo de rol; `role: USER`) — ADR-039
 - `/` — explorar + filtros tipo/ubicación/fecha → `GET /api/activities`
 - `/activities/new` — formulario: datos, ubicación/mapa (coords), clima, `warningAnticipation`, plazos `joinClosesHoursBefore`/`leaveClosesHoursBefore`, cierre votación y quórum → `POST /api/activities` (FED-015, ADR-019, ADR-031)
 - `/activities/:externalId` — detalle, pronóstico, join/leave, cancelar (organizador), link invitar, banner votación si aplica

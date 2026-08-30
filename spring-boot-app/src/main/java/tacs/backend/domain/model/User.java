@@ -10,7 +10,7 @@ import tacs.backend.domain.DomainException;
 /**
  * Usuario del sistema.
  *
- * <p>Identidad única por {@code id} (UUID) generado en el dominio, no por la base (ADR-035):
+ * <p>Identidad única por {@code id} (UUID) generado en el dominio, no por la base (ADR-037):
  * el id viaja en el claim {@code sub} del JWT, así que debe ser estable frente a un cambio de
  * adaptador de persistencia.
  */
@@ -65,7 +65,7 @@ public class User {
 		this.passwordHash = passwordHash;
 	}
 
-	/** Opcional: el signup no lo pide (ADR-037). */
+	/** Opcional: el signup no lo pide (ADR-039). */
 	public String getPhone() {
 		return phone;
 	}

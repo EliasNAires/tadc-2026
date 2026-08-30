@@ -11,7 +11,7 @@ import tacs.backend.domain.model.Role;
 @Document(collection = "users")
 public class UserDocument {
 
-	/** UUID generado en el dominio (ADR-035); se persiste como UUID BSON estándar. */
+	/** UUID generado en el dominio (ADR-037); se persiste como UUID BSON estándar. */
 	@Id
 	private UUID id;
 	private String username;

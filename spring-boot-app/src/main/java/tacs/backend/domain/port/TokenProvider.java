@@ -13,7 +13,7 @@ public interface TokenProvider {
 
 	/**
 	 * Contenido del token, no un usuario autenticado del sistema: quién es realmente el usuario
-	 * se resuelve contra el repositorio en cada request (ADR-039).
+	 * se resuelve contra el repositorio en cada request (ADR-041).
 	 */
 	record JwtPayload(
 		UUID userId,

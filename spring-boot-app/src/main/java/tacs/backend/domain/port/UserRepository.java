@@ -9,7 +9,7 @@ import tacs.backend.domain.model.User;
  * Puerto de persistencia de usuarios.
  *
  * <p>No expone búsquedas por {@code username} ni por {@code phone}: ninguno de los dos identifica
- * a un usuario (ADR-037), y ofrecerlos invitaría a usarlos como si lo hicieran.
+ * a un usuario (ADR-039), y ofrecerlos invitaría a usarlos como si lo hicieran.
  */
 public interface UserRepository {
 

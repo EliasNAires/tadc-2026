@@ -26,21 +26,21 @@ public class JwtTokenProvider implements TokenProvider {
 	/**
 	 * HS256 exige una clave de 256 bits, o sea al menos 32 caracteres ASCII. Un secreto más corto
 	 * hace fallar el arranque a propósito: es un error de configuración que conviene que sea ruidoso
-	 * y no quede tapado por un relleno silencioso (ADR-040).
+	 * y no quede tapado por un relleno silencioso (ADR-042).
 	 */
 	public JwtTokenProvider(@Value("${plancast.jwt.secret}") String secret) {
 		this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
 	}
 
 	/**
-	 * Claims mínimos (ADR-038): {@code sub}, {@code role} e {@code iat}.
+	 * Claims mínimos (ADR-040): {@code sub}, {@code role} e {@code iat}.
 	 *
 	 * <p>El claim {@code role} viaja para que el front pueda decidir qué renderizar sin pegarle a la
 	 * API. <strong>El backend no lo lee</strong>: las authorities se resuelven siempre desde el
 	 * repositorio, en {@code CustomUserDetailsService}.
 	 *
 	 * <p>Sin expiración deliberadamente: el TP tiene alcance educativo y la revocación se resuelve
-	 * porque el filtro consulta el repositorio en cada request (ADR-022, ADR-039).
+	 * porque el filtro consulta el repositorio en cada request (ADR-022, ADR-041).
 	 */
 	@Override
 	public String issueToken(User user) {

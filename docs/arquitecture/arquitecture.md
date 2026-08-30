@@ -60,31 +60,34 @@ Reglas climáticas por tipo de actividad, sugerencia de mejores días, historial
 | **Usuario**                 | Persona con perfil (`username`, `phone`, `email`); busca actividades y participa              | UI, Telegram          |
 | **Organizador**             | Usuario cuyo `sub` JWT creó la actividad; define reglas climáticas y reprogramación          | UI, Telegram          |
 | **Participante**            | Usuario inscripto; recibe notificaciones y vota                                              | UI, Telegram          |
-| **Administrador**           | Usuario con `admin: true` en base; acceso a métricas (HU-14)                                | UI                    |
+| **Administrador**           | Usuario con `role: ADMIN` en base; acceso a métricas (HU-14)                                | UI                    |
 | **Proveedor de clima**      | Sistema externo de pronósticos                                                               | Puerto de integración |
 | **Canal de notificaciones** | Medio de entrega de eventos (UI, push, Telegram, etc.)                                       | Puerto de integración |
 
 
-### Identidad y acceso (ADR-012, ADR-014, ADR-015, ADR-027)
+### Identidad y acceso (ADR-014, ADR-027, ADR-037, ADR-038, ADR-039, ADR-040, ADR-041)
 
-Login con **`email` + `password`** (ADR-027; reemplaza el login por `username` de ADR-016). La contraseña se persiste como **`passwordHash`**. Los **endpoints exigen JWT** con claims del usuario (sin incluir el hash). Esquema deliberadamente simple: **sin confirmación de email**, **sin protección CSRF** (API *stateless* autenticada por `Authorization: Bearer <JWT>`, sin cookies de sesión) y sin otras medidas que agreguen fricción — la robustez del esquema de autenticación no es objetivo del TP.
+Alta y login con **`email` + `password`** (ADR-027, ADR-039). La contraseña se persiste como **`passwordHash`**. Los **endpoints exigen JWT**, con claims mínimos: `sub` (el UUID del usuario), `role` e `iat` (ADR-040). El perfil no viaja en el token: la identidad y el rol se resuelven contra el repositorio en cada request, y ese lookup es lo que permite revocar un token que no expira (ADR-041). Esquema deliberadamente simple: **sin confirmación de email**, **sin validación de formato de email**, **sin protección CSRF** (API *stateless* autenticada por `Authorization: Bearer <JWT>`, sin cookies de sesión) y sin otras medidas que agreguen fricción — la robustez del esquema de autenticación no es objetivo del TP.
 
 ```mermaid
 flowchart TD
-    Register[POST /api/auth/register]
+    Signup[POST /api/auth/signup]
     Login[POST /api/auth/login]
-    JWT[JWT con claims del usuario]
+    JWT[JWT: sub + role + iat]
+    Filter[Filtro JWT + UserDetailsService]
     API[Endpoints protegidos]
     Create[Crear actividad]
     Link[Link con UUID de actividad]
     Join[Sumarse a actividad]
-    DB[(users.admin)]
+    DB[(users)]
 
-    Register -->|admin false + passwordHash| JWT
+    Signup -->|email + password, role USER| JWT
     Login -->|email + password| DB
     DB --> JWT
-    JWT --> API
-    JWT --> Create
+    JWT --> Filter
+    Filter -->|resuelve el usuario por sub en cada request| DB
+    Filter --> API
+    Filter --> Create
     Create --> Org[Organizador = sub del JWT]
     Create --> Act[Actividad externalId UUID]
     Org --> Link
@@ -94,27 +97,24 @@ flowchart TD
 
 | Flujo | Comportamiento |
 |-------|----------------|
-| **Registro** | Cliente envía `username`, `password`, `phone`, `email`; backend valida password (longitud &gt; 2), persiste `passwordHash`, `admin: false`, y devuelve **JWT**. `username` queda como dato de perfil (no se usa para login). |
-| **Login** | Cliente envía `email` + `password` (ADR-027); backend busca por `email`, verifica hash y devuelve JWT con claim **`admin`** leído de base. |
-| **Requests API** | Header `Authorization: Bearer <token>`; backend extrae claims. |
-| **Crear actividad** | `sub` (externalId) del JWT queda como organizador. |
+| **Signup** | Cliente envía solo `email` + `password` (ADR-039); backend valida password (longitud &gt; 2), normaliza el email, persiste `passwordHash` y `role: USER`, deriva `username` de la parte anterior a la `@`, y devuelve **JWT**. |
+| **Login** | Cliente envía `email` + `password` (ADR-027); backend busca por `email`, verifica hash y devuelve JWT con el `role` leído de base. |
+| **Requests API** | Header `Authorization: Bearer <token>`; el filtro valida la firma y **carga el usuario desde el repositorio** por el `sub`. Un token cuyo usuario ya no existe deja de servir (ADR-041). |
+| **Crear actividad** | El `id` (UUID) del usuario autenticado queda como organizador. |
 | **Invitar** | Link con `externalId` (UUID) de la actividad. |
 | **Participar** | Usuario hace login (o registro) y se suma con token autenticado. |
-| **Admin** | Claim booleano **`admin: true`** en JWT; se asigna **solo en base de datos** (sin UI ni API de promoción). |
+| **Admin** | **`Role.ADMIN`** en `User`, resuelto desde base en cada request como authority `ROLE_ADMIN` (el claim `role` del token no se lee del lado del servidor); se asigna **solo en base de datos** (sin UI ni API de promoción). |
 | **Fuera de alcance** | Cambio/recuperación de contraseña; update de usuario/perfil; confirmación de email; protección CSRF (ADR-027). |
 
 #### Claims del JWT (orientativos)
 
 | Claim | Contenido |
 |-------|-----------|
-| `sub` | `User.externalId` (UUID) |
-| `username` | Nombre de usuario |
-| `phone` | Teléfono E.164 |
-| `email` | Email |
-| `admin` | `true` \| `false` — copiado de `User.admin` al emitir token |
+| `sub` | `User.id` (UUID generado en el dominio, ADR-037) |
+| `role` | `USER` \| `ADMIN` — **solo para el front**, para decidir qué renderizar sin pegarle a la API. El backend nunca lo lee: resuelve el rol desde el repositorio (ADR-040, ADR-041) |
 | `iat` | Emisión. **Sin `exp`** — el token no caduca (ADR-022) |
 
-Formato de teléfono: **E.164** (`+54911...`), normalizado en backend antes de persistir y emitir token. Contraseña: longitud **mayor a 2**; sin otras reglas de complejidad.
+Email: normalizado a `trim().toLowerCase()`; único; sin validación de formato (ADR-039). Contraseña: longitud **mayor a 2**; sin otras reglas de complejidad. Secreto de firma: por perfil, sin default en producción y de al menos 32 caracteres (ADR-042).
 
 ---
 
@@ -464,7 +464,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 
 | ID    | Regla                                                          | Impacto arquitectónico                                |
 | ----- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| RB-01 | Usuarios distinguibles con credenciales                        | `User` con perfil + `passwordHash`; login por **`email`** (ADR-027); sesión **JWT** (`sub`, `username`, `phone`, `email`, `admin`) — ADR-012/014/015/027 |
+| RB-01 | Usuarios distinguibles con credenciales                        | `User` con `id` (UUID), `email` (UK) y `passwordHash`; alta y login por **`email`** (ADR-027/037); sesión **JWT** (`sub`, `role`, `iat`) — ADR-014/035/036/037/038 |
 | RB-02 | Capacidad máxima al sumarse                                    | Validación en dominio + persistencia atómica          |
 | RB-03 | Reglas climáticas propias por actividad                        | WeatherRule embebido/enlazado a Activity              |
 | RB-04 | Alternativas dentro del rango del organizador                  | ReschedulingPolicy en generador                       |
@@ -493,7 +493,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | **Resiliencia clima**         | Caché, reintentos, distinguir "desfavorable" vs "no consultable"; app usable sin clima         |
 | **Idempotencia**              | No duplicar votaciones/notificaciones/resoluciones por mismo evento                            |
 | **Concurrencia**              | Capacidad, votos simultáneos, cierre vs voto, monitor concurrente                              |
-| **Seguridad**                 | JWT en endpoints; secretos por configuración; validación entrada; admin por claim booleano `admin` (ADR-015); esquema de auth deliberadamente simple, sin CSRF ni confirmación de email (ADR-027) |
+| **Seguridad**                 | JWT en endpoints; secreto por perfil, sin default en prod (ADR-042); validación de entrada; admin por `Role.ADMIN` resuelto desde base en cada request (ADR-038, ADR-041); esquema de auth deliberadamente simple, sin CSRF ni confirmación de email (ADR-027) |
 | **Portabilidad**              | Contenedor + composición local reproducible; despliegue nube sin perder local; dev/test levanta MongoDB vía `spring-boot-docker-compose` (ADR-026) |
 | **API documentada**           | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna)                               |
 | **Usabilidad / promoción**    | Frontend + integración Telegram (condición promoción, PDF)                                     |
@@ -510,7 +510,7 @@ JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring 
 
 | Área           | Operaciones conceptuales                                                                       |
 | -------------- | ---------------------------------------------------------------------------------------------- |
-| Auth           | `POST /api/auth/login`, `POST /api/auth/register` — emiten JWT *(públicos)*                    |
+| Auth           | `POST /api/auth/login`, `POST /api/auth/signup` — emiten JWT *(públicos)*                     |
 | Usuarios       | `GET /api/users/me/activities`, `GET /api/users/me/notifications`                            |
 | Actividades    | `POST /api/activities`, `GET /api/activities`, `GET /api/activities/{externalId}`, `POST /api/activities/{externalId}/cancel` *(organizador; ADR-031)* |
 | Participantes  | `POST /api/activities/{externalId}/participants`, `DELETE /api/activities/{externalId}/participants/me` |
@@ -519,7 +519,7 @@ JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring 
 | Reprogramación | `PUT /api/activities/{externalId}/rescheduling-policy`, `POST /api/activities/{externalId}/rescheduling-options` |
 | Votaciones     | `GET /api/votings/open`, `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes`, `GET /api/votings/{externalId}/results` |
 | Notificaciones | `GET /api/users/me/notifications`, `PATCH /api/users/me/notifications/{externalId}/read`      |
-| Admin          | `GET /api/admin/statistics` — requiere claim `admin: true`                                    |
+| Admin          | `GET /api/admin/statistics` — requiere `role: ADMIN` (authority `ROLE_ADMIN`)                 |
 
 
 ### Criterios de aceptación arquitectónicos
@@ -697,8 +697,8 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 
 | Tema | Decisión |
 |------|----------|
-| Identidad | Perfil + login/registro con password + **JWT** (`admin` booleano) (ADR-014, ADR-015); login por **email** (ADR-027, reemplaza ADR-016) |
-| Auth | Spring Security + JWT **sin expiración** (ADR-022); `passwordHash`; password longitud &gt; 2; admin solo en BD; esquema simple **sin CSRF ni confirmación de email** (ADR-027) |
+| Identidad | `User` con `id` único (UUID) y `Role`; signup/login por **email** + password + **JWT** (ADR-014, ADR-027, ADR-037, ADR-038, ADR-039) |
+| Auth | Spring Security + JWT **sin expiración** (ADR-022), con revocación por lookup en repositorio (ADR-041); claims mínimos `sub`/`role`/`iat` (ADR-040); `passwordHash`; password longitud &gt; 2; admin solo en BD; esquema simple **sin CSRF ni confirmación de email** (ADR-027) |
 | Backend | Java 21 (LTS) + Spring Boot 4.1.1, servicio único (ADR-010, ADR-011, ADR-018) |
 | Workers | `@Scheduled` en el mismo servicio: Monitor, Notificador (ADR-011) |
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |

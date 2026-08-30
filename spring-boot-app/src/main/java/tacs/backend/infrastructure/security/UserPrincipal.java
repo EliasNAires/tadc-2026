@@ -42,7 +42,7 @@ public class UserPrincipal implements UserDetails {
 		return user.getPasswordHash();
 	}
 
-	/** El email es el identificador real del usuario (ADR-037). */
+	/** El email es el identificador real del usuario (ADR-039). */
 	@Override
 	public String getUsername() {
 		return user.getEmail();

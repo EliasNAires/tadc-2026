@@ -13,7 +13,7 @@ import tacs.backend.domain.port.UserRepository;
  * Resuelve la identidad del request contra el repositorio de usuarios.
  *
  * <p>Este lookup por request es el mecanismo de revocación que compensa que el token no expire
- * (ADR-039): si el usuario deja de existir, el token deja de servir. También es lo que permite
+ * (ADR-041): si el usuario deja de existir, el token deja de servir. También es lo que permite
  * cambiar de adaptador de persistencia sin tocar el filtro.
  */
 @Service

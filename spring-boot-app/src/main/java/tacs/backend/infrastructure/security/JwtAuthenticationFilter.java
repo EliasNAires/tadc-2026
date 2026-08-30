@@ -24,7 +24,7 @@ import tacs.backend.domain.port.TokenProvider;
  *
  * <p>El filtro <strong>nunca corta la cadena</strong>: si no hay token, si el token es inválido o
  * si el usuario ya no existe, la request sigue sin autenticar y es la {@code SecurityFilterChain}
- * la que decide si eso es un 401, un 403 o una ruta pública (ADR-039). Eso concentra el manejo de
+ * la que decide si eso es un 401, un 403 o una ruta pública (ADR-041). Eso concentra el manejo de
  * errores en un solo lugar y evita que un header malformado rompa las rutas públicas.
  */
 @Component
