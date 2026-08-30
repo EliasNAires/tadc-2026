@@ -36,13 +36,12 @@ erDiagram
     VOTING ||--o{ VOTE : receives
 
     USER {
-        string id PK
-        string externalId UK
-        string username UK
+        uuid id PK
+        string username
         string passwordHash
-        string phone UK
+        string phone
         string email UK
-        boolean admin
+        enum role
         datetime createdAt
     }
 
@@ -128,7 +127,7 @@ Cada elemento reemplaza a un registro de `ActivityParticipant`:
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `userId` | string FK → User.id | Participante inscripto |
+| `userId` | string (UUID) FK → User.id | Participante inscripto |
 | `joinedAt` | datetime | Momento de inscripción |
 
 ### `Voting.options[]`
@@ -160,6 +159,6 @@ En `Vote`, la referencia pasa de `optionId` (interno) a `optionExternalId` porqu
 | `votes` | Vote |
 | `notifications` | Notification |
 | `weatherObservations` | WeatherObservation |
-| `users` | User (`admin` boolean, default `false`; `passwordHash`) |
+| `users` | User (`_id` = UUID de dominio, ADR-037; `role` enum `USER`/`ADMIN`, default `USER`; `passwordHash`) |
 
-**Índices recomendados adicionales:** `activities.participants.userId` (multikey) para soportar HU-12 ("mis actividades") sin escanear toda la colección.
+**Índices recomendados adicionales:** `activities.participants.userId` (multikey) para soportar HU-12 ("mis actividades") sin escanear toda la colección. En `users` el único índice propio es el único de `email`: el `_id` ya cubre el identificador, y `username` y `phone` dejaron de ser únicos (ADR-039).

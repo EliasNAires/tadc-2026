@@ -18,7 +18,7 @@ Esqueleto del servicio único Java 21 + Spring Boot con arquitectura en capas (p
 - Configuración externa en `.properties`: `application.properties` (general), `application-dev.properties` (desarrollo local), `application-prod.properties` (producción)
 - Endpoint de salud (`/actuator/health` o equivalente)
 - `Dockerfile` + `docker-compose.yml` mínimo (API sola en E1)
-- Spring Security configurado con rutas públicas: `/api/auth/login`, `/api/auth/register`, `/api/activities/*/join`, `/actuator/health`, y en `dev` `/man/swagger/**` + `/man/api-docs/**` (F-004)
+- Spring Security configurado con rutas públicas: `/api/auth/login`, `/api/auth/signup`, `/api/activities/*/join`, `/actuator/health`, y en `dev` `/man/swagger/**` + `/man/api-docs/**` (F-004)
 
 ### No incluye
 - Lógica de negocio de actividades

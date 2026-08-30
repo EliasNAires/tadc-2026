@@ -4,47 +4,42 @@ Este documento contiene datos de prueba listos para usar en las colecciones de P
 
 ## 👤 Usuarios de Prueba
 
+El alta pide **solo email y password** (ADR-039). El `username` se deriva de la parte del email
+anterior a la `@`, y el `role` es siempre `USER`.
+
 ### Usuario 1 - Organizador
 ```json
 {
-  "username": "organizador1",
-  "password": "password123",
-  "phone": "+5491123456789",
-  "email": "org1@plancast.com"
+  "email": "org1@plancast.com",
+  "password": "password123"
 }
 ```
 
 ### Usuario 2 - Participante
 ```json
 {
-  "username": "participante1",
-  "password": "password456",
-  "phone": "+5491198765432",
-  "email": "part1@plancast.com"
+  "email": "part1@plancast.com",
+  "password": "password456"
 }
 ```
 
 ### Usuario 3 - Admin
 ```json
 {
-  "username": "admin",
-  "password": "admin123",
-  "phone": "+5491187654321",
-  "email": "admin@plancast.com"
+  "email": "admin@plancast.com",
+  "password": "admin123"
 }
 ```
-**Nota**: Luego de registrar, promover a admin manualmente en la BD:
+**Nota**: Luego del signup, promover a admin manualmente en la BD (no hay UI ni API para esto):
 ```javascript
-db.users.updateOne({ username: "admin" }, { $set: { admin: true } })
+db.users.updateOne({ email: "admin@plancast.com" }, { $set: { role: "ADMIN" } })
 ```
 
 ### Usuario 4 - Participante 2
 ```json
 {
-  "username": "participante2",
-  "password": "password789",
-  "phone": "+5491176543210",
-  "email": "part2@plancast.com"
+  "email": "part2@plancast.com",
+  "password": "password789"
 }
 ```
 

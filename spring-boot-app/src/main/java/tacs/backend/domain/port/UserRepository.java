@@ -5,21 +5,19 @@ import java.util.UUID;
 
 import tacs.backend.domain.model.User;
 
+/**
+ * Puerto de persistencia de usuarios.
+ *
+ * <p>No expone búsquedas por {@code username} ni por {@code phone}: ninguno de los dos identifica
+ * a un usuario (ADR-039), y ofrecerlos invitaría a usarlos como si lo hicieran.
+ */
 public interface UserRepository {
 
 	User save(User user);
 
-	Optional<User> findById(String id);
-
-	Optional<User> findByExternalId(UUID externalId);
+	Optional<User> findById(UUID id);
 
 	Optional<User> findByEmail(String email);
 
-	Optional<User> findByUsername(String username);
-
-	boolean existsByUsername(String username);
-
 	boolean existsByEmail(String email);
-
-	boolean existsByPhone(String phone);
 }

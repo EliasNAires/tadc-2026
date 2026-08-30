@@ -15,7 +15,9 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 ### Incluye
 - `GET /api/activities/{externalId}/join` — preview público (título, fecha, cupos)
 - `POST /api/activities/{externalId}/participants` — JWT; agrega `{ userId, joinedAt }` embebido; rechaza si `now ≥ scheduledAt − joinClosesHoursBefore`
+  - Validación en POST: rechazar si la actividad está en estado `CANCELADA` (409), si posee una votación de reprogramación abierta (`VOTING_IN_PROGRESS` - 409) o si el usuario ya participa/organiza otra actividad activa programada en el mismo horario (`scheduledAt`) (`SCHEDULE_CONFLICT` - 409)
 - `DELETE /api/activities/{externalId}/participants/me` — JWT; remueve participante; rechaza si `now ≥ scheduledAt − leaveClosesHoursBefore`
+  - Validación en DELETE: rechazar si el usuario es el organizador de la actividad (`ORGANIZER_CANNOT_LEAVE` - 409), si la actividad está en estado `CANCELADA` (409) o si posee una votación de reprogramación abierta (`VOTING_IN_PROGRESS` - 409)
 - Validación: no superar `maxParticipants`, no duplicar usuario
 - Concurrencia: rechazar join si cupo lleno (409)
 - Transición automática de estado: si el nuevo participante hace que `participantsCount >= minParticipants`, el estado de la actividad pasa automáticamente a `CONFIRMADA` (ADR-024). Si la baja de un participante hace que `participantsCount < minParticipants`, el estado de la actividad regresa automáticamente a `PROPUESTA` (ADR-024).
@@ -36,6 +38,12 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 - [x] GET join sin JWT devuelve datos mínimos para landing
 - [x] Actividad inexistente → 404
 - [x] Índice `participants.userId` actualizado en repositorio (F-003)
+- [x] Join en actividad cancelada → 409 (`ACTIVITY_ALREADY_CANCELLED`)
+- [x] Join con votación de reprogramación abierta → 409 (`VOTING_IN_PROGRESS`)
+- [x] Leave del organizador → 409 (`ORGANIZER_CANNOT_LEAVE`)
+- [x] Leave en actividad cancelada → 409 (`ACTIVITY_ALREADY_CANCELLED`)
+- [x] Leave con votación de reprogramación abierta → 409 (`VOTING_IN_PROGRESS`)
+- [x] Join con solapamiento horario en otra actividad inscripta del usuario → 409 (`SCHEDULE_CONFLICT`)
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -66,7 +74,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 | **JWT** | sí — `userId` desde `sub` |
 | **Request** | path `externalId`; body vacío |
 | **Response 201** | `{ "activityExternalId", "participantsCount", "joinedAt" }` |
-| **Errores** | 401; 404; 409 duplicado, cupo lleno o plazo de join cerrado (ADR-031) |
+| **Errores** | 401; 404; 409 duplicado (`ALREADY_PARTICIPATING`), cupo lleno (`ACTIVITY_FULL`), plazo de join cerrado (`JOIN_DEADLINE_PASSED`), actividad cancelada (`ACTIVITY_ALREADY_CANCELLED`), votación abierta en curso (`VOTING_IN_PROGRESS`) o conflicto de horario (`SCHEDULE_CONFLICT`) |
 
 ### `DELETE /api/activities/{externalId}/participants/me`
 
@@ -75,7 +83,7 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 | **JWT** | sí — baja al usuario del token |
 | **Request** | path `externalId`; sin body |
 | **Response 204** | sin body |
-| **Errores** | 401; 404 actividad o no inscripto; 409 plazo de leave cerrado (ADR-031) |
+| **Errores** | 401; 404 actividad (`ACTIVITY_NOT_FOUND`) o no inscripto (`PARTICIPATION_NOT_FOUND`); 409 plazo de leave cerrado (`LEAVE_DEADLINE_PASSED`), organizador intentando salir (`ORGANIZER_CANNOT_LEAVE`), actividad cancelada (`ACTIVITY_ALREADY_CANCELLED`) o votación abierta en curso (`VOTING_IN_PROGRESS`) |
 
 ## Casos de uso (Given / When / Then)
 
@@ -109,6 +117,24 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 **When** `POST .../participants`
 **Then** 409 (ADR-031)
 
+### SumarseAActividad_actividadCancelada — error
+
+**Given** una actividad en estado `CANCELADA` y plazo de join abierto
+**When** `POST /api/activities/{externalId}/participants` con JWT de un usuario
+**Then** 409 (`ACTIVITY_ALREADY_CANCELLED`)
+
+### SumarseAActividad_votacionEnCurso — error
+
+**Given** una actividad en estado `CONFIRMADA` con una votación de reprogramación activa en estado `OPEN`
+**When** `POST /api/activities/{externalId}/participants` con JWT de un usuario
+**Then** 409 (`VOTING_IN_PROGRESS`)
+
+### SumarseAActividad_conflictoHorario — error
+
+**Given** un usuario con JWT inscripto en una actividad activa programada el `2026-09-15T10:00:00Z`
+**When** `POST /api/activities/{externalId}/participants` para sumarse a otra actividad programada en el mismo horario (`2026-09-15T10:00:00Z`)
+**Then** 409 (`SCHEDULE_CONFLICT`)
+
 ### BajarseDeActividad — happy
 
 **Given** el usuario del JWT está inscripto y plazo de leave abierto
@@ -127,12 +153,30 @@ Gestionar inscripción en `activities.participants[]` con validación de capacid
 **When** `DELETE .../participants/me`
 **Then** 409 (ADR-031)
 
+### BajarseDeActividad_organizador — error
+
+**Given** el usuario del JWT es el organizador de la actividad y plazo de leave abierto
+**When** `DELETE /api/activities/{externalId}/participants/me`
+**Then** 409 (`ORGANIZER_CANNOT_LEAVE`)
+
+### BajarseDeActividad_actividadCancelada — error
+
+**Given** una actividad en estado `CANCELADA` y plazo de leave abierto
+**When** `DELETE /api/activities/{externalId}/participants/me` con JWT de un usuario participante
+**Then** 409 (`ACTIVITY_ALREADY_CANCELLED`)
+
+### BajarseDeActividad_votacionEnCurso — error
+
+**Given** una actividad en estado `CONFIRMADA` con una votación de reprogramación activa en estado `OPEN`
+**When** `DELETE /api/activities/{externalId}/participants/me` con JWT de un usuario participante
+**Then** 409 (`VOTING_IN_PROGRESS`)
+
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/activities/:externalId/join`, botones en `/activities/:externalId` |
-| Componentes | `JoinLanding`, `JoinButton`, `LeaveButton` |
+| Componentes | `JoinLanding`, `JoinButton`, `LeaveButton`, diálogo de confirmación ante conflicto horario |
 | API consumida | `GET /api/activities/{externalId}/join`, `POST /api/activities/{externalId}/participants`, `DELETE /api/activities/{externalId}/participants/me` |
 
 ## Modelo de datos (desnormalizado)
@@ -149,6 +193,7 @@ Actualización atómica del array embebido `participants[]` con `userId` (intern
 - Wireframes: `activity-join.html`, `activity-detail.html` (FED-006).
 - Tests concurrencia: N joins paralelos con cupo limitado.
 - Link invitación usa `externalId` de actividad (UUID).
+- Manejo de `SCHEDULE_CONFLICT` (409): si la API rechaza el join por solapamiento de horario con otra actividad activa inscripta, la UI muestra un diálogo/modal de advertencia permitiendo al usuario decidir si desea darse de baja de la actividad anterior para unirse a la nueva.
 
 ## Trazabilidad
 

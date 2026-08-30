@@ -21,7 +21,7 @@ import tacs.backend.api.dto.response.MarkNotificationsReadResponse;
 import tacs.backend.api.dto.response.NotificationItemResponse;
 import tacs.backend.application.service.NotificationService;
 import tacs.backend.domain.model.User;
-import tacs.backend.infrastructure.security.CurrentUserService;
+import tacs.backend.infrastructure.security.CurrentUser;
 
 @RestController
 @RequestMapping("/api/users/me/notifications")
@@ -29,22 +29,17 @@ import tacs.backend.infrastructure.security.CurrentUserService;
 public class NotificationController {
 
 	private final NotificationService notificationService;
-	private final CurrentUserService currentUserService;
 
-	public NotificationController(
-		NotificationService notificationService,
-		CurrentUserService currentUserService
-	) {
+	public NotificationController(NotificationService notificationService) {
 		this.notificationService = notificationService;
-		this.currentUserService = currentUserService;
 	}
 
 	@GetMapping
 	@Operation(summary = "Listar notificaciones del usuario autenticado")
 	public ItemsResponse<NotificationItemResponse> list(
-		@RequestParam(defaultValue = "false") boolean read
+		@RequestParam(defaultValue = "false") boolean read,
+		@CurrentUser User user
 	) {
-		User user = currentUserService.requireUser();
 		List<NotificationItemResponse> items = notificationService.listByUser(user.getId(), read).stream()
 			.map(item -> new NotificationItemResponse(
 				item.externalId(),
@@ -62,16 +57,17 @@ public class NotificationController {
 
 	@PatchMapping("/{externalId}/read")
 	@Operation(summary = "Marcar una notificación como leída")
-	public MarkNotificationReadResponse markRead(@PathVariable UUID externalId) {
-		User user = currentUserService.requireUser();
+	public MarkNotificationReadResponse markRead(@PathVariable UUID externalId, @CurrentUser User user) {
 		var item = notificationService.markRead(externalId, user.getId());
 		return new MarkNotificationReadResponse(item.externalId(), true);
 	}
 
 	@PostMapping("/read")
 	@Operation(summary = "Marcar notificaciones seleccionadas como leídas")
-	public MarkNotificationsReadResponse markReadBulk(@RequestBody MarkNotificationsReadRequest request) {
-		User user = currentUserService.requireUser();
+	public MarkNotificationsReadResponse markReadBulk(
+		@RequestBody MarkNotificationsReadRequest request,
+		@CurrentUser User user
+	) {
 		List<UUID> externalIds = request == null ? List.of() : request.externalIds();
 		int updated = notificationService.markReadBulk(externalIds, user.getId());
 		return new MarkNotificationsReadResponse(updated);

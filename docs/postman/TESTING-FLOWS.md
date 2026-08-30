@@ -6,17 +6,17 @@ Este documento describe flujos completos de testing que cubren escenarios end-to
 
 ### Paso 1: Registrar Usuario Organizador
 **Colección**: `01-Auth`  
-**Request**: `Register User`
+**Request**: `Signup`
 
 ```json
-POST /api/auth/register
+POST /api/auth/signup
 {
-  "username": "organizador1",
-  "password": "password123",
-  "phone": "+5491123456789",
-  "email": "org1@example.com"
+  "email": "org1@example.com",
+  "password": "password123"
 }
 ```
+
+El `username` se deriva del email (`org1`) y el `role` es `USER`.
 
 ✅ Guarda automáticamente el `token` en las variables.
 
@@ -40,15 +40,13 @@ Authorization: Bearer {{token}}
 
 ### Paso 3: Registrar Segundo Usuario
 **Colección**: `01-Auth`  
-**Request**: `Register User` (cambiar username/email/phone)
+**Request**: `Signup` (cambiar el email)
 
 ```json
-POST /api/auth/register
+POST /api/auth/signup
 {
-  "username": "participante1",
-  "password": "password456",
-  "phone": "+5491198765432",
-  "email": "part1@example.com"
+  "email": "part1@example.com",
+  "password": "password456"
 }
 ```
 
@@ -299,8 +297,8 @@ Ejecutar varios de los flujos anteriores para generar:
 **En MongoDB:**
 ```javascript
 db.users.updateOne(
-  { username: "admin" },
-  { $set: { admin: true } }
+  { email: "admin@example.com" },
+  { $set: { role: "ADMIN" } }
 )
 ```
 
@@ -314,7 +312,7 @@ Modificar directamente el código o el repositorio en memoria.
 ```json
 POST /api/auth/login
 {
-  "username": "admin",
+  "email": "admin@example.com",
   "password": "admin123"
 }
 ```
@@ -438,8 +436,9 @@ Authorization: Bearer {{token}}
 1. `Join Activity - Duplicate (409)` → Usuario ya inscripto
 2. `Join Activity - Full Capacity (409)` → Cupo lleno
 3. `Join Activity - After Deadline (409)` → Después de joinClosesHoursBefore
-4. `Leave Activity - Not Participant (404)` → Usuario no inscripto
-5. `Leave Activity - After Deadline (409)` → Después de leaveClosesHoursBefore
+4. `Join Activity - Schedule Conflict (409)` → Horario (`scheduledAt`) coincidente con otra actividad activa inscripta
+5. `Leave Activity - Not Participant (404)` → Usuario no inscripto
+6. `Leave Activity - After Deadline (409)` → Después de leaveClosesHoursBefore
 
 ### Votaciones (403/404/409)
 1. `Add Manual Option - Not Organizer (403)` → Solo organizador puede agregar opciones

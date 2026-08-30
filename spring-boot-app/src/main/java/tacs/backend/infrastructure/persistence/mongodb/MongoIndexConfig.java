@@ -21,11 +21,9 @@ public class MongoIndexConfig {
 
 	@EventListener(ApplicationReadyEvent.class)
 	public void ensureIndexes() {
+		// users: el _id ya es el UUID de dominio (ADR-037); username y phone dejaron de ser únicos (ADR-039).
 		IndexOperations users = mongoTemplate.indexOps(UserDocument.class);
-		users.createIndex(new Index().on("externalId", Sort.Direction.ASC).unique());
-		users.createIndex(new Index().on("username", Sort.Direction.ASC).unique());
 		users.createIndex(new Index().on("email", Sort.Direction.ASC).unique());
-		users.createIndex(new Index().on("phone", Sort.Direction.ASC).unique());
 
 		IndexOperations activities = mongoTemplate.indexOps(ActivityDocument.class);
 		activities.createIndex(new Index().on("externalId", Sort.Direction.ASC).unique());

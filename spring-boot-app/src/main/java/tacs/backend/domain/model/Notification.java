@@ -8,7 +8,7 @@ public class Notification {
 
 	private String id;
 	private UUID externalId;
-	private String userId;
+	private UUID userId;
 	private String activityId;
 	private String votingId;
 	private NotificationType type;
@@ -36,11 +36,11 @@ public class Notification {
 		this.externalId = externalId;
 	}
 
-	public String getUserId() {
+	public UUID getUserId() {
 		return userId;
 	}
 
-	public void setUserId(String userId) {
+	public void setUserId(UUID userId) {
 		this.userId = userId;
 	}
 

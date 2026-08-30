@@ -5,8 +5,9 @@ import java.time.Instant;
 import org.springframework.stereotype.Service;
 
 import tacs.backend.application.command.LoginUserCommand;
-import tacs.backend.application.command.RegisterUserCommand;
+import tacs.backend.application.command.SignupUserCommand;
 import tacs.backend.domain.DomainException;
+import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.port.PasswordHasher;
 import tacs.backend.domain.port.TokenProvider;
@@ -25,27 +26,25 @@ public class AuthService {
 		this.tokenProvider = tokenProvider;
 	}
 
-	public AuthResult register(RegisterUserCommand command) {
+	public AuthResult signup(SignupUserCommand command) {
 		validatePassword(command.password());
-		if (userRepository.existsByUsername(command.username())
-			|| userRepository.existsByEmail(command.email())
-			|| userRepository.existsByPhone(command.phone())) {
-			throw new DomainException("USER_ALREADY_EXISTS", "Ya existe un usuario con esos datos.", 409);
+		String email = User.normalizeEmail(command.email());
+		if (email == null || email.isBlank()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		if (userRepository.existsByEmail(email)) {
+			throw new DomainException("USER_ALREADY_EXISTS", "Este email ya está registrado.", 409);
 		}
 
-		User user = new User();
-		user.setUsername(command.username().trim());
-		user.setEmail(command.email().trim());
-		user.setPhone(command.phone().trim());
-		user.setPasswordHash(passwordHasher.hash(command.password()));
-		user.setAdmin(false);
+		User user = new User(email, deriveUsername(email), passwordHasher.hash(command.password()));
+		user.setRole(Role.USER);
 		user.setCreatedAt(Instant.now());
 		User saved = userRepository.save(user);
 		return new AuthResult(tokenProvider.issueToken(saved), saved);
 	}
 
 	public AuthResult login(LoginUserCommand command) {
-		User user = userRepository.findByUsername(command.username())
+		User user = userRepository.findByEmail(User.normalizeEmail(command.email()))
 			.filter(found -> passwordHasher.matches(command.password(), found.getPasswordHash()))
 			.orElseThrow(() -> new DomainException(
 				"INVALID_CREDENTIALS",
@@ -53,6 +52,19 @@ public class AuthService {
 				401
 			));
 		return new AuthResult(tokenProvider.issueToken(user), user);
+	}
+
+	/**
+	 * Username = la parte del email anterior a la {@code @}. No se chequea unicidad ni colisiones:
+	 * es un valor de display, no identifica a nadie (ADR-039).
+	 */
+	private static String deriveUsername(String email) {
+		int at = email.indexOf('@');
+		String derived = at > 0 ? email.substring(0, at) : email;
+		if (derived.isBlank()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		return derived;
 	}
 
 	private static void validatePassword(String password) {

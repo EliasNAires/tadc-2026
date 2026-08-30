@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "f017-admin-collection",
 		"name": "F-017 Admin - Estadísticas",
-		"description": "Endpoints administrativos que requieren JWT con claim admin: true",
+		"description": "Endpoints administrativos que requieren un usuario con role: ADMIN",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -43,7 +43,7 @@
 					"host": ["{{baseUrl}}"],
 					"path": ["api", "admin", "statistics"]
 				},
-				"description": "Obtiene estadísticas agregadas del sistema. Requiere JWT con admin: true."
+				"description": "Obtiene estadísticas agregadas del sistema. Requiere un usuario con role: ADMIN."
 			},
 			"response": []
 		},
