@@ -28,13 +28,14 @@ Existen dos variantes del diagrama. **Implementación:** opción B (ADR-013) sob
 | **`id`** | Persistencia interna | Clave primaria opaca para la base de datos (p. ej. ObjectId, entero autoincremental). Usada en FK y joins internos. **No se expone** en la API REST ni en integraciones externas. |
 | **`externalId`** | API e integraciones | UUID (GUID) estable, no secuencial, generado al crear el recurso. Aparece en URLs (`/api/activities/{externalId}`), respuestas JSON y referencias entre clientes (UI, Telegram). Debe ser único (`UK`) e inmutable. |
 
+> **Excepción — `User` (ADR-037):** `User` **no** sigue esta convención. Tiene un **único** identificador `id` de tipo UUID, generado en el dominio (no por la base) y expuesto tal cual en la API como `id`. El motivo es que ese id viaja en el claim `sub` del JWT: si lo generara la base, cambiaría de forma al cambiar de adaptador de persistencia y rompería los tokens ya emitidos. En MongoDB ese UUID es el `_id` del documento.
+
 ### Entidades con doble identificador
 
 Expuestas como recursos en la API:
 
 | Entidad | Motivo |
 |---------|--------|
-| **User** | Rutas y respuestas (`/api/users/{externalId}/activities`, participantes, votos, notificaciones) |
 | **Activity** | Recurso principal; CRUD, búsqueda, sub-recursos, link de invitación |
 | **Voting** | Recurso independiente (`/api/votings/{externalId}/votes`) |
 | **VotingOption** | El participante elige alternativa al votar *(opción A; en B embebida con `externalId`)* |
@@ -45,16 +46,15 @@ Expuestas como recursos en la API:
 
 | Atributo | Tipo | Descripción |
 |----------|------|-------------|
-| `id` | string | Identificador interno de persistencia (PK). |
-| `externalId` | string (UUID) | Identificador público en API e integraciones (UK, inmutable). |
-| `username` | string | Nombre de usuario visible y único (UK). Dato de perfil; ya no es el identificador de login (ver `email`, ADR-027). |
+| `id` | string (UUID) | **Único** identificador (PK y valor expuesto en API). Generado en el dominio, no por la base (ADR-037). Es el `sub` del JWT y el destino de todas las FK de usuario. |
+| `username` | string | Nombre visible. **Derivado** de la parte del email anterior a la `@` en el alta (ADR-039). No es único, no se valida y no identifica a nadie: es un dato de display. |
 | `passwordHash` | string | Hash de la contraseña (nunca en claro ni en JWT/API). |
-| `phone` | string (E.164) | Teléfono normalizado, único (UK). Incluido como claim en JWT. |
-| `email` | string | Correo electrónico, único (UK). Identificador de login (ADR-027). Incluido como claim en JWT. |
-| `admin` | boolean | `false` por defecto. `true` solo vía actualización directa en base. Incluido como claim booleano en JWT. |
+| `phone` | string (E.164) | Teléfono. **Opcional** y no único; el signup no lo pide (ADR-039). |
+| `email` | string | Correo electrónico, único (UK), normalizado a `trim().toLowerCase()`. Es la credencial de login (ADR-027) y el único dato que el alta exige junto con la contraseña (ADR-039). |
+| `role` | enum | `USER` o `ADMIN` (ADR-038). `USER` por defecto; `ADMIN` solo vía actualización directa en base. |
 | `createdAt` | datetime | Primer alta del usuario en el sistema. |
 
-Sesión vía **JWT** (ADR-014, ADR-015, ADR-027): claims `sub` (= `externalId`), `username`, `phone`, `email`, `admin`. Login: **`email`** + `password` (ADR-027; validación: longitud > 2). Registro siempre persiste `admin: false` y `passwordHash`. Esquema simple: sin confirmación de email, sin protección CSRF (ADR-027). Sin cambio/recuperación de contraseña ni update de usuario en estas entregas. Organizador y participante son capacidades contextuales.
+Sesión vía **JWT** (ADR-014, ADR-022, ADR-040): claims `sub` (= `User.id`), `role` e `iat`, sin `exp`. El claim `role` viaja para el front; **el backend no lo lee**: el rol y la identidad se resuelven contra el repositorio en cada request, y ese lookup es el mecanismo de revocación (ADR-041). Alta: **`POST /api/auth/signup`** con solo `email` + `password` (validación: longitud > 2), persistiendo `role: USER` y `passwordHash`. Login: **`email`** + `password` (ADR-027). Esquema simple: sin confirmación de email, sin protección CSRF (ADR-027). Sin cambio/recuperación de contraseña ni update de usuario en estas entregas. Organizador y participante son capacidades contextuales.
 
 ### Entidades solo con `id` interno
 
@@ -65,7 +65,7 @@ Sesión vía **JWT** (ADR-014, ADR-015, ADR-027): claims `sub` (= `externalId`),
 | **ReschedulingPolicy** | Parte del agregado Activity *(opción A; embebida en B)* |
 | **WeatherObservation** | Registro interno de monitoreo |
 
-**Regla de referencias:** las FKs (`organizerId`, `userId`, `activityId`, …) apuntan al `id` interno. La API no expone `id`; usa `externalId` en URLs y JSON. Naming **camelCase** en API y persistencia (ADR-021).
+**Regla de referencias:** las FKs (`activityId`, `votingId`, …) apuntan al `id` interno de la entidad referenciada, que la API no expone: en URLs y JSON se usa `externalId`. Las FKs **a usuario** (`organizerId`, `userId`) son la excepción: apuntan al `id` (UUID) de `User`, que es a la vez interno y público (ADR-037). Naming **camelCase** en API y persistencia (ADR-021).
 
 ---
 
@@ -73,7 +73,7 @@ Sesión vía **JWT** (ADR-014, ADR-015, ADR-027): claims `sub` (= `externalId`),
 
 | Entidad | Rol |
 |---------|-----|
-| **User** | Perfil con `username`, `passwordHash`, `phone`, `email`; `id` + `externalId`; sesión JWT; login por `email` (ADR-012/014/027) |
+| **User** | Perfil con `username` (derivado), `passwordHash`, `phone` opcional, `email` (UK) y `role`; identificador único `id` (UUID); sesión JWT; alta y login por `email` (ADR-037/038/039/040) |
 | **Activity** | Agregado raíz principal del dominio |
 | **ActivityParticipant** | Relación usuario–actividad con estado *(opción A)* |
 | **WeatherRule** | Umbrales climáticos por actividad *(opción A)* |
@@ -92,7 +92,7 @@ Los atributos se documentan **por concepto de dominio**. **Implementación:** DE
 
 ### User
 
-Documentado en convención de identificadores arriba. Atributos: `id`, `externalId`, `username`, `passwordHash`, `phone`, `email`, `admin`, `createdAt`.
+Documentado en convención de identificadores arriba. Atributos: `id` (UUID, único), `username`, `passwordHash`, `phone`, `email`, `role`, `createdAt`.
 
 ### Activity
 
@@ -100,10 +100,10 @@ Documentado en convención de identificadores arriba. Atributos: `id`, `external
 |----------|------|-------------|
 | `id` | string | Identificador interno de persistencia. |
 | `externalId` | string (UUID) | Identificador público en API, búsquedas y notificaciones. |
-| `organizerId` | string FK → User.id | Usuario que creó y administra la actividad. |
+| `organizerId` | string (UUID) FK → User.id | Usuario que creó y administra la actividad. |
 | `title` | string | Título breve (obligatorio al crear). |
 | `description` | string | Detalle libre; puede estar vacío. |
-| `activityType` | string | Tipo o categoría (`outdoor`, `running`, `mixed`); usado en filtros. |
+| `activityType` | string (catálogo cerrado) | `AIRE_LIBRE` \| `TECHADA` \| `MIXTA` (ADR-036, consigna §3.1); usado en filtros por igualdad exacta. Extensible agregando valores a la whitelist del validador, sin migración de datos. |
 | `locationName` | string | Nombre legible del lugar. |
 | `latitude` | decimal | Coordenada para consultas meteorológicas. **Obligatoria** en el alta (ADR-034). |
 | `longitude` | decimal | Coordenada complementaria. **Obligatoria** en el alta (ADR-034). |
@@ -125,7 +125,7 @@ Documentado en convención de identificadores arriba. Atributos: `id`, `external
 |----------|------|-------------|
 | `id` | string | Identificador interno de la inscripción. |
 | `activityId` | string FK → Activity.id | Actividad en la que participa el usuario. |
-| `userId` | string FK → User.id | Usuario inscripto. |
+| `userId` | string (UUID) FK → User.id | Usuario inscripto. |
 | `joinedAt` | datetime | Momento de inscripción. |
 | `status` | string | *(Obsoleto)* No se utiliza en la opción B (los participantes se eliminan físicamente del array). |
 
@@ -183,7 +183,7 @@ En **opción B**, estos campos viven en `Activity.participants[]` (salvo `status
 | `votingId` | string FK → Voting.id | Votación en la que se emitió. |
 | `optionId` | string FK → VotingOption.id | Alternativa elegida *(opción A)*. |
 | `optionExternalId` | string FK | Alternativa elegida *(opción B, referencia a elemento embebido)*. |
-| `userId` | string FK → User.id | Participante que votó (RB-06). |
+| `userId` | string (UUID) FK → User.id | Participante que votó (RB-06). |
 | `createdAt` | datetime | Primer voto. |
 | `updatedAt` | datetime | Último cambio de opción (ADR-019). |
 
@@ -206,7 +206,7 @@ En **opción B**, estos campos viven en `Activity.participants[]` (salvo `status
 |----------|------|-------------|
 | `id` | string | Identificador interno. |
 | `externalId` | string (UUID) | Identificador público en listados del usuario. |
-| `userId` | string FK → User.id | Destinatario. |
+| `userId` | string (UUID) FK → User.id | Destinatario. |
 | `activityId` | string FK → Activity.id | Actividad origen del evento. |
 | `type` | string | `UNFAVORABLE_WEATHER`, `VOTING_OPENED`, `RESCHEDULED`, `CANCELLED`, etc. |
 | `status` | string | `PENDING`, `SENT`, `FAILED`. |

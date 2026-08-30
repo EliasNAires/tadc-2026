@@ -4,7 +4,7 @@
 - **Entrega:** 1
 - **Estado:** Done
 - **Casos de uso:** `BuscarActividades` (HU-05)
-- **ADR relacionados:** ADR-008, ADR-013
+- **ADR relacionados:** ADR-008, ADR-013, ADR-036
 
 ## Descripción
 
@@ -25,7 +25,7 @@ Listado paginado y autenticado de actividades disponibles con filtros opcionales
 ## Criterios de aceptación
 
 - [x] Sin filtros devuelve actividades en estado `PROPUESTA`, `CONFIRMADA` o `REPROGRAMADA`; excluye `CANCELADA` y `FINALIZADA`
-- [x] Filtro por `activityType` reduce resultados correctamente
+- [x] Filtro por `activityType` reduce resultados correctamente (comparación exacta sobre el catálogo cerrado `AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036)
 - [x] Filtro por fecha compara el día calendario UTC de `scheduledAt`
 - [x] Filtro por ubicación compara `locationName` por coincidencia parcial sin distinguir mayúsculas/minúsculas
 - [x] Cada ítem expone `externalId` y badge-compatible `status`
@@ -49,7 +49,7 @@ Listado paginado y autenticado de actividades disponibles con filtros opcionales
 | | |
 |--|--|
 | **JWT** | sí, requerido |
-| **Request** | query opcional: `type`, `location`, `date` (día ISO interpretado en UTC sobre `scheduledAt`), `page` (default 0), `size` (default 20); header Bearer |
+| **Request** | query opcional: `type` (uno de `AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036), `location`, `date` (día ISO interpretado en UTC sobre `scheduledAt`), `page` (default 0), `size` (default 20); header Bearer |
 | **Response 200** | `{ "items": [ { "externalId", "title", "scheduledAt", "locationName", "status", "participantsCount", "maxParticipants" } ], "page", "size", "total" }` — `items` vacío si no hay resultados (no 404) |
 | **Errores** | 401 si falta o es inválido el JWT; 400 query inválida |
 
@@ -108,6 +108,8 @@ Lectura de `activities`; conteo `participants.length` para cupo.
 - `location` se normaliza con `trim` y se compara parcialmente contra `locationName` sin distinguir mayúsculas/minúsculas.
 - `date` se compara con el día calendario UTC de `scheduledAt`.
 - En MongoDB E2: índices en `activityType`, `scheduledAt`, `locationName`.
+- `type` filtra sobre el catálogo cerrado de `activityType` (`AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036). Un valor fuera del catálogo no es un error de esta feature (F-006 es solo lectura/filtro): simplemente no matchea ninguna actividad y devuelve `items: []`, igual que cualquier otro filtro sin resultados — la validación del catálogo vive en la creación (F-005).
+- 2026-08-29: agregados tests de `ActivityFeaturesControllerTest` que faltaban para los CA ya tildados: filtro `location`, filtro `date`, paginación real (`page`/`size`) y 400 por query inválida.
 
 ## Trazabilidad
 

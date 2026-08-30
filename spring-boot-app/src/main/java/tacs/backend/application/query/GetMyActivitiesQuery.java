@@ -1,4 +1,6 @@
 package tacs.backend.application.query;
 
-public record GetMyActivitiesQuery(String userId, String filter) {
+import java.util.UUID;
+
+public record GetMyActivitiesQuery(UUID userId, String filter) {
 }

@@ -53,8 +53,8 @@ Cada colección incluye variables predefinidas:
 Podés configurar variables globales en Postman para compartir entre colecciones:
 
 - `baseUrl`: `http://localhost:8080`
-- `adminToken`: JWT de un usuario con `admin: true`
-- `nonAdminToken`: JWT de un usuario con `admin: false`
+- `adminToken`: JWT de un usuario con `role: ADMIN`
+- `nonAdminToken`: JWT de un usuario con `role: USER`
 
 ## 📝 Orden Sugerido de Prueba
 
@@ -80,13 +80,15 @@ Podés configurar variables globales en Postman para compartir entre colecciones
 
 La mayoría de los endpoints requieren JWT. El flujo típico es:
 
-1. **Registrarse**: `POST /api/auth/register`
+1. **Registrarse**: `POST /api/auth/signup`
+   - Body: solo `email` y `password` (ADR-039)
    - Se genera automáticamente un token
-   - El usuario tiene `admin: false` por defecto
+   - El usuario tiene `role: "USER"` por defecto y un `username` derivado del email
 
 2. **Login**: `POST /api/auth/login`
+   - Body: `email` y `password` (ADR-027)
    - Obtiene un nuevo token
-   - El claim `admin` se lee de la base de datos
+   - El `role` se lee de la base de datos
 
 3. **Usar el token**: Las colecciones usan Bearer Auth automáticamente
    - Variable `{{token}}` se actualiza con los scripts de test
@@ -98,8 +100,8 @@ Para probar endpoints de admin, necesitás promover un usuario manualmente en la
 ```javascript
 // MongoDB
 db.users.updateOne(
-  { username: "admin" },
-  { $set: { admin: true } }
+  { email: "admin@example.com" },
+  { $set: { role: "ADMIN" } }
 )
 
 // Memoria (solo para E1)
@@ -118,11 +120,11 @@ Muchos requests incluyen scripts de test que:
 
 Ejemplo:
 ```javascript
-// Script en "Register User"
-if (pm.response.code === 201) {
+// Script en "Signup"
+if (pm.response.code === 201 || pm.response.code === 200) {
     const response = pm.response.json();
     pm.collectionVariables.set('token', response.token);
-    pm.collectionVariables.set('userExternalId', response.user.externalId);
+    pm.collectionVariables.set('userId', response.user.id);
 }
 ```
 

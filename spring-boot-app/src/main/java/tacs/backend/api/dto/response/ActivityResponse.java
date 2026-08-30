@@ -30,8 +30,10 @@ public record ActivityResponse(
 	int maxDaysAfter,
 	LocalTime allowedFrom,
 	LocalTime allowedTo,
-	UUID organizerExternalId,
+	UUID organizerId,
+	String organizerUsername,
 	int participantsCount,
+	boolean currentUserParticipant,
 	Instant createdAt,
 	Instant updatedAt
 ) {

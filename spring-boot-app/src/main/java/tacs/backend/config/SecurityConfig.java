@@ -2,6 +2,7 @@ package tacs.backend.config;
 
 import java.io.IOException;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -9,6 +10,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -40,7 +43,7 @@ public class SecurityConfig {
 			)
 			.authorizeHttpRequests(auth -> {
 				auth.requestMatchers("/actuator/health").permitAll();
-				auth.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll();
+				auth.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/signup").permitAll();
 				auth.requestMatchers(HttpMethod.GET, "/api/activities/*/join").permitAll();
 				// /man/** público; en prod springdoc.enabled=false → 404 sin UI
 				auth.requestMatchers("/man/**").permitAll();
@@ -50,6 +53,23 @@ public class SecurityConfig {
 			.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
 		return http.build();
+	}
+
+	@Bean
+	PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder();
+	}
+
+	/**
+	 * Spring Boot registra automáticamente cualquier bean de tipo {@code Filter} en la cadena de
+	 * servlets general, además de la de Spring Security. Sin esto, el filtro JWT se ejecutaría dos
+	 * veces por request.
+	 */
+	@Bean
+	FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(JwtAuthenticationFilter filter) {
+		FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+		registration.setEnabled(false);
+		return registration;
 	}
 
 	private static AuthenticationEntryPoint authenticationEntryPoint(ObjectMapper objectMapper) {

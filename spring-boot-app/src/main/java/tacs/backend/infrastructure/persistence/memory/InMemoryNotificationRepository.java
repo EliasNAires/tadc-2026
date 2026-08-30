@@ -47,14 +47,14 @@ public class InMemoryNotificationRepository implements NotificationRepository {
 	}
 
 	@Override
-	public List<Notification> findByUserId(String userId) {
+	public List<Notification> findByUserId(UUID userId) {
 		return byId.values().stream()
 			.filter(notification -> userId.equals(notification.getUserId()))
 			.toList();
 	}
 
 	@Override
-	public List<Notification> findByUserIdAndRead(String userId, boolean read) {
+	public List<Notification> findByUserIdAndRead(UUID userId, boolean read) {
 		return byId.values().stream()
 			.filter(notification -> userId.equals(notification.getUserId()))
 			.filter(notification -> notification.isRead() == read)
@@ -70,7 +70,7 @@ public class InMemoryNotificationRepository implements NotificationRepository {
 
 	@Override
 	public boolean existsByUserIdAndActivityIdAndTypeAndVotingId(
-		String userId,
+		UUID userId,
 		String activityId,
 		NotificationType type,
 		String votingId

@@ -80,7 +80,7 @@ public class VotingService {
 			));
 	}
 
-	public ManualOptionResult addManualOption(UUID activityExternalId, Instant proposedAt, String organizerUserId) {
+	public ManualOptionResult addManualOption(UUID activityExternalId, Instant proposedAt, UUID organizerUserId) {
 		Activity activity = activityRepository.findByExternalId(activityExternalId)
 			.orElseThrow(() -> new DomainException("ACTIVITY_NOT_FOUND", "No se encontró la actividad solicitada.", 404));
 		if (!organizerUserId.equals(activity.getOrganizerId())) {
@@ -107,7 +107,7 @@ public class VotingService {
 		return new ManualOptionResult(saved, option);
 	}
 
-	public VotingDetail getVotingDetail(UUID votingExternalId, String userId) {
+	public VotingDetail getVotingDetail(UUID votingExternalId, UUID userId) {
 		Voting voting = requireVoting(votingExternalId);
 		Activity activity = requireActivity(voting.getActivityId());
 		requireParticipant(activity, userId);
@@ -139,7 +139,7 @@ public class VotingService {
 		);
 	}
 
-	public VoteResult castVote(UUID votingExternalId, UUID optionExternalId, String userId) {
+	public VoteResult castVote(UUID votingExternalId, UUID optionExternalId, UUID userId) {
 		Voting voting = requireVoting(votingExternalId);
 		if (voting.getStatus() != VotingStatus.OPEN) {
 			throw new DomainException("VOTING_NOT_OPEN", "La votación no está abierta.", 409);
@@ -173,7 +173,7 @@ public class VotingService {
 		return new VoteResult(saved, true);
 	}
 
-	public VotingResults getResults(UUID votingExternalId, String userId) {
+	public VotingResults getResults(UUID votingExternalId, UUID userId) {
 		Voting voting = requireVoting(votingExternalId);
 		Activity activity = requireActivity(voting.getActivityId());
 		requireParticipant(activity, userId);
@@ -267,7 +267,7 @@ public class VotingService {
 			.orElseThrow(() -> new DomainException("ACTIVITY_NOT_FOUND", "No se encontró la actividad solicitada.", 404));
 	}
 
-	private static void requireParticipant(Activity activity, String userId) {
+	private static void requireParticipant(Activity activity, UUID userId) {
 		boolean participant = activity.getParticipants().stream()
 			.anyMatch(p -> userId.equals(p.getUserId()));
 		if (!participant) {

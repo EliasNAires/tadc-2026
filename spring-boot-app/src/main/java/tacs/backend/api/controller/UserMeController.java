@@ -14,7 +14,7 @@ import tacs.backend.api.dto.response.MyActivityItemResponse;
 import tacs.backend.application.query.GetMyActivitiesQuery;
 import tacs.backend.application.service.ActivityService;
 import tacs.backend.domain.model.User;
-import tacs.backend.infrastructure.security.CurrentUserService;
+import tacs.backend.infrastructure.security.CurrentUser;
 
 @RestController
 @RequestMapping("/api/users/me")
@@ -22,19 +22,17 @@ import tacs.backend.infrastructure.security.CurrentUserService;
 public class UserMeController {
 
 	private final ActivityService activityService;
-	private final CurrentUserService currentUserService;
 
-	public UserMeController(ActivityService activityService, CurrentUserService currentUserService) {
+	public UserMeController(ActivityService activityService) {
 		this.activityService = activityService;
-		this.currentUserService = currentUserService;
 	}
 
 	@GetMapping("/activities")
 	@Operation(summary = "Listar mis actividades (organizo / participo)")
 	public ItemsResponse<MyActivityItemResponse> myActivities(
-		@RequestParam(defaultValue = "all") String filter
+		@RequestParam(defaultValue = "all") String filter,
+		@CurrentUser User user
 	) {
-		User user = currentUserService.requireUser();
 		List<MyActivityItemResponse> items = activityService
 			.getMyActivities(new GetMyActivitiesQuery(user.getId(), filter))
 			.stream()

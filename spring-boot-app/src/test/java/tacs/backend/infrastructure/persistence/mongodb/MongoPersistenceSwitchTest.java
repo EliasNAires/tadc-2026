@@ -70,7 +70,7 @@ class MongoPersistenceSwitchTest {
 
 	@Test
 	void saveFind_activityWithParticipants_survives() {
-		String participantUserId = new org.bson.types.ObjectId().toHexString();
+		UUID participantUserId = UUID.randomUUID();
 		Activity activity = newActivity("SaveFind hike", participantUserId);
 
 		Activity saved = activityRepository.save(activity);
@@ -88,8 +88,8 @@ class MongoPersistenceSwitchTest {
 
 	@Test
 	void findByParticipant_multikey() {
-		String participantUserId = new org.bson.types.ObjectId().toHexString();
-		String otherUserId = new org.bson.types.ObjectId().toHexString();
+		UUID participantUserId = UUID.randomUUID();
+		UUID otherUserId = UUID.randomUUID();
 
 		Activity matching = activityRepository.save(newActivity("With participant", participantUserId));
 		activityRepository.save(newActivity("Other participant", otherUserId));
@@ -98,10 +98,10 @@ class MongoPersistenceSwitchTest {
 		assertThat(found).extracting(Activity::getExternalId).containsExactly(matching.getExternalId());
 	}
 
-	private static Activity newActivity(String title, String participantUserId) {
+	private static Activity newActivity(String title, UUID participantUserId) {
 		Activity activity = new Activity();
 		activity.setExternalId(UUID.randomUUID());
-		activity.setOrganizerId(new org.bson.types.ObjectId().toHexString());
+		activity.setOrganizerId(UUID.randomUUID());
 		activity.setTitle(title);
 		activity.setDescription("desc");
 		activity.setActivityType("hiking");

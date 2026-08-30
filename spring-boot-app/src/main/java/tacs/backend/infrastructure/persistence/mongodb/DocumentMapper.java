@@ -32,26 +32,24 @@ final class DocumentMapper {
 
 	static UserDocument toDocument(User user) {
 		UserDocument doc = new UserDocument();
-		doc.setId(toObjectId(user.getId()));
-		doc.setExternalId(user.getExternalId());
+		doc.setId(user.getId());
 		doc.setUsername(user.getUsername());
 		doc.setPasswordHash(user.getPasswordHash());
 		doc.setPhone(user.getPhone());
 		doc.setEmail(user.getEmail());
-		doc.setAdmin(user.isAdmin());
+		doc.setRole(user.getRole());
 		doc.setCreatedAt(user.getCreatedAt());
 		return doc;
 	}
 
 	static User toDomain(UserDocument doc) {
 		User user = new User();
-		user.setId(toDomainId(doc.getId()));
-		user.setExternalId(doc.getExternalId());
+		user.setId(doc.getId());
 		user.setUsername(doc.getUsername());
 		user.setPasswordHash(doc.getPasswordHash());
 		user.setPhone(doc.getPhone());
 		user.setEmail(doc.getEmail());
-		user.setAdmin(doc.isAdmin());
+		user.setRole(doc.getRole());
 		user.setCreatedAt(doc.getCreatedAt());
 		return user;
 	}

@@ -13,7 +13,7 @@ public class Activity {
 
 	private String id;
 	private UUID externalId;
-	private String organizerId;
+	private UUID organizerId;
 	private String title;
 	private String description;
 	private String activityType;
@@ -63,11 +63,11 @@ public class Activity {
 		this.externalId = externalId;
 	}
 
-	public String getOrganizerId() {
+	public UUID getOrganizerId() {
 		return organizerId;
 	}
 
-	public void setOrganizerId(String organizerId) {
+	public void setOrganizerId(UUID organizerId) {
 		this.organizerId = organizerId;
 	}
 

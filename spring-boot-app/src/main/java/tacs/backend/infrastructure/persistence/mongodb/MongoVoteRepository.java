@@ -41,7 +41,7 @@ public class MongoVoteRepository implements VoteRepository {
 	}
 
 	@Override
-	public Optional<Vote> findByVotingIdAndUserId(String votingId, String userId) {
+	public Optional<Vote> findByVotingIdAndUserId(String votingId, UUID userId) {
 		return springData.findByVotingIdAndUserId(votingId, userId).map(DocumentMapper::toDomain);
 	}
 

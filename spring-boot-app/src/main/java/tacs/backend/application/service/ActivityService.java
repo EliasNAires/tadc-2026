@@ -12,6 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -33,6 +35,9 @@ import tacs.backend.domain.port.VotingRepository;
 
 @Service
 public class ActivityService {
+
+	/** Catálogo cerrado de activityType (ADR-036, consigna §3.1); whitelist ampliable sin migración. */
+	private static final Set<String> ACTIVITY_TYPES = Set.of("AIRE_LIBRE", "TECHADA", "MIXTA");
 
 	private final ActivityRepository activityRepository;
 	private final UserRepository userRepository;
@@ -108,9 +113,18 @@ public class ActivityService {
 		return getByExternalId(externalId);
 	}
 
-	public Activity join(UUID externalId, String userId) {
+	public Activity join(UUID externalId, UUID userId) {
 		Activity activity = getByExternalId(externalId);
 		Instant now = Instant.now(clock);
+
+		if (activity.getStatus() == ActivityStatus.CANCELADA) {
+			throw new DomainException("ACTIVITY_ALREADY_CANCELLED", "La actividad ya está cancelada.", 409);
+		}
+
+		boolean hasOpenVoting = votingRepository.findOpenByActivityId(activity.getId()).isPresent();
+		if (hasOpenVoting) {
+			throw new DomainException("VOTING_IN_PROGRESS", "No se permiten cambios de participantes mientras hay una votación en curso.", 409);
+		}
 
 		Instant joinDeadline = activity.getScheduledAt().minus(activity.getJoinClosesHoursBefore(), ChronoUnit.HOURS);
 		if (!now.isBefore(joinDeadline)) {
@@ -127,6 +141,8 @@ public class ActivityService {
 			throw new DomainException("ACTIVITY_FULL", "La actividad alcanzó el cupo máximo de participantes.", 409);
 		}
 
+		validateScheduleConflict(activity, userId);
+
 		List<ActivityParticipant> participants = new ArrayList<>(activity.getParticipants());
 		participants.add(new ActivityParticipant(userId, now));
 		activity.setParticipants(participants);
@@ -135,9 +151,22 @@ public class ActivityService {
 		return activityRepository.save(activity);
 	}
 
-	public void leave(UUID externalId, String userId) {
+	public void leave(UUID externalId, UUID userId) {
 		Activity activity = getByExternalId(externalId);
 		Instant now = Instant.now(clock);
+
+		if (userId.equals(activity.getOrganizerId())) {
+			throw new DomainException("ORGANIZER_CANNOT_LEAVE", "El organizador de la actividad no puede darse de baja de la misma.", 409);
+		}
+
+		if (activity.getStatus() == ActivityStatus.CANCELADA) {
+			throw new DomainException("ACTIVITY_ALREADY_CANCELLED", "La actividad ya está cancelada.", 409);
+		}
+
+		boolean hasOpenVoting = votingRepository.findOpenByActivityId(activity.getId()).isPresent();
+		if (hasOpenVoting) {
+			throw new DomainException("VOTING_IN_PROGRESS", "No se permiten cambios de participantes mientras hay una votación en curso.", 409);
+		}
 
 		Instant leaveDeadline = activity.getScheduledAt().minus(activity.getLeaveClosesHoursBefore(), ChronoUnit.HOURS);
 		if (!now.isBefore(leaveDeadline)) {
@@ -160,7 +189,7 @@ public class ActivityService {
 		activityRepository.save(activity);
 	}
 
-	public Activity cancel(UUID externalId, String organizerUserId) {
+	public Activity cancel(UUID externalId, UUID organizerUserId) {
 		Activity activity = getByExternalId(externalId);
 		if (!organizerUserId.equals(activity.getOrganizerId())) {
 			throw new DomainException("ORGANIZER_REQUIRED", "Solo el organizador puede cancelar la actividad.", 403);
@@ -272,6 +301,12 @@ public class ActivityService {
 		if (command.maxParticipants() < command.minParticipants()) {
 			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
 		}
+		if (command.activityType() == null || !ACTIVITY_TYPES.contains(command.activityType().trim())) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		if (command.requiredQuorum() < command.minParticipants() || command.requiredQuorum() > command.maxParticipants()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
 		if (!command.scheduledAt().isAfter(Instant.now(clock))) {
 			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
 		}
@@ -335,5 +370,38 @@ public class ActivityService {
 
 	private boolean isTimeBetween(LocalTime time, LocalTime start, LocalTime end) {
 		return !time.isBefore(start) && !time.isAfter(end);
+	}
+
+	private void validateScheduleConflict(Activity targetActivity, UUID userId) {
+		if (targetActivity.getScheduledAt() == null) {
+			return;
+		}
+
+		List<Activity> userActivities = new ArrayList<>(activityRepository.findActivitiesByParticipantUserId(userId));
+		for (Activity organizerActivity : activityRepository.findActivitiesByOrganizerId(userId)) {
+			if (userActivities.stream().noneMatch(a -> Objects.equals(a.getExternalId(), organizerActivity.getExternalId()))) {
+				userActivities.add(organizerActivity);
+			}
+		}
+
+		for (Activity existing : userActivities) {
+			if (Objects.equals(existing.getExternalId(), targetActivity.getExternalId())) {
+				continue;
+			}
+			if (existing.getStatus() == ActivityStatus.CANCELADA || existing.getStatus() == ActivityStatus.FINALIZADA) {
+				continue;
+			}
+			if (existing.getScheduledAt() == null) {
+				continue;
+			}
+
+			if (targetActivity.getScheduledAt().equals(existing.getScheduledAt())) {
+				throw new DomainException(
+					"SCHEDULE_CONFLICT",
+					"El usuario ya participa en otra actividad programada en ese horario.",
+					409
+				);
+			}
+		}
 	}
 }

@@ -9,11 +9,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 import tacs.backend.api.dto.request.LoginRequest;
-import tacs.backend.api.dto.request.RegisterRequest;
+import tacs.backend.api.dto.request.SignupRequest;
 import tacs.backend.api.dto.response.TokenResponse;
 import tacs.backend.api.mapper.AuthMapper;
 import tacs.backend.application.command.LoginUserCommand;
-import tacs.backend.application.command.RegisterUserCommand;
+import tacs.backend.application.command.SignupUserCommand;
 import tacs.backend.application.service.AuthService;
 
 @RestController
@@ -26,20 +26,15 @@ public class AuthController {
 		this.authService = authService;
 	}
 
-	@PostMapping("/register")
-	public ResponseEntity<TokenResponse> register(@Valid @RequestBody RegisterRequest request) {
-		var result = authService.register(new RegisterUserCommand(
-			request.username(),
-			request.password(),
-			request.phone(),
-			request.email()
-		));
+	@PostMapping("/signup")
+	public ResponseEntity<TokenResponse> signup(@Valid @RequestBody SignupRequest request) {
+		var result = authService.signup(new SignupUserCommand(request.email(), request.password()));
 		return ResponseEntity.status(HttpStatus.CREATED).body(AuthMapper.toTokenResponse(result));
 	}
 
 	@PostMapping("/login")
 	public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
-		var result = authService.login(new LoginUserCommand(request.username(), request.password()));
+		var result = authService.login(new LoginUserCommand(request.email(), request.password()));
 		return ResponseEntity.ok(AuthMapper.toTokenResponse(result));
 	}
 }

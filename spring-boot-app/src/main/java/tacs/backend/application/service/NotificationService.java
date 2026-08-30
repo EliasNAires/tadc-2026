@@ -49,7 +49,7 @@ public class NotificationService {
 		}
 	}
 
-	public void emitToUser(String userId, String activityId, NotificationType type, String votingId) {
+	public void emitToUser(UUID userId, String activityId, NotificationType type, String votingId) {
 		if (notificationRepository.existsByUserIdAndActivityIdAndTypeAndVotingId(
 			userId,
 			activityId,
@@ -78,21 +78,21 @@ public class NotificationService {
 		}
 	}
 
-	public List<NotificationItem> listByUser(String userId, boolean read) {
+	public List<NotificationItem> listByUser(UUID userId, boolean read) {
 		return notificationRepository.findByUserIdAndRead(userId, read).stream()
 			.sorted(Comparator.comparing(Notification::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
 			.map(this::toItem)
 			.toList();
 	}
 
-	public NotificationItem markRead(UUID externalId, String userId) {
+	public NotificationItem markRead(UUID externalId, UUID userId) {
 		Notification notification = requireOwned(externalId, userId);
 		notification.setRead(true);
 		notificationRepository.save(notification);
 		return toItem(notification);
 	}
 
-	public int markReadBulk(List<UUID> externalIds, String userId) {
+	public int markReadBulk(List<UUID> externalIds, UUID userId) {
 		if (externalIds == null || externalIds.isEmpty()) {
 			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
 		}
@@ -108,7 +108,7 @@ public class NotificationService {
 		return updated;
 	}
 
-	private Notification requireOwned(UUID externalId, String userId) {
+	private Notification requireOwned(UUID externalId, UUID userId) {
 		Notification notification = notificationRepository.findByExternalId(externalId)
 			.orElseThrow(() -> new DomainException(
 				"NOTIFICATION_NOT_FOUND",

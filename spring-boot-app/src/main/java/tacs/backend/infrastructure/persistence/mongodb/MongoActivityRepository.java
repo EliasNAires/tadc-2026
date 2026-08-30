@@ -68,14 +68,14 @@ public class MongoActivityRepository implements ActivityRepository {
 	}
 
 	@Override
-	public List<Activity> findActivitiesByParticipantUserId(String userId) {
+	public List<Activity> findActivitiesByParticipantUserId(UUID userId) {
 		return springData.findByParticipantsUserId(userId).stream()
 			.map(DocumentMapper::toDomain)
 			.toList();
 	}
 
 	@Override
-	public List<Activity> findActivitiesByOrganizerId(String organizerId) {
+	public List<Activity> findActivitiesByOrganizerId(UUID organizerId) {
 		return springData.findByOrganizerId(organizerId).stream()
 			.map(DocumentMapper::toDomain)
 			.toList();

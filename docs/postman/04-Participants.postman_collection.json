@@ -143,6 +143,29 @@
 			"response": []
 		},
 		{
+			"name": "Join Activity - Schedule Conflict (409)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": ""
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/activities/{{activityExternalId}}/participants",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities", "{{activityExternalId}}", "participants"]
+				},
+				"description": "Join cuando el usuario ya participa u organiza otra actividad activa programada en el mismo horario (scheduledAt). Debe devolver 409 SCHEDULE_CONFLICT."
+			},
+			"response": []
+		},
+		{
 			"name": "Leave Activity",
 			"request": {
 				"method": "DELETE",

@@ -39,6 +39,7 @@
         <h2>Detalle</h2>
         <p>Salida grupal 5 km por el lago. Ritmo moderado.</p>
         <p class="activity-meta">Tipo: al aire libre · 4 / 12 participantes</p>
+        <p class="activity-meta">Podés sumarte hasta el 22 de agosto a las 20:00.</p>
         <div class="btn-group">
           <button type="button" class="btn btn-primary">Sumarme</button>
           <button type="button" class="btn btn-outline">Bajarme</button>
@@ -47,12 +48,12 @@
 
       <section class="card">
         <h2>Pronóstico</h2>
-        <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.9rem;">
+        <span class="badge badge-clima-acorde">Acorde</span>
+        <ul style="margin: 0.75rem 0 0; padding-left: 1.2rem; font-size: 0.9rem;">
           <li>Lluvia: 15%</li>
           <li>Temperatura: 18 °C</li>
           <li>Viento: 12 km/h</li>
         </ul>
-        <p class="hint" style="margin-top: 0.75rem;">Condiciones dentro de lo aceptable para esta actividad.</p>
       </section>
     </div>
 
@@ -66,12 +67,26 @@
     <section class="card">
       <h2>Votación abierta</h2>
       <div class="alert alert-warning">El clima no cumple las condiciones — hay alternativas para votar.</div>
+      <p class="activity-meta">Podés votar hasta el 22 de agosto a las 14:00.</p>
       <a href="voting.html" class="btn btn-primary">Ver alternativas y votar</a>
+
+      <div class="manual-option" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+        <h3 style="margin: 0 0 0.35rem; font-size: 0.95rem;">¿Organizás vos esta actividad?</h3>
+        <p class="hint" style="margin: 0 0 0.75rem;">Podés sumar una fecha propia como alternativa, dentro de tu política de reprogramación.</p>
+        <div class="form-row two">
+          <div>
+            <label for="manualOptionDate">Fecha y horario</label>
+            <input type="datetime-local" id="manualOptionDate" name="manualOptionDate">
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline" style="margin-top: 0.75rem;">Agregar alternativa</button>
+      </div>
     </section>
 
     <section class="card">
       <h2>Condiciones de clima</h2>
-      <p class="activity-meta">Lluvia máx. 30% · Temp. 10–32 °C · Viento máx. 25 km/h · Alerta 24 h antes</p>
+      <p class="activity-meta">Lluvia máx. 30% · Temp. 10–32 °C · Viento máx. 25 km/h</p>
+      <p class="hint" style="margin-top: 0.5rem;">Te avisamos si el clima empeora, con 24 horas de anticipación.</p>
     </section>
   </main>
 <script src="scripts/user-menu.js"></script>

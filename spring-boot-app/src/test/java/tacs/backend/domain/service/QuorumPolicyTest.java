@@ -95,7 +95,7 @@ class QuorumPolicyTest {
 	private static Vote vote(UUID optionExternalId) {
 		Vote vote = new Vote();
 		vote.setOptionExternalId(optionExternalId);
-		vote.setUserId(UUID.randomUUID().toString());
+		vote.setUserId(UUID.randomUUID());
 		return vote;
 	}
 }

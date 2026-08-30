@@ -31,7 +31,6 @@ import tacs.backend.domain.model.NotificationDeliveryStatus;
 import tacs.backend.domain.model.NotificationType;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.NotificationRepository;
-import tacs.backend.domain.port.UserRepository;
 import tacs.backend.infrastructure.security.JwtTokenProvider;
 
 @SpringBootTest
@@ -53,9 +52,6 @@ class NotificationControllerTest {
 	private ActivityRepository activityRepository;
 
 	@Autowired
-	private UserRepository userRepository;
-
-	@Autowired
 	private NotificationService notificationService;
 
 	@Autowired
@@ -66,7 +62,7 @@ class NotificationControllerTest {
 		String token = register();
 		UUID activityExternalId = createActivity(token, "NotifList", Instant.now().plus(5, ChronoUnit.DAYS));
 		Activity activity = activityRepository.findByExternalId(activityExternalId).orElseThrow();
-		String userId = userIdFromToken(token);
+		UUID userId = userIdFromToken(token);
 
 		Notification unread = saveNotification(userId, activity.getId(), NotificationType.STARTING_SOON, false);
 		saveNotification(userId, activity.getId(), NotificationType.MAINTAINED, true);
@@ -94,7 +90,7 @@ class NotificationControllerTest {
 		String token = register();
 		UUID activityExternalId = createActivity(token, "NotifRead", Instant.now().plus(5, ChronoUnit.DAYS));
 		Activity activity = activityRepository.findByExternalId(activityExternalId).orElseThrow();
-		String userId = userIdFromToken(token);
+		UUID userId = userIdFromToken(token);
 		Notification notification = saveNotification(userId, activity.getId(), NotificationType.RESCHEDULED, false);
 
 		mockMvc.perform(patch("/api/users/me/notifications/{externalId}/read", notification.getExternalId())
@@ -112,7 +108,7 @@ class NotificationControllerTest {
 		String token = register();
 		UUID activityExternalId = createActivity(token, "NotifCancel", Instant.now().plus(5, ChronoUnit.DAYS));
 		Activity activity = activityRepository.findByExternalId(activityExternalId).orElseThrow();
-		String userId = userIdFromToken(token);
+		UUID userId = userIdFromToken(token);
 
 		mockMvc.perform(post("/api/activities/{id}/cancel", activityExternalId)
 				.header("Authorization", "Bearer " + token))
@@ -143,7 +139,7 @@ class NotificationControllerTest {
 		notificationService.emitToParticipants(activity, NotificationType.UNFAVORABLE_WEATHER, null);
 		notificationService.emitToParticipants(activity, NotificationType.UNFAVORABLE_WEATHER, null);
 
-		String userId = userIdFromToken(token);
+		UUID userId = userIdFromToken(token);
 		long count = notificationRepository.findByUserId(userId).stream()
 			.filter(n -> n.getType() == NotificationType.UNFAVORABLE_WEATHER)
 			.count();
@@ -151,7 +147,7 @@ class NotificationControllerTest {
 	}
 
 	private Notification saveNotification(
-		String userId,
+		UUID userId,
 		String activityId,
 		NotificationType type,
 		boolean read
@@ -167,23 +163,20 @@ class NotificationControllerTest {
 		return notificationRepository.save(notification);
 	}
 
-	private String userIdFromToken(String token) {
-		UUID externalId = UUID.fromString(jwtTokenProvider.parse(token).externalId());
-		return userRepository.findByExternalId(externalId).orElseThrow().getId();
+	private UUID userIdFromToken(String token) {
+		return jwtTokenProvider.parse(token).userId();
 	}
 
 	private String register() throws Exception {
 		int n = USER_SEQ.getAndIncrement();
-		MvcResult result = mockMvc.perform(post("/api/auth/register")
+		MvcResult result = mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "notif%d",
-					  "password": "secret",
-					  "phone": "+5491200%06d",
-					  "email": "notif%d@example.com"
+					  "email": "notif%d@example.com",
+					  "password": "secret"
 					}
-					""".formatted(n, n, n)))
+					""".formatted(n)))
 			.andExpect(status().isCreated())
 			.andReturn();
 		return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
@@ -194,7 +187,7 @@ class NotificationControllerTest {
 			{
 			  "title": "%s",
 			  "description": "desc",
-			  "activityType": "OUTDOOR",
+			  "activityType": "AIRE_LIBRE",
 			  "locationName": "Parque",
 			  "latitude": -34.60,
 			  "longitude": -58.38,

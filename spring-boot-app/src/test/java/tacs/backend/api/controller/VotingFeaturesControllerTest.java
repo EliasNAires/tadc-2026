@@ -63,6 +63,9 @@ class VotingFeaturesControllerTest {
 	@Autowired
 	private VotingCloserJob votingCloserJob;
 
+	@Autowired
+	private tacs.backend.domain.port.WeatherObservationRepository weatherObservationRepository;
+
 	@MockitoBean
 	private WeatherProvider weatherProvider;
 
@@ -128,6 +131,65 @@ class VotingFeaturesControllerTest {
 				.header("Authorization", "Bearer " + token))
 			.andExpect(status().isNotFound())
 			.andExpect(jsonPath("$.code").value("OPEN_VOTING_NOT_FOUND"));
+	}
+
+	@Test
+	void monitorClimaFavorable_noAbre() throws Exception {
+		String token = register();
+		UUID activityId = createActivityNearWindow(token);
+		Activity activity = activityRepository.findByExternalId(activityId).orElseThrow();
+
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenReturn(new Forecast(
+				activity.getScheduledAt(),
+				new BigDecimal("10"),
+				new BigDecimal("20"),
+				new BigDecimal("10")
+			));
+
+		weatherMonitorJob.run();
+
+		mockMvc.perform(get("/api/votings/open")
+				.param("activity", activityId.toString())
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("OPEN_VOTING_NOT_FOUND"));
+	}
+
+	@Test
+	void monitorProveedorCaido_noAbreNiRompe() throws Exception {
+		String token = register();
+		UUID activityId = createActivityNearWindow(token);
+
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenThrow(new tacs.backend.infrastructure.weather.WeatherProviderException("all providers failed"));
+
+		weatherMonitorJob.run();
+
+		mockMvc.perform(get("/api/votings/open")
+				.param("activity", activityId.toString())
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("OPEN_VOTING_NOT_FOUND"));
+	}
+
+	@Test
+	void monitorPersisteObservaciones() throws Exception {
+		String token = register();
+		UUID activityId = createActivityNearWindow(token);
+		Activity activity = activityRepository.findByExternalId(activityId).orElseThrow();
+
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenReturn(new Forecast(
+				activity.getScheduledAt(),
+				new BigDecimal("10"),
+				new BigDecimal("20"),
+				new BigDecimal("10")
+			));
+
+		weatherMonitorJob.run();
+
+		assertThat(weatherObservationRepository.findByActivityId(activity.getId())).isNotEmpty();
 	}
 
 	@Test
@@ -238,13 +300,24 @@ class VotingFeaturesControllerTest {
 	@Test
 	void cerrarVotacion_empateConQuorum() throws Exception {
 		String organizerToken = register();
-		Voting voting = openVoting(organizerToken);
-		Activity activity = activityRepository.findById(voting.getActivityId()).orElseThrow();
+		UUID activityExternalId = createActivityNearWindow(organizerToken);
+		Activity activity = activityRepository.findByExternalId(activityExternalId).orElseThrow();
 
 		String participantToken = register();
 		mockMvc.perform(post("/api/activities/{id}/participants", activity.getExternalId())
 				.header("Authorization", "Bearer " + participantToken))
 			.andExpect(status().isCreated());
+
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenReturn(new Forecast(
+				activity.getScheduledAt(),
+				new BigDecimal("95"),
+				new BigDecimal("5"),
+				new BigDecimal("50")
+			));
+		weatherMonitorJob.run();
+
+		Voting voting = votingService.getOpenByActivityExternalId(activityExternalId);
 
 		UUID keep = voting.getOptions().stream()
 			.filter(o -> o.getSource().name().equals("KEEP"))
@@ -317,7 +390,7 @@ class VotingFeaturesControllerTest {
 			{
 			  "title": "VoteAct",
 			  "description": "desc",
-			  "activityType": "OUTDOOR",
+			  "activityType": "AIRE_LIBRE",
 			  "locationName": "Parque",
 			  "latitude": -34.60,
 			  "longitude": -58.38,
@@ -350,16 +423,14 @@ class VotingFeaturesControllerTest {
 
 	private String register() throws Exception {
 		int n = USER_SEQ.getAndIncrement();
-		MvcResult result = mockMvc.perform(post("/api/auth/register")
+		MvcResult result = mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "voter%d",
-					  "password": "secret",
-					  "phone": "+5491300%06d",
-					  "email": "voter%d@example.com"
+					  "email": "voter%d@example.com",
+					  "password": "secret"
 					}
-					""".formatted(n, n, n)))
+					""".formatted(n)))
 			.andExpect(status().isCreated())
 			.andReturn();
 		return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();

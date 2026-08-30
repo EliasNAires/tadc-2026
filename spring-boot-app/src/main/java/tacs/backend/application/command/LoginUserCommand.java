@@ -1,4 +1,4 @@
 package tacs.backend.application.command;
 
-public record LoginUserCommand(String username, String password) {
+public record LoginUserCommand(String email, String password) {
 }

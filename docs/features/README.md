@@ -27,10 +27,10 @@
 
 ## Identidad
 
-- Sesión **JWT** (`Authorization: Bearer`); claims: `sub`, `username`, `phone`, `email`, `admin` (boolean), `iat`. **Sin `exp`** (ADR-022).
-- Emisión: `POST /api/auth/login` (`username` + `password`) o `POST /api/auth/register` (perfil + `password`; siempre `admin: false`).
+- Sesión **JWT** (`Authorization: Bearer`); claims: `sub` (= `User.id`, UUID), `role`, `iat`. **Sin `exp`** (ADR-022, ADR-040). El `role` es para el front; el backend lo resuelve desde base en cada request (ADR-041).
+- Emisión: `POST /api/auth/login` (`email` + `password`) o `POST /api/auth/signup` (`email` + `password`; siempre `role: USER`) — ADR-027, ADR-039.
 - Contraseña: longitud &gt; 2; persistida como `passwordHash`. Sin cambio/recuperación ni update de usuario en estas entregas.
-- Recursos en API por `externalId` (UUID).
+- Recursos en API por `externalId` (UUID), salvo `User`, que tiene un único `id` (UUID) expuesto tal cual (ADR-037).
 - Invitación: link `/api/activities/{externalId}/join`.
 
 ## Contratos API

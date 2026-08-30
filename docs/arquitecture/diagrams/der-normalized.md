@@ -4,6 +4,8 @@ Modelo conceptual con **entidades separadas** para relaciones 1:1 y agregados in
 
 Ver diccionario de atributos y convenciones en [`../data_model.md`](../data_model.md).
 
+> **Referencia histórica (ADR-013):** esta opción no se implementa. El bloque `USER` conserva el modelo previo (`externalId`, `username`/`phone` únicos, flag `admin`); el modelo vigente está en `../data_model.md` y en [`der-denormalized.md`](der-denormalized.md) — identificador único `id` (UUID) y enum `role` (ADR-037, ADR-038, ADR-039).
+
 ## Diagrama
 
 ```mermaid

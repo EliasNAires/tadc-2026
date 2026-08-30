@@ -24,8 +24,11 @@ Participantes votan una opción (`optionExternalId` en `options[]`, incluida **m
 ### No incluye
 - UI admin de votaciones
 
-### Pendiente UI (wireframe)
-- Radio / copy **mantener fecha original** en `voting.html`
+### Pendiente UI (React)
+- **`VotingPage` no existe en el frontend React.** La tabla "Frontend" de más abajo documentaba componentes (`VotingPage`, `QuorumIndicator`) que nunca se construyeron — solo existe el wireframe estático `voting.html`. El link `/votings/:externalId` apunta a una ruta sin pantalla real detrás.
+  - En `ActivityDetailPage` (F-012): el botón queda deshabilitado con "Disponible próximamente" (ver notas de F-012).
+  - En `MyActivitiesPage` (calendario y lista mobile): el evento con votación abierta enlazaba directo a `/votings/:id` (ruta muerta → 404) — corregido para que enlace siempre a `/activities/:externalId`, que ya muestra el estado de la votación. Volver a linkear a `/votings/:id` cuando F-013 tenga su pantalla real.
+- Radio / copy **mantener fecha original** en `voting.html` (mock, ya pendiente antes de este hallazgo)
 
 ## Criterios de aceptación
 
@@ -36,6 +39,7 @@ Participantes votan una opción (`optionExternalId` en `options[]`, incluida **m
 - [x] Votación cerrada rechaza nuevos votos
 - [x] No doble reprogramación por re-ejecución del job
 - [ ] UI: opción “mantener fecha original” en `voting.html` (pendiente wireframe)
+- [ ] `VotingPage` real en React consumiendo los 3 endpoints de este contrato (hoy no existe; el link a `/votings/:externalId` no lleva a ninguna pantalla funcional)
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -122,9 +126,9 @@ Cierre por job: no es endpoint HTTP.
 
 | Elemento | Detalle |
 |----------|---------|
-| Ruta(s) | `/votings/:externalId` |
-| Componentes | `VotingPage`, radios por opción (incl. mantener fecha), `QuorumIndicator` (entero absoluto) |
-| API consumida | `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes`, `GET /api/votings/{externalId}/results` |
+| Ruta(s) | `/votings/:externalId` (ruteada, sin pantalla real) |
+| Componentes | **No implementado en React.** Faltan: `VotingPage`, radios por opción (incl. mantener fecha), `QuorumIndicator` (entero absoluto) |
+| API consumida | `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes`, `GET /api/votings/{externalId}/results` — backend listo, sin consumidor React todavía |
 
 ## Modelo de datos (desnormalizado)
 

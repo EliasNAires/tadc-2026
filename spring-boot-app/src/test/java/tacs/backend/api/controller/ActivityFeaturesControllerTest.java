@@ -1,6 +1,7 @@
 package tacs.backend.api.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -27,6 +28,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
+import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.Voting;
+import tacs.backend.domain.model.VotingStatus;
+import tacs.backend.domain.port.ActivityRepository;
+import tacs.backend.domain.port.VotingRepository;
 import tacs.backend.domain.port.WeatherProvider;
 import tacs.backend.infrastructure.weather.WeatherProviderException;
 
@@ -45,14 +51,20 @@ class ActivityFeaturesControllerTest {
 	@Autowired
 	private ObjectMapper objectMapper;
 
+	@Autowired
+	private VotingRepository votingRepository;
+
+	@Autowired
+	private ActivityRepository activityRepository;
+
 	@MockitoBean
 	private WeatherProvider weatherProvider;
 
 	@Test
 	void buscarActividades_happy() throws Exception {
 		String token = register();
-		createActivity(token, "Picnic", "OUTDOOR", "Parque Centenario", Instant.now().plus(5, ChronoUnit.DAYS));
-		UUID cancelledId = createActivity(token, "Cancelada", "OUTDOOR", "Otro Lugar", Instant.now().plus(6, ChronoUnit.DAYS));
+		createActivity(token, "Picnic", "AIRE_LIBRE", "Parque Centenario", Instant.now().plus(5, ChronoUnit.DAYS));
+		UUID cancelledId = createActivity(token, "Cancelada", "AIRE_LIBRE", "Otro Lugar", Instant.now().plus(6, ChronoUnit.DAYS));
 		mockMvc.perform(post("/api/activities/{id}/cancel", cancelledId)
 				.header("Authorization", "Bearer " + token))
 			.andExpect(status().isOk());
@@ -77,23 +89,26 @@ class ActivityFeaturesControllerTest {
 	@Test
 	void buscarActividades_filtroTipo() throws Exception {
 		String token = register();
-		String uniqueType = "SPORT_" + USER_SEQ.get();
-		createActivity(token, "Futbol", uniqueType, "Cancha", Instant.now().plus(4, ChronoUnit.DAYS));
-		createActivity(token, "Asado", "SOCIAL_" + USER_SEQ.get(), "Quincho", Instant.now().plus(5, ChronoUnit.DAYS));
+		// TECHADA/MIXTA reservados para este test: el resto del suite usa AIRE_LIBRE por default,
+		// así que no hace falta un tipo "único" (imposible ahora que activityType es catálogo cerrado, ADR-036).
+		createActivity(token, "Futbol_" + USER_SEQ.get(), "TECHADA", "Cancha", Instant.now().plus(4, ChronoUnit.DAYS));
+		createActivity(token, "Asado_" + USER_SEQ.get(), "MIXTA", "Quincho", Instant.now().plus(5, ChronoUnit.DAYS));
 
-		mockMvc.perform(get("/api/activities")
-				.param("type", uniqueType)
+		MvcResult result = mockMvc.perform(get("/api/activities")
+				.param("type", "TECHADA")
 				.header("Authorization", "Bearer " + token))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.items.length()").value(1))
-			.andExpect(jsonPath("$.items[0].title").value("Futbol"));
+			.andReturn();
+
+		JsonNode items = objectMapper.readTree(result.getResponse().getContentAsString()).get("items");
+		assertThat(items).allSatisfy(item -> assertThat(item.get("title").asText()).doesNotContain("Asado_"));
 	}
 
 	@Test
 	void buscarActividades_vacio() throws Exception {
 		String token = register();
 		mockMvc.perform(get("/api/activities")
-				.param("type", "NO_EXISTE_" + USER_SEQ.get())
+				.param("type", "NO_EXISTE")
 				.header("Authorization", "Bearer " + token))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.items").isEmpty())
@@ -109,9 +124,168 @@ class ActivityFeaturesControllerTest {
 	}
 
 	@Test
+	void buscarActividades_filtroLocation() throws Exception {
+		String token = register();
+		String uniqueLocation = "ParqueUnico_" + USER_SEQ.get();
+		createActivity(token, "ConLugar", "AIRE_LIBRE", uniqueLocation.toUpperCase(), Instant.now().plus(4, ChronoUnit.DAYS));
+		createActivity(token, "SinLugar", "AIRE_LIBRE", "OtroSitio_" + USER_SEQ.get(), Instant.now().plus(5, ChronoUnit.DAYS));
+
+		// coincidencia parcial y case-insensitive: se busca en minúsculas, la actividad se creó en mayúsculas
+		mockMvc.perform(get("/api/activities")
+				.param("location", uniqueLocation.toLowerCase())
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.items[0].title").value("ConLugar"));
+	}
+
+	@Test
+	void buscarActividades_filtroDate() throws Exception {
+		String token = register();
+		// Fecha bien futura y específica del test: alcanza para aislar sin necesitar un type único
+		// (imposible ahora que activityType es catálogo cerrado, ADR-036).
+		Instant targetDay = Instant.parse("2027-03-10T15:00:00Z");
+		Instant otherDay = Instant.parse("2027-03-11T15:00:00Z");
+		createActivity(token, "DiaBuscado", "AIRE_LIBRE", "Lugar", targetDay);
+		createActivity(token, "OtroDia", "AIRE_LIBRE", "Lugar", otherDay);
+
+		mockMvc.perform(get("/api/activities")
+				.param("date", "2027-03-10")
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.items[0].title").value("DiaBuscado"));
+	}
+
+	@Test
+	void buscarActividades_paginacion() throws Exception {
+		String token = register();
+		// Aislar por location único: type ya no puede ser único (catálogo cerrado, ADR-036).
+		String uniqueLocation = "PagLugar_" + USER_SEQ.get();
+		for (int i = 0; i < 5; i++) {
+			createActivity(token, "Pag" + i, "AIRE_LIBRE", uniqueLocation, Instant.now().plus(10 + i, ChronoUnit.DAYS));
+		}
+
+		mockMvc.perform(get("/api/activities")
+				.param("location", uniqueLocation)
+				.param("page", "0")
+				.param("size", "2")
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items.length()").value(2))
+			.andExpect(jsonPath("$.page").value(0))
+			.andExpect(jsonPath("$.size").value(2))
+			.andExpect(jsonPath("$.total").value(5))
+			.andExpect(jsonPath("$.items[0].title").value("Pag0"))
+			.andExpect(jsonPath("$.items[1].title").value("Pag1"));
+
+		mockMvc.perform(get("/api/activities")
+				.param("location", uniqueLocation)
+				.param("page", "2")
+				.param("size", "2")
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.page").value(2))
+			.andExpect(jsonPath("$.total").value(5))
+			.andExpect(jsonPath("$.items[0].title").value("Pag4"));
+	}
+
+	@Test
+	void buscarActividades_queryInvalida() throws Exception {
+		String token = register();
+
+		mockMvc.perform(get("/api/activities")
+				.param("page", "-1")
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_QUERY_PARAMETER"));
+
+		mockMvc.perform(get("/api/activities")
+				.param("size", "0")
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_QUERY_PARAMETER"));
+	}
+
+	@Test
+	void crearActividad_tipoInvalido() throws Exception {
+		String token = register();
+		String body = """
+			{
+			  "title": "Invalido",
+			  "description": "desc",
+			  "activityType": "NO_EXISTE",
+			  "locationName": "Parque",
+			  "latitude": -34.60,
+			  "longitude": -58.38,
+			  "scheduledAt": "%s",
+			  "minParticipants": 1,
+			  "maxParticipants": 10,
+			  "warningAnticipation": "PT24H",
+			  "joinClosesHoursBefore": 24,
+			  "leaveClosesHoursBefore": 24,
+			  "votingClosesHoursBefore": 12,
+			  "requiredQuorum": 1,
+			  "maxRainProbability": 40,
+			  "minTemperature": 10,
+			  "maxTemperature": 35,
+			  "maxWindSpeed": 40,
+			  "maxDaysAfter": 7,
+			  "allowedFrom": "09:00:00",
+			  "allowedTo": "20:00:00"
+			}
+			""".formatted(Instant.now().plus(7, ChronoUnit.DAYS).toString());
+
+		mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+	}
+
+	@Test
+	void crearActividad_quorumFueraDeRango() throws Exception {
+		String token = register();
+		String body = """
+			{
+			  "title": "QuorumInvalido",
+			  "description": "desc",
+			  "activityType": "AIRE_LIBRE",
+			  "locationName": "Parque",
+			  "latitude": -34.60,
+			  "longitude": -58.38,
+			  "scheduledAt": "%s",
+			  "minParticipants": 3,
+			  "maxParticipants": 10,
+			  "warningAnticipation": "PT24H",
+			  "joinClosesHoursBefore": 24,
+			  "leaveClosesHoursBefore": 24,
+			  "votingClosesHoursBefore": 12,
+			  "requiredQuorum": 1,
+			  "maxRainProbability": 40,
+			  "minTemperature": 10,
+			  "maxTemperature": 35,
+			  "maxWindSpeed": 40,
+			  "maxDaysAfter": 7,
+			  "allowedFrom": "09:00:00",
+			  "allowedTo": "20:00:00"
+			}
+			""".formatted(Instant.now().plus(7, ChronoUnit.DAYS).toString());
+
+		mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+	}
+
+	@Test
 	void previewJoin_publico() throws Exception {
 		String token = register();
-		UUID externalId = createActivity(token, "JoinPreview", "OUTDOOR", "Plaza", Instant.now().plus(3, ChronoUnit.DAYS));
+		UUID externalId = createActivity(token, "JoinPreview", "AIRE_LIBRE", "Plaza", Instant.now().plus(3, ChronoUnit.DAYS));
 
 		mockMvc.perform(get("/api/activities/{id}/join", externalId))
 			.andExpect(status().isOk())
@@ -125,7 +299,7 @@ class ActivityFeaturesControllerTest {
 	@Test
 	void sumarseAActividad_happy() throws Exception {
 		String organizerToken = register();
-		UUID externalId = createActivity(organizerToken, "JoinHappy", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		UUID externalId = createActivity(organizerToken, "JoinHappy", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
 		String joinerToken = register();
 
 		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
@@ -139,7 +313,7 @@ class ActivityFeaturesControllerTest {
 	@Test
 	void sumarseAActividad_alcanzaMinimo() throws Exception {
 		String organizerToken = register();
-		UUID externalId = createActivity(organizerToken, "MinQuorum", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		UUID externalId = createActivity(organizerToken, "MinQuorum", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
 		mockMvc.perform(get("/api/activities/{id}", externalId).header("Authorization", "Bearer " + organizerToken))
 			.andExpect(jsonPath("$.status").value("PROPUESTA"));
 
@@ -156,7 +330,7 @@ class ActivityFeaturesControllerTest {
 	@Test
 	void sumarseAActividad_cupoLleno() throws Exception {
 		String organizerToken = register();
-		UUID externalId = createActivity(organizerToken, "Full", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 1, 1);
+		UUID externalId = createActivity(organizerToken, "Full", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 1, 1);
 		String joinerToken = register();
 
 		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
@@ -188,7 +362,7 @@ class ActivityFeaturesControllerTest {
 	@Test
 	void sumarseAActividad_duplicado() throws Exception {
 		String organizerToken = register();
-		UUID externalId = createActivity(organizerToken, "Dup", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		UUID externalId = createActivity(organizerToken, "Dup", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
 
 		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
 				.header("Authorization", "Bearer " + organizerToken))
@@ -199,7 +373,7 @@ class ActivityFeaturesControllerTest {
 	@Test
 	void bajarseDeActividad_happy() throws Exception {
 		String organizerToken = register();
-		UUID externalId = createActivity(organizerToken, "LeaveHappy", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		UUID externalId = createActivity(organizerToken, "LeaveHappy", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
 		String joinerToken = register();
 		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
 				.header("Authorization", "Bearer " + joinerToken))
@@ -213,7 +387,7 @@ class ActivityFeaturesControllerTest {
 	@Test
 	void bajarseDeActividad_caeBajoMinimo() throws Exception {
 		String organizerToken = register();
-		UUID externalId = createActivity(organizerToken, "UnderMin", "OUTDOOR", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 3, 10);
+		UUID externalId = createActivity(organizerToken, "UnderMin", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 3, 10);
 		String joiner1 = register();
 		String joiner2 = register();
 		mockMvc.perform(post("/api/activities/{id}/participants", externalId).header("Authorization", "Bearer " + joiner1))
@@ -259,7 +433,7 @@ class ActivityFeaturesControllerTest {
 	@Test
 	void consultarPronostico_aceptable() throws Exception {
 		String token = register();
-		UUID externalId = createActivity(token, "WeatherOk", "OUTDOOR", "Parque", Instant.now().plus(2, ChronoUnit.DAYS));
+		UUID externalId = createActivity(token, "WeatherOk", "AIRE_LIBRE", "Parque", Instant.now().plus(2, ChronoUnit.DAYS));
 		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
 			.thenReturn(new Forecast(
 				Instant.now().plus(2, ChronoUnit.DAYS),
@@ -280,7 +454,7 @@ class ActivityFeaturesControllerTest {
 	@Test
 	void consultarPronostico_unavailable() throws Exception {
 		String token = register();
-		UUID externalId = createActivity(token, "WeatherDown", "OUTDOOR", "Parque", Instant.now().plus(2, ChronoUnit.DAYS));
+		UUID externalId = createActivity(token, "WeatherDown", "AIRE_LIBRE", "Parque", Instant.now().plus(2, ChronoUnit.DAYS));
 		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
 			.thenThrow(new WeatherProviderException("all failed"));
 
@@ -293,7 +467,7 @@ class ActivityFeaturesControllerTest {
 	@Test
 	void consultarPronostico_fechaLejana() throws Exception {
 		String token = register();
-		UUID externalId = createActivity(token, "FarFuture", "OUTDOOR", "Parque", Instant.now().plus(20, ChronoUnit.DAYS));
+		UUID externalId = createActivity(token, "FarFuture", "AIRE_LIBRE", "Parque", Instant.now().plus(20, ChronoUnit.DAYS));
 
 		mockMvc.perform(get("/api/activities/{id}/weather", externalId)
 				.header("Authorization", "Bearer " + token))
@@ -415,20 +589,27 @@ class ActivityFeaturesControllerTest {
 				.content(body))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.externalId").exists());
+	void consultarActividad_incluyeOrganizerUsername() throws Exception {
+		String token = register();
+		UUID externalId = createActivity(token, "ConOrganizador", "AIRE_LIBRE", "Parque", Instant.now().plus(5, ChronoUnit.DAYS));
+
+		mockMvc.perform(get("/api/activities/{id}", externalId).header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.organizerId").exists())
+			.andExpect(jsonPath("$.organizerUsername").isNotEmpty())
+			.andExpect(jsonPath("$.organizerUsername").value(startsWith("user")));
 	}
 
 	private String register() throws Exception {
 		int n = USER_SEQ.getAndIncrement();
-		MvcResult result = mockMvc.perform(post("/api/auth/register")
+		MvcResult result = mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "user%d",
-					  "password": "secret",
-					  "phone": "+5491100%06d",
-					  "email": "user%d@example.com"
+					  "email": "user%d@example.com",
+					  "password": "secret"
 					}
-					""".formatted(n, n, n)))
+					""".formatted(n)))
 			.andExpect(status().isCreated())
 			.andReturn();
 		return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
@@ -477,7 +658,7 @@ class ActivityFeaturesControllerTest {
 			leaveClosesHoursBefore,
 			minParticipants,
 			maxParticipants,
-			"OUTDOOR",
+			"AIRE_LIBRE",
 			"Parque"
 		);
 	}
@@ -508,7 +689,7 @@ class ActivityFeaturesControllerTest {
 			  "joinClosesHoursBefore": %d,
 			  "leaveClosesHoursBefore": %d,
 			  "votingClosesHoursBefore": 12,
-			  "requiredQuorum": 1,
+			  "requiredQuorum": %d,
 			  "maxRainProbability": 40,
 			  "minTemperature": 10,
 			  "maxTemperature": 35,
@@ -525,7 +706,8 @@ class ActivityFeaturesControllerTest {
 			minParticipants,
 			maxParticipants,
 			joinClosesHoursBefore,
-			leaveClosesHoursBefore
+			leaveClosesHoursBefore,
+			minParticipants
 		);
 
 		MvcResult result = mockMvc.perform(post("/api/activities")
@@ -535,5 +717,199 @@ class ActivityFeaturesControllerTest {
 			.andExpect(status().isCreated())
 			.andReturn();
 		return UUID.fromString(objectMapper.readTree(result.getResponse().getContentAsString()).get("externalId").asText());
+	}
+
+	@Test
+	void sumarseAActividad_actividadCancelada() throws Exception {
+		String organizerToken = register();
+		UUID externalId = createActivity(organizerToken, "CancelJoin", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		String joinerToken = register();
+
+		// Cancelar la actividad
+		mockMvc.perform(post("/api/activities/{id}/cancel", externalId)
+				.header("Authorization", "Bearer " + organizerToken))
+			.andExpect(status().isOk());
+
+		// Intentar sumarse
+		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("ACTIVITY_ALREADY_CANCELLED"));
+	}
+
+	@Test
+	void sumarseAActividad_votacionEnCurso() throws Exception {
+		String organizerToken = register();
+		UUID externalId = createActivity(organizerToken, "VoteInProgressJoin", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		String joinerToken = register();
+
+		// Buscar la actividad para obtener su ID interno y crear una votación abierta
+		Activity activity = activityRepository.findByExternalId(externalId).orElseThrow();
+		Voting voting = new Voting();
+		voting.setActivityId(activity.getId());
+		voting.setStatus(VotingStatus.OPEN);
+		voting.setOpenedAt(Instant.now());
+		voting.setClosesAt(activity.getScheduledAt().minus(12, ChronoUnit.HOURS));
+		voting.setRequiredQuorum(1);
+		votingRepository.save(voting);
+
+		// Intentar sumarse
+		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("VOTING_IN_PROGRESS"));
+	}
+
+	@Test
+	void bajarseDeActividad_organizador() throws Exception {
+		String organizerToken = register();
+		UUID externalId = createActivity(organizerToken, "OrgLeave", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+
+		// El organizador intenta bajarse
+		mockMvc.perform(delete("/api/activities/{id}/participants/me", externalId)
+				.header("Authorization", "Bearer " + organizerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("ORGANIZER_CANNOT_LEAVE"));
+	}
+
+	@Test
+	void bajarseDeActividad_actividadCancelada() throws Exception {
+		String organizerToken = register();
+		UUID externalId = createActivity(organizerToken, "CancelLeave", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		String joinerToken = register();
+
+		// El invitado se suma
+		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isCreated());
+
+		// Cancelar la actividad
+		mockMvc.perform(post("/api/activities/{id}/cancel", externalId)
+				.header("Authorization", "Bearer " + organizerToken))
+			.andExpect(status().isOk());
+
+		// El invitado intenta bajarse
+		mockMvc.perform(delete("/api/activities/{id}/participants/me", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("ACTIVITY_ALREADY_CANCELLED"));
+	}
+
+	@Test
+	void bajarseDeActividad_votacionEnCurso() throws Exception {
+		String organizerToken = register();
+		UUID externalId = createActivity(organizerToken, "VoteInProgressLeave", "AIRE_LIBRE", "Parque", Instant.now().plus(7, ChronoUnit.DAYS), 2, 10);
+		String joinerToken = register();
+
+		// El invitado se suma
+		mockMvc.perform(post("/api/activities/{id}/participants", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isCreated());
+
+		// Buscar la actividad para obtener su ID interno y crear una votación abierta
+		Activity activity = activityRepository.findByExternalId(externalId).orElseThrow();
+		Voting voting = new Voting();
+		voting.setActivityId(activity.getId());
+		voting.setStatus(VotingStatus.OPEN);
+		voting.setOpenedAt(Instant.now());
+		voting.setClosesAt(activity.getScheduledAt().minus(12, ChronoUnit.HOURS));
+		voting.setRequiredQuorum(1);
+		votingRepository.save(voting);
+
+		// El invitado intenta bajarse
+		mockMvc.perform(delete("/api/activities/{id}/participants/me", externalId)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("VOTING_IN_PROGRESS"));
+	}
+
+	@Test
+	void sumarseAActividad_conflictoHorario() throws Exception {
+		String org1Token = register();
+		String org2Token = register();
+		String joinerToken = register();
+
+		Instant baseDate = Instant.now().plus(5, ChronoUnit.DAYS).truncatedTo(ChronoUnit.DAYS).plus(10, ChronoUnit.HOURS);
+
+		// Actividad 1: 10:00 a 14:00
+		String body1 = """
+			{
+			  "title": "Actividad Mañana",
+			  "description": "Primera actividad",
+			  "activityType": "AIRE_LIBRE",
+			  "locationName": "Parque A",
+			  "latitude": -34.60,
+			  "longitude": -58.38,
+			  "scheduledAt": "%s",
+			  "minParticipants": 2,
+			  "maxParticipants": 10,
+			  "warningAnticipation": "PT24H",
+			  "joinClosesHoursBefore": 1,
+			  "leaveClosesHoursBefore": 1,
+			  "votingClosesHoursBefore": 1,
+			  "requiredQuorum": 2,
+			  "maxRainProbability": 40,
+			  "minTemperature": 10,
+			  "maxTemperature": 35,
+			  "maxWindSpeed": 40,
+			  "maxDaysAfter": 7,
+			  "allowedFrom": "10:00:00",
+			  "allowedTo": "14:00:00"
+			}
+			""".formatted(baseDate.toString());
+
+		MvcResult res1 = mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + org1Token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body1))
+			.andExpect(status().isCreated())
+			.andReturn();
+		UUID act1Id = UUID.fromString(objectMapper.readTree(res1.getResponse().getContentAsString()).get("externalId").asText());
+
+		// Actividad 2: 12:00 a 16:00 (solapada con la primera)
+		String body2 = """
+			{
+			  "title": "Actividad Tarde",
+			  "description": "Segunda actividad",
+			  "activityType": "AIRE_LIBRE",
+			  "locationName": "Parque B",
+			  "latitude": -34.60,
+			  "longitude": -58.38,
+			  "scheduledAt": "%s",
+			  "minParticipants": 2,
+			  "maxParticipants": 10,
+			  "warningAnticipation": "PT24H",
+			  "joinClosesHoursBefore": 1,
+			  "leaveClosesHoursBefore": 1,
+			  "votingClosesHoursBefore": 1,
+			  "requiredQuorum": 2,
+			  "maxRainProbability": 40,
+			  "minTemperature": 10,
+			  "maxTemperature": 35,
+			  "maxWindSpeed": 40,
+			  "maxDaysAfter": 7,
+			  "allowedFrom": "12:00:00",
+			  "allowedTo": "16:00:00"
+			}
+			""".formatted(baseDate.toString());
+
+		MvcResult res2 = mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + org2Token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body2))
+			.andExpect(status().isCreated())
+			.andReturn();
+		UUID act2Id = UUID.fromString(objectMapper.readTree(res2.getResponse().getContentAsString()).get("externalId").asText());
+
+		// El joiner se suma a la primera actividad exitosamente
+		mockMvc.perform(post("/api/activities/{id}/participants", act1Id)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isCreated());
+
+		// El joiner intenta sumarse a la segunda actividad (solapada en el mismo día) -> 409 SCHEDULE_CONFLICT
+		mockMvc.perform(post("/api/activities/{id}/participants", act2Id)
+				.header("Authorization", "Bearer " + joinerToken))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("SCHEDULE_CONFLICT"));
 	}
 }

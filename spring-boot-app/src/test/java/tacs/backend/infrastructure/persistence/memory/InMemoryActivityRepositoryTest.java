@@ -28,7 +28,7 @@ class InMemoryActivityRepositoryTest {
 		Activity activity = new Activity();
 		activity.setTitle("Picnic");
 		activity.setStatus(ActivityStatus.PROPUESTA);
-		activity.setOrganizerId("user-1");
+		activity.setOrganizerId(UUID.randomUUID());
 
 		Activity saved = repository.save(activity);
 
@@ -43,11 +43,11 @@ class InMemoryActivityRepositoryTest {
 
 	@Test
 	void findActivitiesByParticipantUserId() {
-		String userId = "user-42";
+		UUID userId = UUID.randomUUID();
 		Activity activity = new Activity();
 		activity.setTitle("Corrida");
 		activity.setStatus(ActivityStatus.CONFIRMADA);
-		activity.setOrganizerId("org-1");
+		activity.setOrganizerId(UUID.randomUUID());
 		activity.setParticipants(List.of(new ActivityParticipant(userId, Instant.now())));
 
 		repository.save(activity);
@@ -55,7 +55,7 @@ class InMemoryActivityRepositoryTest {
 		List<Activity> found = repository.findActivitiesByParticipantUserId(userId);
 		assertThat(found).hasSize(1);
 		assertThat(found.getFirst().getTitle()).isEqualTo("Corrida");
-		assertThat(repository.findActivitiesByParticipantUserId("other")).isEmpty();
+		assertThat(repository.findActivitiesByParticipantUserId(UUID.randomUUID())).isEmpty();
 	}
 
 	@Test
@@ -93,7 +93,7 @@ class InMemoryActivityRepositoryTest {
 		Activity activity = new Activity();
 		activity.setTitle(title);
 		activity.setStatus(ActivityStatus.PROPUESTA);
-		activity.setOrganizerId("org");
+		activity.setOrganizerId(UUID.randomUUID());
 		return activity;
 	}
 
