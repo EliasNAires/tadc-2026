@@ -17,11 +17,13 @@ public final class ActivityMapper {
 	private ActivityMapper() {
 	}
 
-	public static ActivityResponse toResponse(Activity activity, User organizer) {
-		return toResponse(activity, organizer.getExternalId(), organizer.getUsername());
+	public static ActivityResponse toResponse(Activity activity, User organizer, String currentUserId) {
+		return toResponse(activity, organizer.getExternalId(), organizer.getUsername(), currentUserId);
 	}
 
-	public static ActivityResponse toResponse(Activity activity, UUID organizerExternalId, String organizerUsername) {
+	public static ActivityResponse toResponse(Activity activity, UUID organizerExternalId, String organizerUsername, String currentUserId) {
+		boolean isParticipant = currentUserId != null && activity.getParticipants().stream()
+				.anyMatch(p -> currentUserId.equals(p.getUserId()));
 		return new ActivityResponse(
 			activity.getExternalId(),
 			activity.getTitle(),
@@ -49,6 +51,7 @@ public final class ActivityMapper {
 			organizerExternalId,
 			organizerUsername,
 			activity.participantsCount(),
+			isParticipant,
 			activity.getCreatedAt(),
 			activity.getUpdatedAt()
 		);

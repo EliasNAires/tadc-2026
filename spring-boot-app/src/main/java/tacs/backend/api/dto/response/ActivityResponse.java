@@ -33,6 +33,7 @@ public record ActivityResponse(
 	UUID organizerExternalId,
 	String organizerUsername,
 	int participantsCount,
+	boolean currentUserParticipant,
 	Instant createdAt,
 	Instant updatedAt
 ) {
