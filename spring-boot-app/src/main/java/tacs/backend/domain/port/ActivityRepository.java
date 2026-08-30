@@ -26,4 +26,16 @@ public interface ActivityRepository {
 	 * Filtros opcionales: type exacto, location parcial case-insensitive, date = día UTC de scheduledAt.
 	 */
 	List<Activity> findByCriteria(String type, String location, LocalDate date);
+
+	/**
+	 * Busca si existe una actividad con el mismo título y organizador.
+	 * Usado para prevenir duplicados al crear actividades.
+	 */
+	boolean existsByTitleAndOrganizerId(String title, String organizerId);
+
+	/**
+	 * Busca actividades del organizador en un día específico (UTC).
+	 * Usado para detectar conflictos horarios.
+	 */
+	List<Activity> findByOrganizerIdAndScheduledDate(String organizerId, LocalDate date);
 }
