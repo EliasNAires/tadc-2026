@@ -39,11 +39,14 @@ public class AuthController {
 	@ApiResponses({
 		@ApiResponse(responseCode = "201", description = "Usuario creado; se devuelve el JWT"),
 		@ApiResponse(responseCode = "400", description = "VALIDATION_ERROR",
-			content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
 		@ApiResponse(responseCode = "409", description = "USER_ALREADY_EXISTS",
-			content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
 		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
-			content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<TokenResponse> signup(@Valid @RequestBody SignupRequest request) {
 		var result = authService.signup(new SignupUserCommand(request.email(), request.password()));
@@ -56,11 +59,14 @@ public class AuthController {
 	@ApiResponses({
 		@ApiResponse(responseCode = "200", description = "Credenciales validas; se devuelve el JWT"),
 		@ApiResponse(responseCode = "400", description = "VALIDATION_ERROR",
-			content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
 		@ApiResponse(responseCode = "401", description = "INVALID_CREDENTIALS",
-			content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
 		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
-			content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
 	public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
 		var result = authService.login(new LoginUserCommand(request.email(), request.password()));
