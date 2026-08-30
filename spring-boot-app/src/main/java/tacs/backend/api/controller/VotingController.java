@@ -13,9 +13,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import tacs.backend.api.dto.request.CastVoteRequest;
+import tacs.backend.api.dto.response.ApiErrorResponse;
 import tacs.backend.api.dto.response.OpenVotingResponse;
 import tacs.backend.api.dto.response.VoteResponse;
 import tacs.backend.api.dto.response.VotingDetailResponse;
@@ -47,6 +52,21 @@ public class VotingController {
 
 	@GetMapping("/open")
 	@Operation(summary = "Obtener votación abierta de una actividad")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Votacion abierta de la actividad"),
+		@ApiResponse(responseCode = "400", description = "INVALID_QUERY_PARAMETER",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "404", description = "ACTIVITY_NOT_FOUND, OPEN_VOTING_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public OpenVotingResponse getOpen(@RequestParam("activity") UUID activityExternalId) {
 		Voting voting = votingService.getOpenByActivityExternalId(activityExternalId);
 		Activity activity = activityRepository.findById(voting.getActivityId())
@@ -70,6 +90,21 @@ public class VotingController {
 
 	@GetMapping("/{externalId}")
 	@Operation(summary = "Detalle de votación")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Detalle de la votacion con sus opciones"),
+		@ApiResponse(responseCode = "403", description = "PARTICIPANT_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "404", description = "VOTING_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public VotingDetailResponse get(@PathVariable UUID externalId, @CurrentUser User user) {
 		VotingService.VotingDetail detail = votingService.getVotingDetail(externalId, user.getId());
 		return new VotingDetailResponse(
@@ -93,6 +128,28 @@ public class VotingController {
 
 	@PostMapping("/{externalId}/votes")
 	@Operation(summary = "Registrar o cambiar voto")
+	@ApiResponses({
+		@ApiResponse(responseCode = "201", description = "Voto registrado por primera vez"),
+		@ApiResponse(responseCode = "200", description = "Voto existente actualizado"),
+		@ApiResponse(responseCode = "400", description = "VALIDATION_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "403", description = "PARTICIPANT_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "404", description = "VOTING_NOT_FOUND, VOTING_OPTION_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "409", description = "VOTING_NOT_OPEN",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public ResponseEntity<VoteResponse> vote(
 		@PathVariable UUID externalId,
 		@Valid @RequestBody CastVoteRequest request,
@@ -111,6 +168,21 @@ public class VotingController {
 
 	@GetMapping("/{externalId}/results")
 	@Operation(summary = "Resultados de votación")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Resultado parcial o final de la votacion"),
+		@ApiResponse(responseCode = "403", description = "PARTICIPANT_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "404", description = "VOTING_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public VotingResultsResponse results(@PathVariable UUID externalId, @CurrentUser User user) {
 		VotingService.VotingResults results = votingService.getResults(externalId, user.getId());
 		return new VotingResultsResponse(
