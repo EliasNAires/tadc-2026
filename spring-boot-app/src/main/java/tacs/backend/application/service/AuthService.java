@@ -56,7 +56,7 @@ public class AuthService {
 
 	/**
 	 * Username = la parte del email anterior a la {@code @}. No se chequea unicidad ni colisiones:
-	 * es un valor de display, no identifica a nadie (ADR-037).
+	 * es un valor de display, no identifica a nadie (ADR-039).
 	 */
 	private static String deriveUsername(String email) {
 		int at = email.indexOf('@');

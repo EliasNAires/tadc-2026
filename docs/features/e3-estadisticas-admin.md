@@ -8,7 +8,7 @@
 
 ## Descripción
 
-Panel admin con métricas agregadas: actividades por estado, usuarios, notificaciones, uso de API clima vía `weatherObservations`. Requiere JWT con claim **`admin: true`**.
+Panel admin con métricas agregadas: actividades por estado, usuarios, notificaciones, uso de API clima vía `weatherObservations`. Requiere un usuario con **`role: ADMIN`** (authority `ROLE_ADMIN`, resuelta desde base en cada request — ADR-038, ADR-041).
 
 ## Alcance
 
@@ -28,8 +28,8 @@ Panel admin con métricas agregadas: actividades por estado, usuarios, notificac
 
 ## Criterios de aceptación
 
-- [ ] Usuario con `admin: false` en JWT → 403
-- [ ] Usuario con `admin: true` en JWT → 200 con payload de métricas
+- [ ] Usuario con `role: USER` → 403 `ADMIN_REQUIRED`
+- [ ] Usuario con `role: ADMIN` → 200 con payload de métricas
 - [ ] Conteos coherentes con datos seed/test (incluye clima y notificaciones)
 - [ ] Nav Admin oculto para usuarios no admin
 - [ ] OpenAPI documenta endpoint y requirement `admin`
@@ -51,7 +51,7 @@ Panel admin con métricas agregadas: actividades por estado, usuarios, notificac
 
 | | |
 |--|--|
-| **JWT** | sí — claim **`admin: true`** |
+| **JWT** | sí — usuario con **`role: ADMIN`** |
 | **Request** | sin query/body |
 | **Response 200** | `{ "activitiesTotal", "activitiesActiveToday", "usersTotal", "rescheduledLast7d", "byStatus": { "PROPUESTA", "CONFIRMADA", "REPROGRAMADA", "CANCELADA", "FINALIZADA" }, "weatherObservationsTotal", "notificationsTotal" }` |
 | **Errores** | 401; 403 si `admin` es false |
@@ -90,7 +90,7 @@ Agregaciones read-only; `users.admin` fuente de verdad para acceso.
 ## Notas técnicas
 
 - Wireframe parcial: `admin-stats.html` (FED-008); completar métricas clima y notificaciones.
-- Seed dev: insertar un usuario con `admin: true` directamente en BD.
+- Seed dev: insertar un usuario con `role: "ADMIN"` directamente en BD.
 
 ## Trazabilidad
 

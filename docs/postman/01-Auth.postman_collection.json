@@ -1,167 +1,223 @@
 {
-	"info": {
-		"_postman_id": "f002-auth-collection",
-		"name": "F-002 Auth - Login y Registro",
-		"description": "Endpoints de autenticación: registro de usuarios y login con JWT",
-		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-	},
-	"variable": [
-		{
-			"key": "baseUrl",
-			"value": "http://localhost:8080",
-			"type": "string"
-		},
-		{
-			"key": "token",
-			"value": "",
-			"type": "string"
-		}
-	],
-	"item": [
-		{
-			"name": "Register User",
-			"event": [
-				{
-					"listen": "test",
-					"script": {
-						"exec": [
-							"if (pm.response.code === 201) {",
-							"    const response = pm.response.json();",
-							"    pm.collectionVariables.set('token', response.token);",
-							"    pm.collectionVariables.set('userExternalId', response.user.externalId);",
-							"}"
-						],
-						"type": "text/javascript"
-					}
-				}
-			],
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"username\": \"testuser\",\n  \"password\": \"password123\",\n  \"phone\": \"+5491123456789\",\n  \"email\": \"test@example.com\"\n}"
-				},
-				"url": {
-					"raw": "{{baseUrl}}/api/auth/register",
-					"host": ["{{baseUrl}}"],
-					"path": ["api", "auth", "register"]
-				},
-				"description": "Registra un nuevo usuario. Password debe tener más de 2 caracteres. El usuario se crea con admin: false."
-			},
-			"response": []
-		},
-		{
-			"name": "Register User - Duplicate Username (409)",
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"username\": \"testuser\",\n  \"password\": \"password123\",\n  \"phone\": \"+5491198765432\",\n  \"email\": \"another@example.com\"\n}"
-				},
-				"url": {
-					"raw": "{{baseUrl}}/api/auth/register",
-					"host": ["{{baseUrl}}"],
-					"path": ["api", "auth", "register"]
-				},
-				"description": "Intenta registrar un usuario con username duplicado. Debe devolver 409."
-			},
-			"response": []
-		},
-		{
-			"name": "Register User - Short Password (400)",
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"username\": \"shortpass\",\n  \"password\": \"ab\",\n  \"phone\": \"+5491155555555\",\n  \"email\": \"short@example.com\"\n}"
-				},
-				"url": {
-					"raw": "{{baseUrl}}/api/auth/register",
-					"host": ["{{baseUrl}}"],
-					"path": ["api", "auth", "register"]
-				},
-				"description": "Intenta registrar con password de 2 caracteres o menos. Debe devolver 400."
-			},
-			"response": []
-		},
-		{
-			"name": "Login",
-			"event": [
-				{
-					"listen": "test",
-					"script": {
-						"exec": [
-							"if (pm.response.code === 200) {",
-							"    const response = pm.response.json();",
-							"    pm.collectionVariables.set('token', response.token);",
-							"    pm.collectionVariables.set('userExternalId', response.user.externalId);",
-							"}"
-						],
-						"type": "text/javascript"
-					}
-				}
-			],
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"username\": \"testuser\",\n  \"password\": \"password123\"\n}"
-				},
-				"url": {
-					"raw": "{{baseUrl}}/api/auth/login",
-					"host": ["{{baseUrl}}"],
-					"path": ["api", "auth", "login"]
-				},
-				"description": "Login con username y password. Devuelve JWT sin expiración."
-			},
-			"response": []
-		},
-		{
-			"name": "Login - Invalid Credentials (401)",
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"username\": \"testuser\",\n  \"password\": \"wrongpassword\"\n}"
-				},
-				"url": {
-					"raw": "{{baseUrl}}/api/auth/login",
-					"host": ["{{baseUrl}}"],
-					"path": ["api", "auth", "login"]
-				},
-				"description": "Intenta login con credenciales incorrectas. Debe devolver 401."
-			},
-			"response": []
-		}
-	]
+ "info": {
+  "_postman_id": "f002-auth-collection",
+  "name": "F-002 Auth - Login y Registro",
+  "description": "Endpoints de autenticación: registro de usuarios y login con JWT",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "baseUrl",
+   "value": "http://localhost:8080",
+   "type": "string"
+  },
+  {
+   "key": "token",
+   "value": "",
+   "type": "string"
+  }
+ ],
+ "item": [
+  {
+   "name": "Signup",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "if (pm.response.code === 201 || pm.response.code === 200) {",
+       "    const response = pm.response.json();",
+       "    pm.collectionVariables.set('token', response.token);",
+       "    pm.collectionVariables.set('userId', response.user.id);",
+       "}"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password123\"\n}"
+    },
+    "url": {
+     "raw": "{{baseUrl}}/api/auth/signup",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "auth",
+      "signup"
+     ]
+    },
+    "description": "Alta de usuario (ADR-039): solo email y password. El password debe tener más de 2 caracteres. El usuario se crea con role: USER y el username se deriva de la parte del email anterior a la @ (aquí, \"test\"). Guarda token y user.id en variables de la colección."
+   },
+   "response": []
+  },
+  {
+   "name": "Signup - Duplicate Email (409)",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"email\": \"TEST@Example.com\",\n  \"password\": \"password123\"\n}"
+    },
+    "url": {
+     "raw": "{{baseUrl}}/api/auth/signup",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "auth",
+      "signup"
+     ]
+    },
+    "description": "Mismo email que el request anterior, en otro casing. El email se normaliza antes de comparar, así que responde 409 USER_ALREADY_EXISTS con el mensaje \"Este email ya está registrado.\"."
+   },
+   "response": []
+  },
+  {
+   "name": "Signup - Short Password (400)",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"email\": \"short@example.com\",\n  \"password\": \"ab\"\n}"
+    },
+    "url": {
+     "raw": "{{baseUrl}}/api/auth/signup",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "auth",
+      "signup"
+     ]
+    },
+    "description": "Password de longitud <= 2: responde 400 VALIDATION_ERROR."
+   },
+   "response": []
+  },
+  {
+   "name": "Login",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "if (pm.response.code === 201 || pm.response.code === 200) {",
+       "    const response = pm.response.json();",
+       "    pm.collectionVariables.set('token', response.token);",
+       "    pm.collectionVariables.set('userId', response.user.id);",
+       "}"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password123\"\n}"
+    },
+    "url": {
+     "raw": "{{baseUrl}}/api/auth/login",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "auth",
+      "login"
+     ]
+    },
+    "description": "Login por email (ADR-027). Devuelve 200 con { token, tokenType, user: { id, username, email, role } }. Guarda token y user.id en variables de la colección."
+   },
+   "response": []
+  },
+  {
+   "name": "Login - Invalid Credentials (401)",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"wrongpassword\"\n}"
+    },
+    "url": {
+     "raw": "{{baseUrl}}/api/auth/login",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "auth",
+      "login"
+     ]
+    },
+    "description": "Credenciales inválidas: 401 INVALID_CREDENTIALS. No distingue si falló el email o el password."
+   },
+   "response": []
+  },
+  {
+   "name": "Protected route - Malformed Token (401)",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer basura"
+     }
+    ],
+    "url": {
+     "raw": "{{baseUrl}}/api/users/me/activities",
+     "host": [
+      "{{baseUrl}}"
+     ],
+     "path": [
+      "api",
+      "users",
+      "me",
+      "activities"
+     ]
+    },
+    "description": "Un token corrupto ya no produce INVALID_TOKEN: el filtro no corta la cadena, así que responde 401 AUTHENTICATION_REQUIRED desde el AuthenticationEntryPoint (ADR-041)."
+   },
+   "response": []
+  }
+ ]
 }

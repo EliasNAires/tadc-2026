@@ -191,7 +191,7 @@ class AuthControllerTest {
 			.andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
 	}
 
-	/** Un token corrupto ya no produce INVALID_TOKEN: el filtro no corta, decide la cadena (ADR-039). */
+	/** Un token corrupto ya no produce INVALID_TOKEN: el filtro no corta, decide la cadena (ADR-041). */
 	@Test
 	void protectedWithMalformedJwt() throws Exception {
 		mockMvc.perform(get("/api/admin/statistics").header("Authorization", "Bearer basura"))
@@ -215,7 +215,7 @@ class AuthControllerTest {
 			.andExpect(status().isOk());
 	}
 
-	/** Revocación (ADR-039): la firma sigue siendo válida, pero el usuario ya no existe. */
+	/** Revocación (ADR-041): la firma sigue siendo válida, pero el usuario ya no existe. */
 	@Test
 	void validTokenOfDeletedUserIsRejected() throws Exception {
 		String token = Jwts.builder()
@@ -253,7 +253,7 @@ class AuthControllerTest {
 			.andExpect(status().isOk());
 	}
 
-	/** El rol se resuelve siempre desde la base; el claim del token no se lee (ADR-038). */
+	/** El rol se resuelve siempre desde la base; el claim del token no se lee (ADR-040). */
 	@Test
 	void roleClaimIsNotTrusted() throws Exception {
 		User user = persistUser("impostor@example.com", Role.USER);

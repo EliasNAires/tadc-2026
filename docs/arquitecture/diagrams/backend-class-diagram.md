@@ -32,7 +32,7 @@ classDiagram
 direction LR
 
 class AuthController {
-    +register(RegisterRequest) TokenResponse
+    +signup(SignupRequest) TokenResponse
     +login(LoginRequest) TokenResponse
 }
 class ActivityController {
@@ -97,8 +97,8 @@ classDiagram
 direction TB
 
 class AuthService {
-    +register(RegisterCommand) Token
-    +login(LoginCommand) Token
+    +signup(SignupUserCommand) Token
+    +login(LoginUserCommand) Token
 }
 class ActivityService {
     +create(CreateActivityCommand) Activity
@@ -168,13 +168,17 @@ direction LR
 
 class User {
     <<aggregate root>>
-    -UserId id
-    -UUID externalId
+    -UUID id
     -String username
     -String passwordHash
     -Phone phone
     -Email email
-    -boolean admin
+    -Role role
+}
+class Role {
+    <<enumeration>>
+    USER
+    ADMIN
 }
 class Activity {
     <<aggregate root>>
@@ -349,8 +353,9 @@ direction TB
 class UserRepository {
     <<interface>>
     +save(User) User
-    +findByUsername(String) Optional~User~
-    +findByExternalId(UUID) Optional~User~
+    +findById(UUID) Optional~User~
+    +findByEmail(String) Optional~User~
+    +existsByEmail(String) boolean
 }
 class ActivityRepository {
     <<interface>>
@@ -408,8 +413,13 @@ class PasswordHasher {
 }
 class TokenProvider {
     <<interface>>
-    +issue(User) Token
-    +validate(String) AuthenticatedUser
+    +issueToken(User) String
+    +parse(String) JwtPayload
+}
+class JwtPayload {
+    <<record>>
+    -UUID userId
+    -Role role
 }
 ```
 
@@ -471,8 +481,22 @@ class BCryptPasswordHasher {
 }
 class JwtTokenProvider {
     <<adapter>>
-    +issue(User) Token
-    +validate(String) AuthenticatedUser
+    +issueToken(User) String
+    +parse(String) JwtPayload
+}
+class UserPrincipal {
+    <<adapter>>
+    -User user
+    +getUser() User
+    +getAuthorities() Collection
+}
+class CustomUserDetailsService {
+    <<adapter>>
+    +loadUserByUsername(String userId) UserDetails
+}
+class JwtAuthenticationFilter {
+    <<Spring Security>>
+    +doFilterInternal(request, response, chain) void
 }
 class WeatherMonitorJob {
     <<Spring scheduled>>
@@ -499,6 +523,15 @@ class PasswordHasher {
 class TokenProvider {
     <<port>>
 }
+class UserRepository {
+    <<port>>
+}
+class UserDetails {
+    <<Spring Security>>
+}
+class UserDetailsService {
+    <<Spring Security>>
+}
 class WeatherService {
     <<application>>
 }
@@ -513,6 +546,12 @@ CachedWeatherProviderAdapter ..|> WeatherProvider
 InAppNotificationChannel ..|> NotificationChannel
 BCryptPasswordHasher ..|> PasswordHasher
 JwtTokenProvider ..|> TokenProvider
+UserPrincipal ..|> UserDetails
+CustomUserDetailsService ..|> UserDetailsService
+CustomUserDetailsService --> UserRepository
+CustomUserDetailsService --> UserPrincipal
+JwtAuthenticationFilter --> TokenProvider
+JwtAuthenticationFilter --> CustomUserDetailsService
 WeatherMonitorJob --> WeatherService
 WeatherMonitorJob --> VotingService
 WeatherMonitorJob --> NotificationService

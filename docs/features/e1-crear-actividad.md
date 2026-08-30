@@ -37,7 +37,7 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta, p
 - [x] `activityType` fuera del catálogo cerrado (`AIRE_LIBRE` \| `TECHADA` \| `MIXTA`) → 400 (ADR-036)
 - [ ] Reglas climáticas y política persistidas en el mismo documento (memoria)
 - [ ] `GET /api/activities/{externalId}` devuelve actividad creada con reglas embebidas
-- [x] `GET /api/activities/{externalId}` expone `organizerUsername` junto a `organizerExternalId`
+- [x] `GET /api/activities/{externalId}` expone `organizerUsername` junto a `organizerId`
 - [ ] Organizador cancela con `POST .../cancel` antes del plazo de leave → `CANCELADA` (ADR-031)
 - [ ] Cancelación tras `leaveClosesHoursBefore` → 409
 - [ ] OpenAPI actualizado (F-004)
@@ -100,7 +100,7 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 |--|--|
 | **JWT** | sí |
 | **Request** | path `externalId`; sin body |
-| **Response 200** | `{ "externalId", "title", "description", "activityType", "locationName", "latitude", "longitude", "scheduledAt", "minParticipants", "maxParticipants", "status", "warningAnticipation", "joinClosesHoursBefore", "leaveClosesHoursBefore", "votingClosesHoursBefore", "requiredQuorum", "maxRainProbability", "minTemperature", "maxTemperature", "maxWindSpeed", "maxDaysAfter", "allowedFrom", "allowedTo", "organizerExternalId", "organizerUsername", "participantsCount", "createdAt", "updatedAt" }` |
+| **Response 200** | `{ "externalId", "title", "description", "activityType", "locationName", "latitude", "longitude", "scheduledAt", "minParticipants", "maxParticipants", "status", "warningAnticipation", "joinClosesHoursBefore", "leaveClosesHoursBefore", "votingClosesHoursBefore", "requiredQuorum", "maxRainProbability", "minTemperature", "maxTemperature", "maxWindSpeed", "maxDaysAfter", "allowedFrom", "allowedTo", "organizerId", "organizerUsername", "participantsCount", "createdAt", "updatedAt" }` |
 | **Errores** | 401; 404 |
 
 ### `POST /api/activities/{externalId}/cancel`
@@ -118,7 +118,7 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 
 **Given** JWT válido; body con reglas, plazos, `votingClosesHoursBefore` y `requiredQuorum` &gt; 0; lat/lng presentes
 **When** `POST /api/activities`
-**Then** 201; `status` `PROPUESTA` (o `CONFIRMADA` si `minParticipants == 1`); `externalId` UUID; `organizerExternalId` = `sub`; organizador incluido en `participants[]`; reglas y política en el mismo documento; body camelCase (contrato GET detalle) (ADR-024)
+**Then** 201; `status` `PROPUESTA` (o `CONFIRMADA` si `minParticipants == 1`); `externalId` UUID; `organizerId` = `sub`; organizador incluido en `participants[]`; reglas y política en el mismo documento; body camelCase (contrato GET detalle) (ADR-024)
 
 ### CrearActividad_sinJwt — error
 
@@ -160,7 +160,7 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 
 **Given** una actividad persistida
 **When** `GET /api/activities/{externalId}` con JWT
-**Then** 200 con reglas embebidas y plazos; incluye `organizerExternalId` y `organizerUsername`; no incluye `id` interno
+**Then** 200 con reglas embebidas y plazos; incluye `organizerId` y `organizerUsername`; no incluye `id` interno
 
 ### CancelarActividad — happy
 
@@ -198,7 +198,7 @@ Documento `activities` según DER-B: campos de WeatherRule y ReschedulingPolicy 
 - `scheduledAt` en UTC o zona configurable; documentar en API.
 - `requiredQuorum` debe validarse contra `minParticipants`/`maxParticipants` (inclusive en ambos extremos) al crear la actividad — regla cerrada por ADR-035 (extiende ADR-019); no se revalida en tiempo de votación.
 - `activityType` es catálogo cerrado (`AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036) — string plano en persistencia, sin migración si se agrega un valor nuevo a la whitelist más adelante. Reemplaza el string libre documentado antes en `data_model.md`.
-- `organizerUsername` en la respuesta: expone el `username` del organizador (ya público — se usa en JWT, navbar, login) junto al `organizerExternalId` existente. No es dato sensible bajo el NFR de seguridad de la consigna (§11.4, "no exponer información sensible innecesariamente") — a diferencia de `phone`/`email`, que nunca se exponen. No es cambio de modelo de datos ni de persistencia: el mapper de la API resuelve el `User` organizador (ya se hace hoy para el mismo propósito) y agrega el campo al DTO de respuesta.
+- `organizerUsername` en la respuesta: expone el `username` del organizador (ya público — se usa en JWT, navbar, login) junto al `organizerId` existente. No es dato sensible bajo el NFR de seguridad de la consigna (§11.4, "no exponer información sensible innecesariamente") — a diferencia de `phone`/`email`, que nunca se exponen. No es cambio de modelo de datos ni de persistencia: el mapper de la API resuelve el `User` organizador (ya se hace hoy para el mismo propósito) y agrega el campo al DTO de respuesta.
 
 ## Trazabilidad
 

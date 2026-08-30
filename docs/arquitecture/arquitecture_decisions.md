@@ -92,6 +92,8 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Consecuencias:** Los repositorios resuelven entradas de API por `externalId`. Los diagramas y diccionario de atributos en §6 documentan qué entidades tienen doble identificador. Índice único obligatorio en `externalId` por colección expuesta.
 - **Alternativas descartadas:** Exponer solo `id` interno — acoplamiento y riesgo de enumeración; generar UUID como único identificador sin separar capas — complica joins y migraciones entre motores NoSQL.
 
+> **Nota (ADR-037):** `User` queda exceptuada: tiene un único `id` (UUID) generado en el dominio, sin `externalId`. El resto de las entidades mantiene el doble identificador.
+
 ---
 
 ## ADR-009 — Identidad por teléfono sin autenticación tradicional
@@ -116,7 +118,10 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 
 > **Nota (ADR-014):** La identificación por header `X-User-Phone` queda reemplazada por JWT con claims del usuario.  
 > **Nota (ADR-016):** Se agrega `passwordHash`; login por `username` + contraseña.  
-> **Nota (ADR-027):** El login pasa de `username` a `email` + contraseña; ADR-016 queda reemplazada en ese punto.
+> **Nota (ADR-027):** El login pasa de `username` a `email` + contraseña; ADR-016 queda reemplazada en ese punto.  
+> **Nota (ADR-037):** Los identificadores duales de `User` quedan reemplazados por un único `id` (UUID) generado en el dominio.  
+> **Nota (ADR-038):** El flag `admin` queda reemplazado por `Role`.  
+> **Nota (ADR-039):** `username` y `phone` dejan de ser únicos; `username` se deriva del email y `phone` pasa a ser opcional.
 
 ## ADR-010 — Stack tecnológico de implementación
 
@@ -163,14 +168,17 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Consecuencias:** No se usa `X-User-Phone` como mecanismo principal. Autorización de panel admin: claim `admin === true` (sin RBAC elaborado). Organizador/participante se resuelven en dominio. Workers `@Scheduled` no usan JWT. Rutas públicas: health, `POST /api/auth/login`, `POST /api/auth/register`, vista previa de invitación (`GET /api/activities/{externalId}/join`).
 - **Alternativas descartadas:** Header plano `X-User-Phone` — sin integridad ni expiración; sesión opaca server-side — más estado en backend sin ventaja clara para SPA.
 
-> **Nota (ADR-015):** El claim `role` queda reemplazado por `admin` booleano; login y registro son endpoints separados.
+> **Nota (ADR-015):** El claim `role` queda reemplazado por `admin` booleano; login y registro son endpoints separados.  
+> **Nota (ADR-040):** Los claims se reducen a `sub`, `role` e `iat`; `role` vuelve, ahora como enum y solo para el front.  
+> **Nota (ADR-039):** La ruta pública `POST /api/auth/register` pasa a `POST /api/auth/signup`.  
+> **Nota (ADR-041):** El filtro deja de rechazar tokens por su cuenta: la autorización la decide la `SecurityFilterChain`.
 
 ---
 
 ## ADR-015 — Flag admin en User, JWT y flujos login/registro
 
 - **Fecha:** 2026-08-19
-- **Estado:** aceptada *(credenciales de login/registro: ver ADR-016)*
+- **Estado:** reemplazada (ver ADR-038) — el flag booleano pasa a ser el enum `Role`; la promoción solo por base de datos se mantiene
 - **Contexto:** Se requiere distinguir administradores para HU-14 sin implementar un sistema de autorización robusto. El registro desde la UI debe crear solo usuarios normales.
 - **Decisión:**
   - Campo **`admin`** (boolean, default `false`) en documento `users`.
@@ -186,7 +194,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 ## ADR-016 — Login con username y contraseña (hash); sin recuperación ni update de usuario
 
 - **Fecha:** 2026-08-20
-- **Estado:** reemplazada (ver ADR-027) — el login pasa de `username` a `email`; el resto de la decisión (hash, validación mínima, alcance excluido) se mantiene
+- **Estado:** reemplazada (ver ADR-027 y ADR-039) — el login pasa de `username` a `email` (ADR-027) y el registro pasa a `signup` con solo email y contraseña (ADR-039); el resto de la decisión (hash BCrypt, validación mínima de contraseña, alcance excluido) se mantiene
 - **Contexto:** Se requiere autenticación con credenciales propias. El login por teléfono sin contraseña (ADR-015) no alcanza. No se contempla en estas entregas cambio/recuperación de contraseña ni update de perfil de usuario.
 - **Decisión:**
   - **`POST /api/auth/login`:** body `username` + `password`. Busca usuario por `username` (UK), verifica contraseña contra **`passwordHash`** persistido. Emite JWT (claims ADR-014/015: sin incluir el hash ni la contraseña en claro).
@@ -290,6 +298,8 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Consecuencias:** Un token robado vale hasta cambiar el secreto de firma. Aceptable para el TP. Configurar el decoder de Spring Security para **no** exigir `exp` (p. ej. desactivar `JwtTimestampValidator` o equivalente).
 - **Alternativas descartadas:** TTL corto + refresh — fuera de alcance (F-002 ya excluye refresh); `exp` lejano (años) — sigue habiendo caducidad artificial.
 
+> **Nota (ADR-041):** La revocación deja de depender solo del secreto: el filtro consulta el repositorio en cada request, así que un usuario borrado invalida sus tokens.
+
 ---
 
 ## ADR-023 — Prefijo `/api` para endpoints funcionales
@@ -351,6 +361,8 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - El resto de ADR-016 se mantiene sin cambios: hash de contraseña (BCrypt vía Spring Security), validación mínima (contraseña de más de 2 caracteres), y alcance excluido (sin cambio/recuperación de contraseña, sin `PUT`/`PATCH` de usuario).
 - **Consecuencias:** Repositorio de login pasa de `findByUsername` a `findByEmail`. `POST /api/auth/register` no cambia su body (sigue pidiendo `username`, `password`, `phone`, `email`); `username` queda como dato de perfil, no como credencial de login. Credenciales inválidas siguen respondiendo 401 `INVALID_CREDENTIALS` sin distinguir cuál campo falló.
 - **Alternativas descartadas:** Mantener `username` como login (ADR-016 original) — descartado para simplificar el flujo de login desde la UI; agregar confirmación de email o protección CSRF — fuera de alcance porque el objetivo del TP no es la robustez del esquema de autenticación, y ambas medidas agregan fricción de desarrollo sin requisito de consigna que las exija.
+
+> **Nota (ADR-039):** El registro deja de pedir `username` y `phone`: pasa a `POST /api/auth/signup` con solo `email` y `password`, y `username` se deriva del email.
 
 ---
 
@@ -482,3 +494,83 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Extensible sin romper compatibilidad:** agregar un valor nuevo al catálogo (p. ej. si más adelante se necesita una categoría adicional) es una whitelist ampliable en el validador — no requiere migración de datos porque se persiste como string plano, no como tipo enumerado a nivel de motor. Actividades ya creadas con valores previos al cierre de esta ADR no se migran retroactivamente (fuera de alcance del TP).
 - **Consecuencias:** `data_model.md` y este documento se actualizan. F-005 (creación) agrega validación + CA + error 400. F-006 (búsqueda) aclara que el filtro opera sobre el catálogo. Frontend (F-010): `<select>` en vez de texto libre en creación y en el filtro de Explorar — el wireframe (`activity-create.html`) ya tenía esto bien resuelto con estas mismas 3 categorías (en español legible), el desvío estaba solo en `data_model.md` y en el código React.
 - **Alternativas descartadas:** mantener `activityType` como string libre (contradice la consigna, ya generó una divergencia real entre mock y código); usar códigos en inglés (`OUTDOOR`/`INDOOR`/`MIXED`) — se descarta por consistencia de nomenclatura con `ActivityStatus`; validar solo en frontend sin validar en backend — se descarta porque el backend es la fuente de verdad y la API queda abierta a valores inválidos vía llamadas directas.
+
+---
+
+## ADR-037 — Identidad única `UUID` en `User`, generada en el dominio
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Contexto:** ADR-008 y ADR-012 dan a `User` un `id` interno de persistencia más un `externalId` (UUID) expuesto en la API. Ese esquema se rompe cuando el identificador viaja en el claim `sub` del JWT: si el id lo genera la base, cambia de forma al cambiar de adaptador (repo en memoria ↔ MongoDB) y los tokens ya emitidos dejan de resolverse. Además, mantener dos identificadores en la única entidad que no tiene rutas propias (`/api/users/me`, no `/api/users/{id}`) agrega ambigüedad sin beneficio.
+- **Decisión:** `User` tiene un **único identificador** `id` de tipo `UUID`, **generado en el constructor del dominio** (`UUID.randomUUID()`), nunca por la base. Se elimina el campo `externalId` de `User`. En MongoDB ese UUID es el `_id` del documento (`spring.mongodb.representation.uuid=standard`). El puerto `UserRepository` expone `findById(UUID)`; se elimina `findByExternalId`. En la API, el usuario se serializa con la clave `id`.
+- **Consecuencias:** Excepción explícita a ADR-008 y ADR-012: solo `User` unifica; `Activity`, `Voting`, `Vote` y `Notification` conservan `id` interno + `externalId`. Las FK que apuntan a usuario (`Activity.organizerId`, `ActivityParticipant.userId`, `Vote.userId`, `Notification.userId`) pasan de `string` a `UUID`. En Mongo desaparece el índice único de `users.externalId` (el `_id` ya lo garantiza) y el tipo BSON de esas FK cambia, así que la colección `users` previa de desarrollo se descarta: no hay migración.
+- **Alternativas descartadas:** Mantener el doble identificador y poner el `externalId` en el `sub` — deja un id interno que nadie usa y sigue acoplado al motor; generar el id en la base y traducirlo en la capa API — rompe los tokens emitidos al cambiar de adaptador, que es justo lo que se quiere evitar.
+
+---
+
+## ADR-038 — Enum `Role` en lugar del flag booleano `admin`
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada *(reemplaza a ADR-015 en el campo del rol)*
+- **Contexto:** ADR-015 modeló la distinción de administradores como un booleano `admin` en `User` y en el JWT, descartando en su momento un enum por “más verboso sin beneficio”. Con Spring Security de por medio el booleano obliga a traducir a authorities en cada punto de uso, y no deja lugar para un tercer rol sin volver a cambiar el modelo.
+- **Decisión:** `User.role` de tipo `Role { USER, ADMIN }`, con `USER` por defecto en el alta. La authority de Spring Security se deriva como `ROLE_ + role.name()`, que es lo que compara `hasRole("ADMIN")` en `SecurityConfig`. La promoción a `ADMIN` sigue siendo **solo por actualización directa en base**, sin UI ni API.
+- **Consecuencias:** Reemplaza el campo `admin` en el documento `users`, en el JWT (ver ADR-040) y en las respuestas de API (`user.role`). Los endpoints `/api/admin/**` siguen respondiendo 403 `ADMIN_REQUIRED` a quien no tenga el rol.
+- **Alternativas descartadas:** Mantener el booleano — no expresa el dominio y obliga a traducirlo en cada uso; RBAC con permisos finos — fuera de alcance del TP.
+
+---
+
+## ADR-039 — Signup con email y contraseña únicamente; `username` derivado del email
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada *(reemplaza a ADR-016 y ADR-027 en el campo del registro)*
+- **Contexto:** ADR-027 dejó el login por `email` pero mantuvo el registro pidiendo `username`, `password`, `phone` y `email`. Pedir cuatro datos para crear una cuenta es mala UX, y `username` y `phone` quedaban como campos únicos que nadie usa para autenticar.
+- **Decisión:**
+  - El endpoint se renombra a **`POST /api/auth/signup`** (antes `register`); el body es **solo** `{ email, password }`.
+  - `email` es obligatorio, único y se normaliza con `trim().toLowerCase()` antes de guardar y de buscar, para que la unicidad no dependa del casing.
+  - **Sin validación de formato de email**: la validación real de un email es mandar un mail de confirmación, cosa que este TP no hace (ADR-027), y un regex solo produce falsos negativos.
+  - `username` se **deriva** de la parte del email anterior a la `@`. Es un valor de display: no se valida, no se chequea unicidad y no identifica a nadie.
+  - `phone` pasa a ser **opcional** y deja de ser único.
+  - Se mantiene la validación de contraseña de ADR-016 (longitud > 2) y el hash BCrypt.
+  - `UserRepository` deja de exponer `findByUsername`, `existsByUsername` y `existsByPhone`: mientras existan, se los usa como si identificaran a un usuario, y con usernames repetidos eso es un bug latente.
+- **Consecuencias:** `USER_ALREADY_EXISTS` (409) queda restringido a email duplicado, con el mensaje “Este email ya está registrado.”. En Mongo desaparecen los índices únicos de `users.username` y `users.phone`. La respuesta de auth pasa a `{ token, tokenType, user: { id, username, email, role } }`. La pantalla de registro del front pide solo email y contraseña. Un endpoint de perfil futuro podrá editar `username` y completar `phone`.
+- **Alternativas descartadas:** Seguir pidiendo `username` y `phone` en el alta — fricción sin requisito de consigna; validar el formato del email con regex — falsos negativos sin ganancia real; garantizar unicidad del username derivado — obliga a sufijos automáticos para un campo puramente estético.
+
+---
+
+## ADR-040 — Claims mínimos en el JWT: `sub`, `role`, `iat`
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada *(reemplaza a ADR-014 y ADR-015 en el campo de los claims)*
+- **Contexto:** ADR-014 metía en el token `sub`, `username`, `phone`, `email` y `admin`. Son datos de perfil duplicados: quedan congelados en el token, engordan cada request y tientan a que el backend los lea en lugar de ir a la fuente de verdad.
+- **Decisión:** El JWT lleva únicamente **`sub`** (el `UUID` de `User`, ADR-037), **`role`** y **`iat`**. Se eliminan `username`, `phone`, `email` y `admin`. El claim `role` viaja **para el front**, que decide qué renderizar sin pegarle a la API; **el backend no lo lee**: las authorities se resuelven siempre desde el repositorio (ADR-041). Se mantiene ADR-022: sin `exp`.
+- **Consecuencias:** Un cambio de rol en base tiene efecto inmediato sin reemitir el token. Los datos de perfil se obtienen de la API, no del token. Queda un comentario en `JwtTokenProvider` advirtiendo que `role` no debe leerse del lado del servidor.
+- **Alternativas descartadas:** Mantener el perfil completo en los claims — datos rancios y superficie innecesaria; no mandar `role` en absoluto — obligaría al front a una request extra solo para saber si mostrar el panel admin.
+
+---
+
+## ADR-041 — Resolución de identidad y revocación vía `UserDetailsService`
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Contexto:** ADR-022 decidió que el token no expira, con la consecuencia asumida de que “un token robado vale hasta cambiar el secreto de firma”. No había ningún otro mecanismo de revocación. En paralelo, el filtro JWT construía el principal a partir de los claims y escribía respuestas de error a mano, lo que dejaba el manejo de 401 repartido entre el filtro y la `SecurityFilterChain`.
+- **Decisión:**
+  - Un `CustomUserDetailsService` (implementación de `UserDetailsService`) recibe el `sub` del token y **consulta el repositorio de usuarios en cada request**, devolviendo un `UserPrincipal` que envuelve al `User` de dominio. Ese lookup por request es el mecanismo de revocación que compensa la ausencia de `exp`: si el usuario deja de existir, el token deja de servir.
+  - `UserPrincipal` implementa `UserDetails` **envolviendo** a `User`; el dominio no implementa interfaces de Spring Security.
+  - El filtro JWT **nunca corta la cadena**: si no hay token, si el parseo falla o si el usuario no existe, loguea en `debug` y deja pasar la request sin autenticar. Solo puebla el `SecurityContext`; **la autorización la decide la `SecurityFilterChain`**.
+- **Consecuencias:** Desaparece el código `INVALID_TOKEN` de las respuestas: un token corrupto contra una ruta protegida devuelve `AUTHENTICATION_REQUIRED` (401) desde el `AuthenticationEntryPoint`, unificando el manejo de errores en un solo lugar (ver catálogo de errores). Efecto lateral buscado: un header `Authorization` malformado deja de romper las rutas públicas. Los controllers obtienen el usuario ya cargado con `@AuthenticationPrincipal` (anotación propia `@CurrentUser`), sin consultas adicionales a la base, y desaparece el `CurrentUserService` que duplicaba lo que Spring ya garantiza con `anyRequest().authenticated()`.
+- **Alternativas descartadas:** Construir el principal desde los claims — no permite revocar y deja el rol congelado en el token; lista de tokens revocados — estado server-side que ADR-014 ya descartó para una API stateless; que el filtro devuelva el 401 él mismo — duplica el manejo de errores y rompe rutas públicas ante headers malformados.
+
+---
+
+## ADR-042 — Secreto JWT por perfil, sin default en producción y sin relleno
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Contexto:** El secreto vivía en `application.properties` con el default `change-me-in-dev-only`, y el proveedor rellenaba la clave con ceros hasta 32 bytes si era más corta. La combinación permitía arrancar en producción con un secreto conocido y publicado en el repositorio, sin que nada fallara.
+- **Decisión:**
+  - Se elimina `plancast.jwt.secret` de `application.properties` (el general).
+  - `application-dev.properties` define un secreto de desarrollo explícito, de al menos 32 caracteres.
+  - `application-prod.properties` define `plancast.jwt.secret=${PLANCAST_JWT_SECRET}` **sin valor por defecto**: si falta la variable de entorno, la aplicación no arranca.
+  - Se elimina el relleno con ceros: HS256 exige una clave de 256 bits (≥ 32 caracteres ASCII), y un secreto más corto debe hacer fallar el arranque.
+- **Consecuencias:** Un error de configuración del secreto es ruidoso y temprano en lugar de silencioso. Los tests declaran su propio secreto de ≥ 32 caracteres.
+- **Alternativas descartadas:** Mantener el default general — permite desplegar con un secreto público; conservar el padding — tapa el error de configuración que se quiere ver.

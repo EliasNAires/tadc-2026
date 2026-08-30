@@ -38,17 +38,16 @@ Reglas:
 |------|--------|-----------|---------------------|
 | 400 | `VALIDATION_ERROR` | Body incompleto, JSON válido pero datos inválidos o lista requerida vacía. | `La solicitud contiene datos inválidos.` |
 | 400 | `INVALID_QUERY_PARAMETER` | Query param desconocido, mal formado o con valor no admitido. | `Uno o más parámetros de búsqueda son inválidos.` |
-| 401 | `AUTHENTICATION_REQUIRED` | Falta el header `Authorization: Bearer`. | `Se requiere autenticación.` |
-| 401 | `INVALID_TOKEN` | JWT mal formado, firma inválida o claims requeridos ausentes. | `El token de acceso es inválido.` |
-| 403 | `ADMIN_REQUIRED` | El JWT es válido, pero `admin != true`. | `Se requiere acceso de administrador.` |
+| 401 | `AUTHENTICATION_REQUIRED` | No hay usuario autenticado en una ruta que lo exige: falta el header `Authorization: Bearer`, el JWT está mal formado o su firma es inválida, o el usuario del token ya no existe. | `Se requiere autenticación.` |
+| 403 | `ADMIN_REQUIRED` | Hay usuario autenticado, pero su `role` no es `ADMIN`. | `Se requiere acceso de administrador.` |
 | 500 | `INTERNAL_ERROR` | Excepción inesperada. | `Ocurrió un error interno.` |
 
 ## Autenticación y usuarios
 
 | HTTP | Código | Condición | Features |
 |------|--------|-----------|----------|
-| 401 | `INVALID_CREDENTIALS` | Username inexistente o contraseña incorrecta. No se distingue cuál falló. | F-002 |
-| 409 | `USER_ALREADY_EXISTS` | Ya existe `username`, `phone` o `email`. | F-002 |
+| 401 | `INVALID_CREDENTIALS` | Email inexistente o contraseña incorrecta. No se distingue cuál falló. | F-002 |
+| 409 | `USER_ALREADY_EXISTS` | Ya existe un usuario con ese `email` (comparación case-insensitive). Mensaje: `Este email ya está registrado.` | F-002 |
 | 401 | `INVALID_TELEGRAM_SECRET` | El webhook recibe un secreto de Telegram ausente o incorrecto. | F-018 |
 
 ## Actividades y participantes
@@ -88,7 +87,7 @@ Reglas:
 
 | Endpoint | Códigos propios posibles |
 |----------|--------------------------|
-| `POST /api/auth/register` | `VALIDATION_ERROR`, `USER_ALREADY_EXISTS` |
+| `POST /api/auth/signup` | `VALIDATION_ERROR`, `USER_ALREADY_EXISTS` |
 | `POST /api/auth/login` | `VALIDATION_ERROR`, `INVALID_CREDENTIALS` |
 | `POST /api/activities` | `VALIDATION_ERROR` |
 | `GET /api/activities` | `INVALID_QUERY_PARAMETER` |
@@ -108,7 +107,9 @@ Reglas:
 | `GET /api/admin/statistics` | `ADMIN_REQUIRED` |
 | `POST /api/telegram/webhook` | `VALIDATION_ERROR`, `INVALID_TELEGRAM_SECRET` |
 
-Además de los códigos propios, todo endpoint protegido puede responder `AUTHENTICATION_REQUIRED` o `INVALID_TOKEN`. Cualquier endpoint funcional puede responder `INTERNAL_ERROR` ante un fallo inesperado.
+Además de los códigos propios, todo endpoint protegido puede responder `AUTHENTICATION_REQUIRED`. Cualquier endpoint funcional puede responder `INTERNAL_ERROR` ante un fallo inesperado.
+
+> **Nota (ADR-041):** no existe un código `INVALID_TOKEN`. El filtro JWT no rechaza requests: si el token es inválido o su usuario no existe, la request sigue **sin autenticar** y es la cadena de Spring Security la que responde `AUTHENTICATION_REQUIRED` (401) si la ruta lo exigía. Como efecto lateral, un header `Authorization` malformado contra una ruta pública ya no produce error: la request se procesa normalmente.
 
 ## Casos que no son errores HTTP
 
@@ -120,6 +121,6 @@ Además de los códigos propios, todo endpoint protegido puede responder `AUTHEN
 ## Implementación esperada
 
 - Un `@RestControllerAdvice` transforma excepciones de aplicación/dominio en este contrato.
-- Spring Security usa un `AuthenticationEntryPoint` para `AUTHENTICATION_REQUIRED` / `INVALID_TOKEN` y un `AccessDeniedHandler` para errores `403`.
+- Spring Security usa un `AuthenticationEntryPoint` para `AUTHENTICATION_REQUIRED` y un `AccessDeniedHandler` para errores `403`. El filtro JWT no escribe respuestas de error: el manejo queda concentrado en esos dos handlers (ADR-041).
 - OpenAPI declara el mismo schema `ApiError` para respuestas `4xx` y `500`.
 - Los tests verifican status HTTP y `code`; no deben depender del texto exacto de `message`.
