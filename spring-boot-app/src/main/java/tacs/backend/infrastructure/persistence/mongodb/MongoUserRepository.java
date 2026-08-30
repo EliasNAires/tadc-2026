@@ -1,6 +1,5 @@
 package tacs.backend.infrastructure.persistence.mongodb;
 
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -9,7 +8,6 @@ import org.springframework.stereotype.Repository;
 
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.port.UserRepository;
-import tacs.backend.infrastructure.persistence.IdGenerator;
 
 @Repository
 @ConditionalOnProperty(name = "plancast.persistence", havingValue = "mongodb")
@@ -23,49 +21,22 @@ public class MongoUserRepository implements UserRepository {
 
 	@Override
 	public User save(User user) {
-		if (user.getExternalId() == null) {
-			user.setExternalId(IdGenerator.newExternalId());
-		}
 		UserDocument saved = springData.save(DocumentMapper.toDocument(user));
 		return DocumentMapper.toDomain(saved);
 	}
 
 	@Override
-	public Optional<User> findById(String id) {
-		return springData.findById(DocumentMapper.toObjectId(id)).map(DocumentMapper::toDomain);
-	}
-
-	@Override
-	public Optional<User> findByExternalId(UUID externalId) {
-		return springData.findByExternalId(externalId).map(DocumentMapper::toDomain);
+	public Optional<User> findById(UUID id) {
+		return springData.findById(id).map(DocumentMapper::toDomain);
 	}
 
 	@Override
 	public Optional<User> findByEmail(String email) {
-		return springData.findByEmailIgnoreCase(normalize(email)).map(DocumentMapper::toDomain);
-	}
-
-	@Override
-	public Optional<User> findByUsername(String username) {
-		return springData.findByUsernameIgnoreCase(normalize(username)).map(DocumentMapper::toDomain);
-	}
-
-	@Override
-	public boolean existsByUsername(String username) {
-		return springData.existsByUsernameIgnoreCase(normalize(username));
+		return springData.findByEmailIgnoreCase(User.normalizeEmail(email)).map(DocumentMapper::toDomain);
 	}
 
 	@Override
 	public boolean existsByEmail(String email) {
-		return springData.existsByEmailIgnoreCase(normalize(email));
-	}
-
-	@Override
-	public boolean existsByPhone(String phone) {
-		return springData.existsByPhone(phone);
-	}
-
-	private static String normalize(String value) {
-		return value == null ? null : value.trim().toLowerCase(Locale.ROOT);
+		return springData.existsByEmailIgnoreCase(User.normalizeEmail(email));
 	}
 }

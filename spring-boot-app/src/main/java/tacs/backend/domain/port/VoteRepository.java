@@ -14,7 +14,7 @@ public interface VoteRepository {
 
 	Optional<Vote> findByExternalId(UUID externalId);
 
-	Optional<Vote> findByVotingIdAndUserId(String votingId, String userId);
+	Optional<Vote> findByVotingIdAndUserId(String votingId, UUID userId);
 
 	List<Vote> findByVotingId(String votingId);
 }

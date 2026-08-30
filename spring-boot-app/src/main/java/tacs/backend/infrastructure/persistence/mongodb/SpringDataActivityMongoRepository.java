@@ -11,7 +11,7 @@ interface SpringDataActivityMongoRepository extends MongoRepository<ActivityDocu
 
 	Optional<ActivityDocument> findByExternalId(UUID externalId);
 
-	List<ActivityDocument> findByParticipantsUserId(String userId);
+	List<ActivityDocument> findByParticipantsUserId(UUID userId);
 
-	List<ActivityDocument> findByOrganizerId(String organizerId);
+	List<ActivityDocument> findByOrganizerId(UUID organizerId);
 }

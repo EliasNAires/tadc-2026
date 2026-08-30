@@ -17,9 +17,9 @@ public interface ActivityRepository {
 
 	List<Activity> findAll();
 
-	List<Activity> findActivitiesByParticipantUserId(String userId);
+	List<Activity> findActivitiesByParticipantUserId(UUID userId);
 
-	List<Activity> findActivitiesByOrganizerId(String organizerId);
+	List<Activity> findActivitiesByOrganizerId(UUID organizerId);
 
 	/**
 	 * Actividades en PROPUESTA / CONFIRMADA / REPROGRAMADA, ordenadas por scheduledAt asc.

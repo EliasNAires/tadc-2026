@@ -482,23 +482,21 @@ class ActivityFeaturesControllerTest {
 
 		mockMvc.perform(get("/api/activities/{id}", externalId).header("Authorization", "Bearer " + token))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.organizerExternalId").exists())
+			.andExpect(jsonPath("$.organizerId").exists())
 			.andExpect(jsonPath("$.organizerUsername").isNotEmpty())
 			.andExpect(jsonPath("$.organizerUsername").value(startsWith("user")));
 	}
 
 	private String register() throws Exception {
 		int n = USER_SEQ.getAndIncrement();
-		MvcResult result = mockMvc.perform(post("/api/auth/register")
+		MvcResult result = mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "user%d",
-					  "password": "secret",
-					  "phone": "+5491100%06d",
-					  "email": "user%d@example.com"
+					  "email": "user%d@example.com",
+					  "password": "secret"
 					}
-					""".formatted(n, n, n)))
+					""".formatted(n)))
 			.andExpect(status().isCreated())
 			.andReturn();
 		return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();

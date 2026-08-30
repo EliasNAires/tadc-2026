@@ -1,6 +1,5 @@
 package tacs.backend.infrastructure.security;
 
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -9,7 +8,11 @@ import tacs.backend.domain.port.PasswordHasher;
 @Component
 public class BCryptPasswordHasher implements PasswordHasher {
 
-	private final PasswordEncoder encoder = new BCryptPasswordEncoder();
+	private final PasswordEncoder encoder;
+
+	public BCryptPasswordHasher(PasswordEncoder encoder) {
+		this.encoder = encoder;
+	}
 
 	@Override
 	public String hash(String rawPassword) {

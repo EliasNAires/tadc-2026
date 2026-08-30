@@ -2,6 +2,7 @@ package tacs.backend.infrastructure.security;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 
 import javax.crypto.SecretKey;
 
@@ -13,6 +14,7 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import tacs.backend.domain.DomainException;
+import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.port.TokenProvider;
 
@@ -21,31 +23,37 @@ public class JwtTokenProvider implements TokenProvider {
 
 	private final SecretKey secretKey;
 
+	/**
+	 * HS256 exige una clave de 256 bits, o sea al menos 32 caracteres ASCII. Un secreto más corto
+	 * hace fallar el arranque a propósito: es un error de configuración que conviene que sea ruidoso
+	 * y no quede tapado por un relleno silencioso (ADR-040).
+	 */
 	public JwtTokenProvider(@Value("${plancast.jwt.secret}") String secret) {
-		byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
-		if (keyBytes.length < 32) {
-			byte[] padded = new byte[32];
-			System.arraycopy(keyBytes, 0, padded, 0, Math.min(keyBytes.length, 32));
-			keyBytes = padded;
-		}
-		this.secretKey = Keys.hmacShaKeyFor(keyBytes);
+		this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
 	}
 
+	/**
+	 * Claims mínimos (ADR-038): {@code sub}, {@code role} e {@code iat}.
+	 *
+	 * <p>El claim {@code role} viaja para que el front pueda decidir qué renderizar sin pegarle a la
+	 * API. <strong>El backend no lo lee</strong>: las authorities se resuelven siempre desde el
+	 * repositorio, en {@code CustomUserDetailsService}.
+	 *
+	 * <p>Sin expiración deliberadamente: el TP tiene alcance educativo y la revocación se resuelve
+	 * porque el filtro consulta el repositorio en cada request (ADR-022, ADR-039).
+	 */
 	@Override
 	public String issueToken(User user) {
 		return Jwts.builder()
-			.subject(user.getExternalId().toString())
-			.claim("username", user.getUsername())
-			.claim("phone", user.getPhone())
-			.claim("email", user.getEmail())
-			.claim("admin", user.isAdmin())
+			.subject(user.getId().toString())
+			.claim("role", user.getRole().name())
 			.issuedAt(new Date())
 			.signWith(secretKey)
 			.compact();
 	}
 
 	@Override
-	public AuthenticatedUser parse(String token) {
+	public JwtPayload parse(String token) {
 		try {
 			Claims claims = Jwts.parser()
 				.verifyWith(secretKey)
@@ -53,15 +61,11 @@ public class JwtTokenProvider implements TokenProvider {
 				.parseSignedClaims(token)
 				.getPayload();
 
-			Boolean admin = claims.get("admin", Boolean.class);
-			return new AuthenticatedUser(
-				claims.getSubject(),
-				claims.get("username", String.class),
-				claims.get("phone", String.class),
-				claims.get("email", String.class),
-				Boolean.TRUE.equals(admin)
+			return new JwtPayload(
+				UUID.fromString(claims.getSubject()),
+				Role.valueOf(claims.get("role", String.class))
 			);
-		} catch (JwtException | IllegalArgumentException ex) {
+		} catch (JwtException | IllegalArgumentException | NullPointerException ex) {
 			throw new DomainException("INVALID_TOKEN", "El token de acceso es inválido.", 401);
 		}
 	}

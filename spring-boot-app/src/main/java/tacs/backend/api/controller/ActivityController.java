@@ -39,7 +39,7 @@ import tacs.backend.application.service.VotingService;
 import tacs.backend.application.service.WeatherService;
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.User;
-import tacs.backend.infrastructure.security.CurrentUserService;
+import tacs.backend.infrastructure.security.CurrentUser;
 
 @RestController
 @RequestMapping("/api/activities")
@@ -49,24 +49,23 @@ public class ActivityController {
 	private final ActivityService activityService;
 	private final WeatherService weatherService;
 	private final VotingService votingService;
-	private final CurrentUserService currentUserService;
 
 	public ActivityController(
 		ActivityService activityService,
 		WeatherService weatherService,
-		VotingService votingService,
-		CurrentUserService currentUserService
+		VotingService votingService
 	) {
 		this.activityService = activityService;
 		this.weatherService = weatherService;
 		this.votingService = votingService;
-		this.currentUserService = currentUserService;
 	}
 
 	@PostMapping
 	@Operation(summary = "Crear actividad")
-	public ResponseEntity<ActivityResponse> create(@Valid @RequestBody CreateActivityRequest request) {
-		User organizer = currentUserService.requireUser();
+	public ResponseEntity<ActivityResponse> create(
+		@Valid @RequestBody CreateActivityRequest request,
+		@CurrentUser User organizer
+	) {
 		Activity activity = activityService.create(toCommand(request, organizer.getId()));
 		return ResponseEntity.status(HttpStatus.CREATED).body(ActivityMapper.toResponse(activity, organizer, organizer.getId()));
 	}
@@ -80,7 +79,6 @@ public class ActivityController {
 		@RequestParam(defaultValue = "0") int page,
 		@RequestParam(defaultValue = "20") int size
 	) {
-		currentUserService.requireAuthenticated();
 		List<Activity> activities = activityService.search(new SearchActivitiesQuery(type, location, date, page, size));
 		List<ActivitySummaryResponse> items = activities.stream().map(ActivityMapper::toSummary).toList();
 		return PageResponse.of(items, page, size);
@@ -88,8 +86,7 @@ public class ActivityController {
 
 	@GetMapping("/{externalId}")
 	@Operation(summary = "Detalle de actividad")
-	public ActivityResponse get(@PathVariable UUID externalId) {
-		User currentUser = currentUserService.requireUser();
+	public ActivityResponse get(@PathVariable UUID externalId, @CurrentUser User currentUser) {
 		Activity activity = activityService.getByExternalId(externalId);
 		User organizer = activityService.requireOrganizer(activity);
 		return ActivityMapper.toResponse(activity, organizer, currentUser.getId());
@@ -97,8 +94,7 @@ public class ActivityController {
 
 	@PostMapping("/{externalId}/cancel")
 	@Operation(summary = "Cancelar actividad (organizador)")
-	public CancelActivityResponse cancel(@PathVariable UUID externalId) {
-		User organizer = currentUserService.requireUser();
+	public CancelActivityResponse cancel(@PathVariable UUID externalId, @CurrentUser User organizer) {
 		Activity activity = activityService.cancel(externalId, organizer.getId());
 		return new CancelActivityResponse(activity.getExternalId(), activity.getStatus().name());
 	}
@@ -113,16 +109,14 @@ public class ActivityController {
 
 	@PostMapping("/{externalId}/participants")
 	@Operation(summary = "Sumarse a una actividad")
-	public ResponseEntity<JoinActivityResponse> join(@PathVariable UUID externalId) {
-		User user = currentUserService.requireUser();
+	public ResponseEntity<JoinActivityResponse> join(@PathVariable UUID externalId, @CurrentUser User user) {
 		Activity activity = activityService.join(externalId, user.getId());
 		return ResponseEntity.status(HttpStatus.CREATED).body(ActivityMapper.toJoinResponse(activity, user.getId()));
 	}
 
 	@DeleteMapping("/{externalId}/participants/me")
 	@Operation(summary = "Bajarse de una actividad")
-	public ResponseEntity<Void> leave(@PathVariable UUID externalId) {
-		User user = currentUserService.requireUser();
+	public ResponseEntity<Void> leave(@PathVariable UUID externalId, @CurrentUser User user) {
 		activityService.leave(externalId, user.getId());
 		return ResponseEntity.noContent().build();
 	}
@@ -130,7 +124,6 @@ public class ActivityController {
 	@GetMapping("/{externalId}/weather")
 	@Operation(summary = "Consultar pronóstico de una actividad")
 	public WeatherForecastResponse weather(@PathVariable UUID externalId) {
-		currentUserService.requireAuthenticated();
 		return ActivityMapper.toWeatherResponse(weatherService.getForecast(externalId));
 	}
 
@@ -138,9 +131,9 @@ public class ActivityController {
 	@Operation(summary = "Agregar alternativa manual de reprogramación (organizador)")
 	public ResponseEntity<AddReschedulingOptionResponse> addReschedulingOption(
 		@PathVariable UUID externalId,
-		@Valid @RequestBody AddReschedulingOptionRequest request
+		@Valid @RequestBody AddReschedulingOptionRequest request,
+		@CurrentUser User organizer
 	) {
-		User organizer = currentUserService.requireUser();
 		VotingService.ManualOptionResult result =
 			votingService.addManualOption(externalId, request.proposedAt(), organizer.getId());
 		return ResponseEntity.status(HttpStatus.CREATED).body(new AddReschedulingOptionResponse(
@@ -153,7 +146,7 @@ public class ActivityController {
 		));
 	}
 
-	private static CreateActivityCommand toCommand(CreateActivityRequest request, String organizerUserId) {
+	private static CreateActivityCommand toCommand(CreateActivityRequest request, UUID organizerUserId) {
 		return new CreateActivityCommand(
 			request.title(),
 			request.description(),

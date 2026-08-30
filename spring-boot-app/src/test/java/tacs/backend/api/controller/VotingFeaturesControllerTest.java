@@ -424,16 +424,14 @@ class VotingFeaturesControllerTest {
 
 	private String register() throws Exception {
 		int n = USER_SEQ.getAndIncrement();
-		MvcResult result = mockMvc.perform(post("/api/auth/register")
+		MvcResult result = mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "voter%d",
-					  "password": "secret",
-					  "phone": "+5491300%06d",
-					  "email": "voter%d@example.com"
+					  "email": "voter%d@example.com",
+					  "password": "secret"
 					}
-					""".formatted(n, n, n)))
+					""".formatted(n)))
 			.andExpect(status().isCreated())
 			.andReturn();
 		return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();

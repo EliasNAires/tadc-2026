@@ -10,7 +10,7 @@ public class Vote {
 	private UUID externalId;
 	private String votingId;
 	private UUID optionExternalId;
-	private String userId;
+	private UUID userId;
 	private Instant createdAt;
 	private Instant updatedAt;
 
@@ -49,11 +49,11 @@ public class Vote {
 		this.optionExternalId = optionExternalId;
 	}
 
-	public String getUserId() {
+	public UUID getUserId() {
 		return userId;
 	}
 
-	public void setUserId(String userId) {
+	public void setUserId(UUID userId) {
 		this.userId = userId;
 	}
 

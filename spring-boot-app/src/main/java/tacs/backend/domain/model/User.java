@@ -1,45 +1,60 @@
 package tacs.backend.domain.model;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
+import tacs.backend.domain.DomainException;
+
+/**
+ * Usuario del sistema.
+ *
+ * <p>Identidad única por {@code id} (UUID) generado en el dominio, no por la base (ADR-035):
+ * el id viaja en el claim {@code sub} del JWT, así que debe ser estable frente a un cambio de
+ * adaptador de persistencia.
+ */
 public class User {
 
-	private String id;
-	private UUID externalId;
+	private UUID id = UUID.randomUUID();
 	private String username;
 	private String passwordHash;
 	private String phone;
 	private String email;
-	private boolean admin;
+	private Role role = Role.USER;
 	private Instant createdAt;
 
 	public User() {
 	}
 
-	public String getId() {
+	public User(String email, String username, String passwordHash) {
+		setEmail(email);
+		setUsername(username);
+		this.passwordHash = passwordHash;
+	}
+
+	public UUID getId() {
 		return id;
 	}
 
-	public void setId(String id) {
+	/** Solo para rehidratar la entidad desde persistencia; el alta genera el id en el dominio. */
+	public void setId(UUID id) {
 		this.id = id;
-	}
-
-	public UUID getExternalId() {
-		return externalId;
-	}
-
-	public void setExternalId(UUID externalId) {
-		this.externalId = externalId;
 	}
 
 	public String getUsername() {
 		return username;
 	}
 
+	/**
+	 * Nombre visible. Obligatorio pero puramente estético: se deriva del email en el signup,
+	 * no se valida el formato ni se chequea unicidad, y no identifica a nadie.
+	 */
 	public void setUsername(String username) {
-		this.username = username;
+		if (username == null || username.isBlank()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		this.username = username.trim();
 	}
 
 	public String getPasswordHash() {
@@ -50,6 +65,7 @@ public class User {
 		this.passwordHash = passwordHash;
 	}
 
+	/** Opcional: el signup no lo pide (ADR-037). */
 	public String getPhone() {
 		return phone;
 	}
@@ -62,16 +78,20 @@ public class User {
 		return email;
 	}
 
+	/** Obligatorio y único; es la credencial de login. Se normaliza para que la unicidad no dependa del casing. */
 	public void setEmail(String email) {
-		this.email = email;
+		if (email == null || email.isBlank()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		this.email = normalizeEmail(email);
 	}
 
-	public boolean isAdmin() {
-		return admin;
+	public Role getRole() {
+		return role;
 	}
 
-	public void setAdmin(boolean admin) {
-		this.admin = admin;
+	public void setRole(Role role) {
+		this.role = role;
 	}
 
 	public Instant getCreatedAt() {
@@ -80,6 +100,10 @@ public class User {
 
 	public void setCreatedAt(Instant createdAt) {
 		this.createdAt = createdAt;
+	}
+
+	public static String normalizeEmail(String email) {
+		return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
 	}
 
 	@Override

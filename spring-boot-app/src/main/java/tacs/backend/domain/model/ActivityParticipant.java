@@ -2,25 +2,26 @@ package tacs.backend.domain.model;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 public class ActivityParticipant {
 
-	private String userId;
+	private UUID userId;
 	private Instant joinedAt;
 
 	public ActivityParticipant() {
 	}
 
-	public ActivityParticipant(String userId, Instant joinedAt) {
+	public ActivityParticipant(UUID userId, Instant joinedAt) {
 		this.userId = userId;
 		this.joinedAt = joinedAt;
 	}
 
-	public String getUserId() {
+	public UUID getUserId() {
 		return userId;
 	}
 
-	public void setUserId(String userId) {
+	public void setUserId(UUID userId) {
 		this.userId = userId;
 	}
 

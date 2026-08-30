@@ -36,7 +36,7 @@ public class InMemoryActivityRepository implements ActivityRepository {
 	private final Map<String, Activity> byId = new ConcurrentHashMap<>();
 	private final Map<UUID, String> byExternalId = new ConcurrentHashMap<>();
 	/** Índice invertido: userId interno → activityIds (HU-12 / F-015). */
-	private final Map<String, ConcurrentHashMap.KeySetView<String, Boolean>> byParticipantUserId = new ConcurrentHashMap<>();
+	private final Map<UUID, ConcurrentHashMap.KeySetView<String, Boolean>> byParticipantUserId = new ConcurrentHashMap<>();
 
 	@Override
 	public Activity save(Activity activity) {
@@ -74,7 +74,7 @@ public class InMemoryActivityRepository implements ActivityRepository {
 	}
 
 	@Override
-	public List<Activity> findActivitiesByParticipantUserId(String userId) {
+	public List<Activity> findActivitiesByParticipantUserId(UUID userId) {
 		var ids = byParticipantUserId.get(userId);
 		if (ids == null || ids.isEmpty()) {
 			return List.of();
@@ -90,7 +90,7 @@ public class InMemoryActivityRepository implements ActivityRepository {
 	}
 
 	@Override
-	public List<Activity> findActivitiesByOrganizerId(String organizerId) {
+	public List<Activity> findActivitiesByOrganizerId(UUID organizerId) {
 		return byId.values().stream()
 			.filter(activity -> organizerId.equals(activity.getOrganizerId()))
 			.toList();

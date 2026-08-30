@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 
 import javax.crypto.SecretKey;
 
@@ -26,6 +27,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.port.PasswordHasher;
 import tacs.backend.domain.port.UserRepository;
@@ -50,46 +52,56 @@ class AuthControllerTest {
 	private String jwtSecret;
 
 	@Test
-	void registerUser_happy() throws Exception {
-		MvcResult result = mockMvc.perform(post("/api/auth/register")
+	void signup_happy() throws Exception {
+		MvcResult result = mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "alice",
-					  "password": "secret",
-					  "phone": "+5491112345678",
-					  "email": "alice@example.com"
+					  "email": "alice@example.com",
+					  "password": "secret"
 					}
 					"""))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.token").isNotEmpty())
 			.andExpect(jsonPath("$.tokenType").value("Bearer"))
-			.andExpect(jsonPath("$.user.admin").value(false))
-			.andExpect(jsonPath("$.user.username").value("alice"))
+			.andExpect(jsonPath("$.user.role").value("USER"))
+			.andExpect(jsonPath("$.user.email").value("alice@example.com"))
 			.andExpect(jsonPath("$.user.password").doesNotExist())
 			.andExpect(jsonPath("$.user.passwordHash").doesNotExist())
 			.andReturn();
 
-		String token = objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();
-		var claims = parseClaims(token);
+		JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+		var claims = parseClaims(body.get("token").asText());
 		assertThat(claims.getExpiration()).isNull();
 		assertThat(claims.getIssuedAt()).isNotNull();
-		assertThat(claims.getSubject()).isEqualTo(
-			objectMapper.readTree(result.getResponse().getContentAsString()).path("user").path("externalId").asText()
-		);
+		assertThat(claims.getSubject()).isEqualTo(body.path("user").path("id").asText());
+		assertThat(claims.get("role", String.class)).isEqualTo("USER");
 	}
 
 	@Test
-	void registerUser_duplicate() throws Exception {
-		register("bob", "bob@example.com", "+5491111111111");
-		mockMvc.perform(post("/api/auth/register")
+	void signup_derivesUsernameFromEmail() throws Exception {
+		mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "bob",
-					  "password": "secret",
-					  "phone": "+5491222222222",
-					  "email": "bob2@example.com"
+					  "email": "  Ana.Perez@Example.COM  ",
+					  "password": "secret"
+					}
+					"""))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.user.username").value("ana.perez"))
+			.andExpect(jsonPath("$.user.email").value("ana.perez@example.com"));
+	}
+
+	@Test
+	void signup_duplicateEmailIgnoringCase() throws Exception {
+		signup("bob@example.com");
+		mockMvc.perform(post("/api/auth/signup")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "email": "BOB@Example.com",
+					  "password": "secret"
 					}
 					"""))
 			.andExpect(status().isConflict())
@@ -97,15 +109,13 @@ class AuthControllerTest {
 	}
 
 	@Test
-	void registerUser_shortPassword() throws Exception {
-		mockMvc.perform(post("/api/auth/register")
+	void signup_shortPassword() throws Exception {
+		mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "shortpwd",
-					  "password": "ab",
-					  "phone": "+5491333333333",
-					  "email": "short@example.com"
+					  "email": "short@example.com",
+					  "password": "ab"
 					}
 					"""))
 			.andExpect(status().isBadRequest())
@@ -113,30 +123,30 @@ class AuthControllerTest {
 	}
 
 	@Test
-	void loginUser_happy() throws Exception {
-		register("carol", "carol@example.com", "+5491444444444");
+	void login_happy() throws Exception {
+		signup("carol@example.com");
 		mockMvc.perform(post("/api/auth/login")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "carol",
+					  "email": "  CAROL@Example.com ",
 					  "password": "secret"
 					}
 					"""))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.token").isNotEmpty())
 			.andExpect(jsonPath("$.tokenType").value("Bearer"))
-			.andExpect(jsonPath("$.user.username").value("carol"));
+			.andExpect(jsonPath("$.user.email").value("carol@example.com"));
 	}
 
 	@Test
-	void loginUser_invalid() throws Exception {
-		register("dave", "dave@example.com", "+5491555555555");
+	void login_invalid() throws Exception {
+		signup("dave@example.com");
 		mockMvc.perform(post("/api/auth/login")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "dave",
+					  "email": "dave@example.com",
 					  "password": "wrong"
 					}
 					"""))
@@ -145,26 +155,33 @@ class AuthControllerTest {
 	}
 
 	@Test
-	void loginUser_adminClaimFromDatabase() throws Exception {
-		User admin = new User();
-		admin.setUsername("adminuser");
-		admin.setEmail("admin@example.com");
-		admin.setPhone("+5491666666666");
-		admin.setPasswordHash(passwordHasher.hash("secret"));
-		admin.setAdmin(true);
-		admin.setCreatedAt(Instant.now());
-		userRepository.save(admin);
+	void login_unknownEmail() throws Exception {
+		mockMvc.perform(post("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "email": "nadie@example.com",
+					  "password": "secret"
+					}
+					"""))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+	}
+
+	@Test
+	void login_roleClaimFromDatabase() throws Exception {
+		persistUser("admin@example.com", Role.ADMIN);
 
 		mockMvc.perform(post("/api/auth/login")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "adminuser",
+					  "email": "admin@example.com",
 					  "password": "secret"
 					}
 					"""))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.user.admin").value(true));
+			.andExpect(jsonPath("$.user.role").value("ADMIN"));
 	}
 
 	@Test
@@ -174,9 +191,48 @@ class AuthControllerTest {
 			.andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
 	}
 
+	/** Un token corrupto ya no produce INVALID_TOKEN: el filtro no corta, decide la cadena (ADR-039). */
+	@Test
+	void protectedWithMalformedJwt() throws Exception {
+		mockMvc.perform(get("/api/admin/statistics").header("Authorization", "Bearer basura"))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+	}
+
+	/** Un header malformado ya no rompe las rutas públicas. */
+	@Test
+	void publicRouteIgnoresMalformedAuthorizationHeader() throws Exception {
+		signup("frank@example.com");
+		mockMvc.perform(post("/api/auth/login")
+				.header("Authorization", "basura")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "email": "frank@example.com",
+					  "password": "secret"
+					}
+					"""))
+			.andExpect(status().isOk());
+	}
+
+	/** Revocación (ADR-039): la firma sigue siendo válida, pero el usuario ya no existe. */
+	@Test
+	void validTokenOfDeletedUserIsRejected() throws Exception {
+		String token = Jwts.builder()
+			.subject(UUID.randomUUID().toString())
+			.claim("role", Role.ADMIN.name())
+			.issuedAt(new Date())
+			.signWith(secretKey())
+			.compact();
+
+		mockMvc.perform(get("/api/admin/statistics").header("Authorization", "Bearer " + token))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+	}
+
 	@Test
 	void adminGuard_forbidden() throws Exception {
-		String token = register("eve", "eve@example.com", "+5491777777777");
+		String token = signup("eve@example.com");
 		mockMvc.perform(get("/api/admin/statistics").header("Authorization", "Bearer " + token))
 			.andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("ADMIN_REQUIRED"));
@@ -184,21 +240,11 @@ class AuthControllerTest {
 
 	@Test
 	void jwtDoesNotExpire() throws Exception {
-		User user = new User();
-		user.setUsername("oldtoken");
-		user.setEmail("old@example.com");
-		user.setPhone("+5491888888888");
-		user.setPasswordHash(passwordHasher.hash("secret"));
-		user.setAdmin(true);
-		user.setCreatedAt(Instant.now());
-		user = userRepository.save(user);
+		User user = persistUser("old@example.com", Role.ADMIN);
 
 		String oldToken = Jwts.builder()
-			.subject(user.getExternalId().toString())
-			.claim("username", user.getUsername())
-			.claim("phone", user.getPhone())
-			.claim("email", user.getEmail())
-			.claim("admin", true)
+			.subject(user.getId().toString())
+			.claim("role", Role.ADMIN.name())
 			.issuedAt(Date.from(Instant.parse("2020-01-01T00:00:00Z")))
 			.signWith(secretKey())
 			.compact();
@@ -207,17 +253,39 @@ class AuthControllerTest {
 			.andExpect(status().isOk());
 	}
 
-	private String register(String username, String email, String phone) throws Exception {
-		MvcResult result = mockMvc.perform(post("/api/auth/register")
+	/** El rol se resuelve siempre desde la base; el claim del token no se lee (ADR-038). */
+	@Test
+	void roleClaimIsNotTrusted() throws Exception {
+		User user = persistUser("impostor@example.com", Role.USER);
+
+		String forgedToken = Jwts.builder()
+			.subject(user.getId().toString())
+			.claim("role", Role.ADMIN.name())
+			.issuedAt(new Date())
+			.signWith(secretKey())
+			.compact();
+
+		mockMvc.perform(get("/api/admin/statistics").header("Authorization", "Bearer " + forgedToken))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("ADMIN_REQUIRED"));
+	}
+
+	private User persistUser(String email, Role role) {
+		User user = new User(email, email.substring(0, email.indexOf('@')), passwordHasher.hash("secret"));
+		user.setRole(role);
+		user.setCreatedAt(Instant.now());
+		return userRepository.save(user);
+	}
+
+	private String signup(String email) throws Exception {
+		MvcResult result = mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "%s",
-					  "password": "secret",
-					  "phone": "%s",
-					  "email": "%s"
+					  "email": "%s",
+					  "password": "secret"
 					}
-					""".formatted(username, phone, email)))
+					""".formatted(email)))
 			.andExpect(status().isCreated())
 			.andReturn();
 		JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
@@ -229,12 +297,6 @@ class AuthControllerTest {
 	}
 
 	private SecretKey secretKey() {
-		byte[] keyBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
-		if (keyBytes.length < 32) {
-			byte[] padded = new byte[32];
-			System.arraycopy(keyBytes, 0, padded, 0, Math.min(keyBytes.length, 32));
-			keyBytes = padded;
-		}
-		return Keys.hmacShaKeyFor(keyBytes);
+		return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
 	}
 }

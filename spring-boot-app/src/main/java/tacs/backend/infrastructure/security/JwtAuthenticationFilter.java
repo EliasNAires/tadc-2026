@@ -1,34 +1,44 @@
 package tacs.backend.infrastructure.security;
 
 import java.io.IOException;
-import java.util.List;
 
-import org.springframework.http.MediaType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import tacs.backend.api.dto.response.ApiErrorResponse;
 import tacs.backend.domain.DomainException;
 import tacs.backend.domain.port.TokenProvider;
 
+/**
+ * Puebla el {@code SecurityContext} a partir del header {@code Authorization: Bearer <JWT>}.
+ *
+ * <p>El filtro <strong>nunca corta la cadena</strong>: si no hay token, si el token es inválido o
+ * si el usuario ya no existe, la request sigue sin autenticar y es la {@code SecurityFilterChain}
+ * la que decide si eso es un 401, un 403 o una ruta pública (ADR-039). Eso concentra el manejo de
+ * errores en un solo lugar y evita que un header malformado rompa las rutas públicas.
+ */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-	private final TokenProvider tokenProvider;
-	private final ObjectMapper objectMapper;
+	private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
+	private static final String BEARER_PREFIX = "Bearer ";
 
-	public JwtAuthenticationFilter(TokenProvider tokenProvider, ObjectMapper objectMapper) {
+	private final TokenProvider tokenProvider;
+	private final CustomUserDetailsService userDetailsService;
+
+	public JwtAuthenticationFilter(TokenProvider tokenProvider, CustomUserDetailsService userDetailsService) {
 		this.tokenProvider = tokenProvider;
-		this.objectMapper = objectMapper;
+		this.userDetailsService = userDetailsService;
 	}
 
 	@Override
@@ -38,34 +48,33 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		FilterChain filterChain
 	) throws ServletException, IOException {
 		String header = request.getHeader("Authorization");
-		if (header == null || header.isBlank()) {
+		if (header == null || !header.startsWith(BEARER_PREFIX)) {
 			filterChain.doFilter(request, response);
 			return;
 		}
 
-		if (!header.startsWith("Bearer ")) {
-			writeError(response, 401, "INVALID_TOKEN", "El token de acceso es inválido.");
+		String token = header.substring(BEARER_PREFIX.length()).trim();
+		if (token.isEmpty()) {
+			filterChain.doFilter(request, response);
 			return;
 		}
 
-		String token = header.substring("Bearer ".length()).trim();
 		try {
-			TokenProvider.AuthenticatedUser user = tokenProvider.parse(token);
-			var authorities = user.admin()
-				? List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("ROLE_USER"))
-				: List.of(new SimpleGrantedAuthority("ROLE_USER"));
-			var authentication = new UsernamePasswordAuthenticationToken(user, null, authorities);
-			SecurityContextHolder.getContext().setAuthentication(authentication);
-			filterChain.doFilter(request, response);
-		} catch (DomainException ex) {
-			SecurityContextHolder.clearContext();
-			writeError(response, ex.getHttpStatus(), ex.getCode(), ex.getMessage());
-		}
-	}
+			TokenProvider.JwtPayload payload = tokenProvider.parse(token);
+			UserDetails userDetails = userDetailsService.loadUserByUsername(payload.userId().toString());
 
-	private void writeError(HttpServletResponse response, int status, String code, String message) throws IOException {
-		response.setStatus(status);
-		response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-		objectMapper.writeValue(response.getOutputStream(), new ApiErrorResponse(code, message));
+			var authentication = new UsernamePasswordAuthenticationToken(
+				userDetails,
+				null,
+				userDetails.getAuthorities()
+			);
+			authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+			SecurityContextHolder.getContext().setAuthentication(authentication);
+		} catch (DomainException | UsernameNotFoundException ex) {
+			SecurityContextHolder.clearContext();
+			log.debug("Request sin autenticar: {}", ex.getMessage());
+		}
+
+		filterChain.doFilter(request, response);
 	}
 }
