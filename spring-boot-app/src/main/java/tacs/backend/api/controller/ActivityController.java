@@ -17,11 +17,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import tacs.backend.api.dto.request.CreateActivityRequest;
 import tacs.backend.api.dto.request.AddReschedulingOptionRequest;
+import tacs.backend.api.dto.response.ApiErrorResponse;
 import tacs.backend.api.dto.response.ActivityResponse;
 import tacs.backend.api.dto.response.ActivitySummaryResponse;
 import tacs.backend.api.dto.response.AddReschedulingOptionResponse;
@@ -62,6 +67,21 @@ public class ActivityController {
 
 	@PostMapping
 	@Operation(summary = "Crear actividad")
+	@ApiResponses({
+		@ApiResponse(responseCode = "201", description = "Actividad creada"),
+		@ApiResponse(responseCode = "400", description = "VALIDATION_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "403", description = "SCHEDULE_CONFLICT",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public ResponseEntity<ActivityResponse> create(
 		@Valid @RequestBody CreateActivityRequest request,
 		@CurrentUser User organizer
@@ -72,6 +92,18 @@ public class ActivityController {
 
 	@GetMapping
 	@Operation(summary = "Buscar actividades")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Pagina de actividades; sin coincidencias devuelve items vacio"),
+		@ApiResponse(responseCode = "400", description = "INVALID_QUERY_PARAMETER",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public PageResponse<ActivitySummaryResponse> search(
 		@RequestParam(required = false) String type,
 		@RequestParam(required = false) String location,
@@ -86,6 +118,18 @@ public class ActivityController {
 
 	@GetMapping("/{externalId}")
 	@Operation(summary = "Detalle de actividad")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Detalle de la actividad"),
+		@ApiResponse(responseCode = "404", description = "ACTIVITY_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public ActivityResponse get(@PathVariable UUID externalId, @CurrentUser User currentUser) {
 		Activity activity = activityService.getByExternalId(externalId);
 		User organizer = activityService.requireOrganizer(activity);
@@ -94,6 +138,24 @@ public class ActivityController {
 
 	@PostMapping("/{externalId}/cancel")
 	@Operation(summary = "Cancelar actividad (organizador)")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Actividad cancelada"),
+		@ApiResponse(responseCode = "403", description = "ORGANIZER_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "404", description = "ACTIVITY_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "409", description = "LEAVE_DEADLINE_PASSED, ACTIVITY_ALREADY_CANCELLED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public CancelActivityResponse cancel(@PathVariable UUID externalId, @CurrentUser User organizer) {
 		Activity activity = activityService.cancel(externalId, organizer.getId());
 		return new CancelActivityResponse(activity.getExternalId(), activity.getStatus().name());
@@ -102,6 +164,15 @@ public class ActivityController {
 	@GetMapping("/{externalId}/join")
 	@SecurityRequirements
 	@Operation(summary = "Preview público para sumarse a una actividad")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Datos minimos de la actividad para la landing de invitacion"),
+		@ApiResponse(responseCode = "404", description = "ACTIVITY_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public JoinPreviewResponse joinPreview(@PathVariable UUID externalId) {
 		Activity activity = activityService.getJoinPreview(externalId);
 		return ActivityMapper.toJoinPreview(activity);
@@ -109,6 +180,24 @@ public class ActivityController {
 
 	@PostMapping("/{externalId}/participants")
 	@Operation(summary = "Sumarse a una actividad")
+	@ApiResponses({
+		@ApiResponse(responseCode = "201", description = "Participacion registrada"),
+		@ApiResponse(responseCode = "403", description = "SCHEDULE_CONFLICT",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "404", description = "ACTIVITY_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "409", description = "ACTIVITY_FULL, ALREADY_PARTICIPATING, JOIN_DEADLINE_PASSED, ACTIVITY_ALREADY_CANCELLED, VOTING_IN_PROGRESS",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public ResponseEntity<JoinActivityResponse> join(@PathVariable UUID externalId, @CurrentUser User user) {
 		Activity activity = activityService.join(externalId, user.getId());
 		return ResponseEntity.status(HttpStatus.CREATED).body(ActivityMapper.toJoinResponse(activity, user.getId()));
@@ -116,6 +205,21 @@ public class ActivityController {
 
 	@DeleteMapping("/{externalId}/participants/me")
 	@Operation(summary = "Bajarse de una actividad")
+	@ApiResponses({
+		@ApiResponse(responseCode = "204", description = "Baja registrada; sin cuerpo de respuesta"),
+		@ApiResponse(responseCode = "404", description = "ACTIVITY_NOT_FOUND, PARTICIPATION_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "409", description = "LEAVE_DEADLINE_PASSED, ORGANIZER_CANNOT_LEAVE, ACTIVITY_ALREADY_CANCELLED, VOTING_IN_PROGRESS",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public ResponseEntity<Void> leave(@PathVariable UUID externalId, @CurrentUser User user) {
 		activityService.leave(externalId, user.getId());
 		return ResponseEntity.noContent().build();
@@ -123,12 +227,42 @@ public class ActivityController {
 
 	@GetMapping("/{externalId}/weather")
 	@Operation(summary = "Consultar pronóstico de una actividad")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Pronostico; si los proveedores fallan devuelve evaluation UNAVAILABLE"),
+		@ApiResponse(responseCode = "404", description = "ACTIVITY_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public WeatherForecastResponse weather(@PathVariable UUID externalId) {
 		return ActivityMapper.toWeatherResponse(weatherService.getForecast(externalId));
 	}
 
 	@PostMapping("/{externalId}/rescheduling-options")
 	@Operation(summary = "Agregar alternativa manual de reprogramación (organizador)")
+	@ApiResponses({
+		@ApiResponse(responseCode = "201", description = "Alternativa agregada a la votacion abierta"),
+		@ApiResponse(responseCode = "403", description = "ORGANIZER_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "404", description = "ACTIVITY_NOT_FOUND, VOTING_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "409", description = "VOTING_NOT_OPEN, RESCHEDULING_OPTION_OUTSIDE_POLICY",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public ResponseEntity<AddReschedulingOptionResponse> addReschedulingOption(
 		@PathVariable UUID externalId,
 		@Valid @RequestBody AddReschedulingOptionRequest request,
