@@ -13,7 +13,7 @@ interface SpringDataActivityMongoRepository extends MongoRepository<ActivityDocu
 
 	List<ActivityDocument> findByParticipantsUserId(UUID userId);
 
-	List<ActivityDocument> findByOrganizerId(String organizerId);
+	List<ActivityDocument> findByOrganizerId(UUID organizerId);
 
-	boolean existsByTitleIgnoreCaseAndOrganizerId(String title, String organizerId);
+	boolean existsByTitleIgnoreCaseAndOrganizerId(String title, UUID organizerId);
 }

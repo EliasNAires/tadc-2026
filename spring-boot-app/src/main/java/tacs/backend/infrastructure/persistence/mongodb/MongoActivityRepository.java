@@ -106,7 +106,7 @@ public class MongoActivityRepository implements ActivityRepository {
 	}
 
 	@Override
-	public boolean existsByTitleAndOrganizerId(String title, String organizerId) {
+	public boolean existsByTitleAndOrganizerId(String title, UUID organizerId) {
 		if (title == null || organizerId == null) {
 			return false;
 		}
@@ -114,7 +114,7 @@ public class MongoActivityRepository implements ActivityRepository {
 	}
 
 	@Override
-	public List<Activity> findByOrganizerIdAndScheduledDate(String organizerId, LocalDate date) {
+	public List<Activity> findByOrganizerIdAndScheduledDate(UUID organizerId, LocalDate date) {
 		if (organizerId == null || date == null) {
 			return List.of();
 		}
