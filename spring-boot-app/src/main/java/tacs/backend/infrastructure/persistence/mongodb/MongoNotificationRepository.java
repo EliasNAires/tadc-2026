@@ -43,14 +43,14 @@ public class MongoNotificationRepository implements NotificationRepository {
 	}
 
 	@Override
-	public List<Notification> findByUserId(String userId) {
+	public List<Notification> findByUserId(UUID userId) {
 		return springData.findByUserId(userId).stream()
 			.map(DocumentMapper::toDomain)
 			.toList();
 	}
 
 	@Override
-	public List<Notification> findByUserIdAndRead(String userId, boolean read) {
+	public List<Notification> findByUserIdAndRead(UUID userId, boolean read) {
 		return springData.findByUserIdAndRead(userId, read).stream()
 			.map(DocumentMapper::toDomain)
 			.toList();
@@ -65,7 +65,7 @@ public class MongoNotificationRepository implements NotificationRepository {
 
 	@Override
 	public boolean existsByUserIdAndActivityIdAndTypeAndVotingId(
-		String userId,
+		UUID userId,
 		String activityId,
 		NotificationType type,
 		String votingId

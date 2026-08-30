@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
+import java.util.UUID;
 
 public record CreateActivityCommand(
 	String title,
@@ -27,6 +28,6 @@ public record CreateActivityCommand(
 	int maxDaysAfter,
 	LocalTime allowedFrom,
 	LocalTime allowedTo,
-	String organizerUserId
+	UUID organizerUserId
 ) {
 }

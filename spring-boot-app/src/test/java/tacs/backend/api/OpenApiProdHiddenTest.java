@@ -13,7 +13,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {
 	"springdoc.api-docs.enabled=false",
 	"springdoc.swagger-ui.enabled=false",
-	"plancast.persistence=memory"
+	"plancast.persistence=memory",
+	// El perfil prod no trae default para el secreto (ADR-040); el test lo provee.
+	"plancast.jwt.secret=test-secret-not-for-prod-0123456789abcdef"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("prod")

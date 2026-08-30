@@ -2,11 +2,12 @@ package tacs.backend.api.dto.response;
 
 import java.util.UUID;
 
+import tacs.backend.domain.model.Role;
+
 public record UserResponse(
-	UUID externalId,
+	UUID id,
 	String username,
-	String phone,
 	String email,
-	boolean admin
+	Role role
 ) {
 }

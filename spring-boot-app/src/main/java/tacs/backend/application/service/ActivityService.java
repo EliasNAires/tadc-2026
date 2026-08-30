@@ -110,7 +110,7 @@ public class ActivityService {
 		return getByExternalId(externalId);
 	}
 
-	public Activity join(UUID externalId, String userId) {
+	public Activity join(UUID externalId, UUID userId) {
 		Activity activity = getByExternalId(externalId);
 		Instant now = Instant.now(clock);
 
@@ -148,7 +148,7 @@ public class ActivityService {
 		return activityRepository.save(activity);
 	}
 
-	public void leave(UUID externalId, String userId) {
+	public void leave(UUID externalId, UUID userId) {
 		Activity activity = getByExternalId(externalId);
 		Instant now = Instant.now(clock);
 
@@ -186,7 +186,7 @@ public class ActivityService {
 		activityRepository.save(activity);
 	}
 
-	public Activity cancel(UUID externalId, String organizerUserId) {
+	public Activity cancel(UUID externalId, UUID organizerUserId) {
 		Activity activity = getByExternalId(externalId);
 		if (!organizerUserId.equals(activity.getOrganizerId())) {
 			throw new DomainException("ORGANIZER_REQUIRED", "Solo el organizador puede cancelar la actividad.", 403);
@@ -309,7 +309,7 @@ public class ActivityService {
 		}
 	}
 
-	private void validateScheduleConflict(Activity targetActivity, String userId) {
+	private void validateScheduleConflict(Activity targetActivity, UUID userId) {
 		if (targetActivity.getScheduledAt() == null) {
 			return;
 		}

@@ -46,7 +46,7 @@ public class InMemoryVoteRepository implements VoteRepository {
 	}
 
 	@Override
-	public Optional<Vote> findByVotingIdAndUserId(String votingId, String userId) {
+	public Optional<Vote> findByVotingIdAndUserId(String votingId, UUID userId) {
 		return Optional.ofNullable(byVotingAndUser.get(key(votingId, userId))).flatMap(this::findById);
 	}
 
@@ -57,7 +57,7 @@ public class InMemoryVoteRepository implements VoteRepository {
 			.toList();
 	}
 
-	private static String key(String votingId, String userId) {
+	private static String key(String votingId, UUID userId) {
 		return votingId + ":" + userId;
 	}
 }

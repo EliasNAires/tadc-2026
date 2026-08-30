@@ -14,14 +14,14 @@ interface SpringDataNotificationMongoRepository extends MongoRepository<Notifica
 
 	Optional<NotificationDocument> findByExternalId(UUID externalId);
 
-	List<NotificationDocument> findByUserId(String userId);
+	List<NotificationDocument> findByUserId(UUID userId);
 
-	List<NotificationDocument> findByUserIdAndRead(String userId, boolean read);
+	List<NotificationDocument> findByUserIdAndRead(UUID userId, boolean read);
 
 	List<NotificationDocument> findByStatus(NotificationDeliveryStatus status);
 
 	boolean existsByUserIdAndActivityIdAndTypeAndVotingId(
-		String userId,
+		UUID userId,
 		String activityId,
 		NotificationType type,
 		String votingId

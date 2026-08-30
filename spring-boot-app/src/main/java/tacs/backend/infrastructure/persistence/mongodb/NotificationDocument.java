@@ -16,7 +16,7 @@ public class NotificationDocument {
 	@Id
 	private ObjectId id;
 	private UUID externalId;
-	private String userId;
+	private UUID userId;
 	private String activityId;
 	private String votingId;
 	private NotificationType type;
@@ -41,11 +41,11 @@ public class NotificationDocument {
 		this.externalId = externalId;
 	}
 
-	public String getUserId() {
+	public UUID getUserId() {
 		return userId;
 	}
 
-	public void setUserId(String userId) {
+	public void setUserId(UUID userId) {
 		this.userId = userId;
 	}
 

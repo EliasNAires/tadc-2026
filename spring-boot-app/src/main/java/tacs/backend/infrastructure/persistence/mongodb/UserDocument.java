@@ -3,37 +3,30 @@ package tacs.backend.infrastructure.persistence.mongodb;
 import java.time.Instant;
 import java.util.UUID;
 
-import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
+
+import tacs.backend.domain.model.Role;
 
 @Document(collection = "users")
 public class UserDocument {
 
+	/** UUID generado en el dominio (ADR-035); se persiste como UUID BSON estándar. */
 	@Id
-	private ObjectId id;
-	private UUID externalId;
+	private UUID id;
 	private String username;
 	private String passwordHash;
 	private String phone;
 	private String email;
-	private boolean admin;
+	private Role role;
 	private Instant createdAt;
 
-	public ObjectId getId() {
+	public UUID getId() {
 		return id;
 	}
 
-	public void setId(ObjectId id) {
+	public void setId(UUID id) {
 		this.id = id;
-	}
-
-	public UUID getExternalId() {
-		return externalId;
-	}
-
-	public void setExternalId(UUID externalId) {
-		this.externalId = externalId;
 	}
 
 	public String getUsername() {
@@ -68,12 +61,12 @@ public class UserDocument {
 		this.email = email;
 	}
 
-	public boolean isAdmin() {
-		return admin;
+	public Role getRole() {
+		return role;
 	}
 
-	public void setAdmin(boolean admin) {
-		this.admin = admin;
+	public void setRole(Role role) {
+		this.role = role;
 	}
 
 	public Instant getCreatedAt() {

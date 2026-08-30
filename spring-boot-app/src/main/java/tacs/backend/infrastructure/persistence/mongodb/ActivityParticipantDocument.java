@@ -1,25 +1,26 @@
 package tacs.backend.infrastructure.persistence.mongodb;
 
 import java.time.Instant;
+import java.util.UUID;
 
 public class ActivityParticipantDocument {
 
-	private String userId;
+	private UUID userId;
 	private Instant joinedAt;
 
 	public ActivityParticipantDocument() {
 	}
 
-	public ActivityParticipantDocument(String userId, Instant joinedAt) {
+	public ActivityParticipantDocument(UUID userId, Instant joinedAt) {
 		this.userId = userId;
 		this.joinedAt = joinedAt;
 	}
 
-	public String getUserId() {
+	public UUID getUserId() {
 		return userId;
 	}
 
-	public void setUserId(String userId) {
+	public void setUserId(UUID userId) {
 		this.userId = userId;
 	}
 

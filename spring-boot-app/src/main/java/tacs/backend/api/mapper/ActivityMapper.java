@@ -17,11 +17,11 @@ public final class ActivityMapper {
 	private ActivityMapper() {
 	}
 
-	public static ActivityResponse toResponse(Activity activity, User organizer, String currentUserId) {
-		return toResponse(activity, organizer.getExternalId(), organizer.getUsername(), currentUserId);
+	public static ActivityResponse toResponse(Activity activity, User organizer, UUID currentUserId) {
+		return toResponse(activity, organizer.getId(), organizer.getUsername(), currentUserId);
 	}
 
-	public static ActivityResponse toResponse(Activity activity, UUID organizerExternalId, String organizerUsername, String currentUserId) {
+	public static ActivityResponse toResponse(Activity activity, UUID organizerId, String organizerUsername, UUID currentUserId) {
 		boolean isParticipant = currentUserId != null && activity.getParticipants().stream()
 				.anyMatch(p -> currentUserId.equals(p.getUserId()));
 		return new ActivityResponse(
@@ -48,7 +48,7 @@ public final class ActivityMapper {
 			activity.getMaxDaysAfter(),
 			activity.getAllowedFrom(),
 			activity.getAllowedTo(),
-			organizerExternalId,
+			organizerId,
 			organizerUsername,
 			activity.participantsCount(),
 			isParticipant,
@@ -83,7 +83,7 @@ public final class ActivityMapper {
 		);
 	}
 
-	public static JoinActivityResponse toJoinResponse(Activity activity, String userId) {
+	public static JoinActivityResponse toJoinResponse(Activity activity, UUID userId) {
 		Instant joinedAt = activity.getParticipants().stream()
 			.filter(participant -> userId.equals(participant.getUserId()))
 			.map(participant -> participant.getJoinedAt())

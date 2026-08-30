@@ -16,9 +16,9 @@ public interface NotificationRepository {
 
 	Optional<Notification> findByExternalId(UUID externalId);
 
-	List<Notification> findByUserId(String userId);
+	List<Notification> findByUserId(UUID userId);
 
-	List<Notification> findByUserIdAndRead(String userId, boolean read);
+	List<Notification> findByUserIdAndRead(UUID userId, boolean read);
 
 	List<Notification> findByStatus(NotificationDeliveryStatus status);
 
@@ -27,7 +27,7 @@ public interface NotificationRepository {
 	 * Mongo adapter (F-011) must implement the same query.
 	 */
 	boolean existsByUserIdAndActivityIdAndTypeAndVotingId(
-		String userId,
+		UUID userId,
 		String activityId,
 		NotificationType type,
 		String votingId

@@ -16,11 +16,10 @@ public final class AuthMapper {
 
 	public static UserResponse toUserResponse(User user) {
 		return new UserResponse(
-			user.getExternalId(),
+			user.getId(),
 			user.getUsername(),
-			user.getPhone(),
 			user.getEmail(),
-			user.isAdmin()
+			user.getRole()
 		);
 	}
 }

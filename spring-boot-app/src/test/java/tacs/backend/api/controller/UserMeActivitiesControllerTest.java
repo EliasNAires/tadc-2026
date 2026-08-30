@@ -96,16 +96,14 @@ class UserMeActivitiesControllerTest {
 
 	private String register() throws Exception {
 		int n = USER_SEQ.getAndIncrement();
-		MvcResult result = mockMvc.perform(post("/api/auth/register")
+		MvcResult result = mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "username": "meact%d",
-					  "password": "secret",
-					  "phone": "+5491200%06d",
-					  "email": "meact%d@example.com"
+					  "email": "meact%d@example.com",
+					  "password": "secret"
 					}
-					""".formatted(n, n, n)))
+					""".formatted(n)))
 			.andExpect(status().isCreated())
 			.andReturn();
 		return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();

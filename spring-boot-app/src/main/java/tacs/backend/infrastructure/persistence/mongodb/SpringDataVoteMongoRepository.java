@@ -11,7 +11,7 @@ interface SpringDataVoteMongoRepository extends MongoRepository<VoteDocument, Ob
 
 	Optional<VoteDocument> findByExternalId(UUID externalId);
 
-	Optional<VoteDocument> findByVotingIdAndUserId(String votingId, String userId);
+	Optional<VoteDocument> findByVotingIdAndUserId(String votingId, UUID userId);
 
 	List<VoteDocument> findByVotingId(String votingId);
 }

@@ -27,7 +27,7 @@ import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.model.Voting;
 import tacs.backend.domain.port.ActivityRepository;
-import tacs.backend.infrastructure.security.CurrentUserService;
+import tacs.backend.infrastructure.security.CurrentUser;
 
 @RestController
 @RequestMapping("/api/votings")
@@ -36,22 +36,18 @@ public class VotingController {
 
 	private final VotingService votingService;
 	private final ActivityRepository activityRepository;
-	private final CurrentUserService currentUserService;
 
 	public VotingController(
 		VotingService votingService,
-		ActivityRepository activityRepository,
-		CurrentUserService currentUserService
+		ActivityRepository activityRepository
 	) {
 		this.votingService = votingService;
 		this.activityRepository = activityRepository;
-		this.currentUserService = currentUserService;
 	}
 
 	@GetMapping("/open")
 	@Operation(summary = "Obtener votación abierta de una actividad")
 	public OpenVotingResponse getOpen(@RequestParam("activity") UUID activityExternalId) {
-		currentUserService.requireAuthenticated();
 		Voting voting = votingService.getOpenByActivityExternalId(activityExternalId);
 		Activity activity = activityRepository.findById(voting.getActivityId())
 			.orElseThrow(() -> new DomainException("ACTIVITY_NOT_FOUND", "No se encontró la actividad solicitada.", 404));
@@ -74,8 +70,7 @@ public class VotingController {
 
 	@GetMapping("/{externalId}")
 	@Operation(summary = "Detalle de votación")
-	public VotingDetailResponse get(@PathVariable UUID externalId) {
-		User user = currentUserService.requireUser();
+	public VotingDetailResponse get(@PathVariable UUID externalId, @CurrentUser User user) {
 		VotingService.VotingDetail detail = votingService.getVotingDetail(externalId, user.getId());
 		return new VotingDetailResponse(
 			detail.externalId(),
@@ -100,9 +95,9 @@ public class VotingController {
 	@Operation(summary = "Registrar o cambiar voto")
 	public ResponseEntity<VoteResponse> vote(
 		@PathVariable UUID externalId,
-		@Valid @RequestBody CastVoteRequest request
+		@Valid @RequestBody CastVoteRequest request,
+		@CurrentUser User user
 	) {
-		User user = currentUserService.requireUser();
 		VotingService.VoteResult result = votingService.castVote(externalId, request.optionExternalId(), user.getId());
 		VoteResponse body = new VoteResponse(
 			result.vote().getExternalId(),
@@ -116,8 +111,7 @@ public class VotingController {
 
 	@GetMapping("/{externalId}/results")
 	@Operation(summary = "Resultados de votación")
-	public VotingResultsResponse results(@PathVariable UUID externalId) {
-		User user = currentUserService.requireUser();
+	public VotingResultsResponse results(@PathVariable UUID externalId, @CurrentUser User user) {
 		VotingService.VotingResults results = votingService.getResults(externalId, user.getId());
 		return new VotingResultsResponse(
 			results.votingExternalId(),

@@ -30,8 +30,8 @@ class OpenApiControllerTest {
 		mockMvc.perform(get("/man/api-docs"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.openapi").exists())
-			.andExpect(jsonPath("$.paths['/api/auth/register']").exists())
+			.andExpect(jsonPath("$.paths['/api/auth/signup']").exists())
 			.andExpect(jsonPath("$.paths['/api/auth/login']").exists())
-			.andExpect(jsonPath("$.components.schemas.RegisterRequest.properties.admin").doesNotExist());
+			.andExpect(jsonPath("$.components.schemas.SignupRequest.properties.role").doesNotExist());
 	}
 }
