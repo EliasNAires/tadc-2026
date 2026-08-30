@@ -61,6 +61,7 @@ Reglas:
 | 409 | `JOIN_DEADLINE_PASSED` | `now ≥ scheduledAt − joinClosesHoursBefore` (ADR-031). | F-007 |
 | 409 | `LEAVE_DEADLINE_PASSED` | `now ≥ scheduledAt − leaveClosesHoursBefore` (ADR-031). | F-007, F-005 |
 | 409 | `ACTIVITY_ALREADY_CANCELLED` | La actividad ya está `CANCELADA`. | F-005 |
+| 403 | `SCHEDULE_CONFLICT` | El organizador ya tiene una actividad programada en ese horario. | F-005 |
 | 403 | `ORGANIZER_REQUIRED` | La operación solo puede realizarla el organizador de la actividad. | F-005, F-012 |
 | 409 | `ORGANIZER_CANNOT_LEAVE` | El organizador de la actividad no puede darse de baja de la misma. | F-007 |
 | 409 | `VOTING_IN_PROGRESS` | No se permiten unirse/bajarse de la actividad mientras exista una votación de reprogramación abierta. | F-007 |
@@ -89,7 +90,7 @@ Reglas:
 |----------|--------------------------|
 | `POST /api/auth/signup` | `VALIDATION_ERROR`, `USER_ALREADY_EXISTS` |
 | `POST /api/auth/login` | `VALIDATION_ERROR`, `INVALID_CREDENTIALS` |
-| `POST /api/activities` | `VALIDATION_ERROR` |
+| `POST /api/activities` | `VALIDATION_ERROR`, `SCHEDULE_CONFLICT` |
 | `GET /api/activities` | `INVALID_QUERY_PARAMETER` |
 | `GET /api/activities/{externalId}` | `ACTIVITY_NOT_FOUND` |
 | `POST /api/activities/{externalId}/cancel` | `ACTIVITY_NOT_FOUND`, `ORGANIZER_REQUIRED`, `LEAVE_DEADLINE_PASSED`, `ACTIVITY_ALREADY_CANCELLED` |

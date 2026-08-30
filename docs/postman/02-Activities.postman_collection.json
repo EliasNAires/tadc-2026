@@ -156,6 +156,29 @@
 			"response": []
 		},
 		{
+			"name": "Create Activity - Schedule Conflict (403)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"title\": \"Actividad que solapa\",\n  \"description\": \"Segunda actividad el mismo día con horarios solapados\",\n  \"activityType\": \"OUTDOOR\",\n  \"locationName\": \"Otro parque\",\n  \"latitude\": -34.55,\n  \"longitude\": -58.40,\n  \"scheduledAt\": \"2026-09-15T12:00:00Z\",\n  \"minParticipants\": 3,\n  \"maxParticipants\": 8,\n  \"warningAnticipation\": \"PT12H\",\n  \"joinClosesHoursBefore\": 6,\n  \"leaveClosesHoursBefore\": 3,\n  \"votingClosesHoursBefore\": 3,\n  \"requiredQuorum\": 2,\n  \"maxRainProbability\": 30,\n  \"minTemperature\": 15,\n  \"maxTemperature\": 30,\n  \"maxWindSpeed\": 25,\n  \"maxDaysAfter\": 5,\n  \"allowedFrom\": \"12:00\",\n  \"allowedTo\": \"16:00\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/activities",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "activities"]
+				},
+				"description": "Intenta crear una actividad el mismo día con horarios que se solapan con una existente. Debe devolver 403 con código SCHEDULE_CONFLICT. NOTA: Requiere haber creado primero una actividad con allowedFrom=10:00 y allowedTo=14:00 el mismo día."
+			},
+			"response": []
+		},
+		{
 			"name": "Get Activity Detail",
 			"request": {
 				"method": "GET",
