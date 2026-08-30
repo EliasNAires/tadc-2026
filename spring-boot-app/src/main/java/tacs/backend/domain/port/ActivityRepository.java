@@ -31,11 +31,11 @@ public interface ActivityRepository {
 	 * Busca si existe una actividad con el mismo título y organizador.
 	 * Usado para prevenir duplicados al crear actividades.
 	 */
-	boolean existsByTitleAndOrganizerId(String title, String organizerId);
+	boolean existsByTitleAndOrganizerId(String title, UUID organizerId);
 
 	/**
 	 * Busca actividades del organizador en un día específico (UTC).
 	 * Usado para detectar conflictos horarios.
 	 */
-	List<Activity> findByOrganizerIdAndScheduledDate(String organizerId, LocalDate date);
+	List<Activity> findByOrganizerIdAndScheduledDate(UUID organizerId, LocalDate date);
 }

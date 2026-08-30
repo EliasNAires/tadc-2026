@@ -485,7 +485,7 @@ class ActivityFeaturesControllerTest {
 			{
 			  "title": "Actividad Mañana",
 			  "description": "Primera actividad",
-			  "activityType": "DEPORTES",
+			  "activityType": "AIRE_LIBRE",
 			  "locationName": "Parque A",
 			  "latitude": -34.60,
 			  "longitude": -58.38,
@@ -496,7 +496,7 @@ class ActivityFeaturesControllerTest {
 			  "joinClosesHoursBefore": 12,
 			  "leaveClosesHoursBefore": 6,
 			  "votingClosesHoursBefore": 6,
-			  "requiredQuorum": 3,
+			  "requiredQuorum": 5,
 			  "maxRainProbability": 40,
 			  "minTemperature": 10,
 			  "maxTemperature": 35,
@@ -518,7 +518,7 @@ class ActivityFeaturesControllerTest {
 			{
 			  "title": "Actividad Tarde",
 			  "description": "Segunda actividad que solapa",
-			  "activityType": "OUTDOOR",
+			  "activityType": "TECHADA",
 			  "locationName": "Parque B (diferente lugar)",
 			  "latitude": -34.55,
 			  "longitude": -58.40,
@@ -529,7 +529,7 @@ class ActivityFeaturesControllerTest {
 			  "joinClosesHoursBefore": 6,
 			  "leaveClosesHoursBefore": 3,
 			  "votingClosesHoursBefore": 3,
-			  "requiredQuorum": 2,
+			  "requiredQuorum": 3,
 			  "maxRainProbability": 30,
 			  "minTemperature": 15,
 			  "maxTemperature": 30,
@@ -554,14 +554,14 @@ class ActivityFeaturesControllerTest {
 		String token = register();
 		
 		// Crear primera actividad
-		createActivity(token, "Actividad Día 1", "DEPORTES", "Parque A", Instant.now().plus(5, ChronoUnit.DAYS));
+		createActivity(token, "Actividad Día 1", "AIRE_LIBRE", "Parque A", Instant.now().plus(5, ChronoUnit.DAYS));
 		
 		// Crear segunda actividad en otro día (debe funcionar)
 		String body = """
 			{
 			  "title": "Actividad Día 2",
 			  "description": "En otro día",
-			  "activityType": "DEPORTES",
+			  "activityType": "AIRE_LIBRE",
 			  "locationName": "Parque B",
 			  "latitude": -34.60,
 			  "longitude": -58.38,
@@ -572,7 +572,7 @@ class ActivityFeaturesControllerTest {
 			  "joinClosesHoursBefore": 12,
 			  "leaveClosesHoursBefore": 6,
 			  "votingClosesHoursBefore": 6,
-			  "requiredQuorum": 3,
+			  "requiredQuorum": 5,
 			  "maxRainProbability": 40,
 			  "minTemperature": 10,
 			  "maxTemperature": 35,
@@ -589,6 +589,9 @@ class ActivityFeaturesControllerTest {
 				.content(body))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.externalId").exists());
+	}
+
+	@Test
 	void consultarActividad_incluyeOrganizerUsername() throws Exception {
 		String token = register();
 		UUID externalId = createActivity(token, "ConOrganizador", "AIRE_LIBRE", "Parque", Instant.now().plus(5, ChronoUnit.DAYS));
