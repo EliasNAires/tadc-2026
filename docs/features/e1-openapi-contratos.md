@@ -29,12 +29,19 @@ Generar **OpenAPI 3 automáticamente** desde los controllers (anotaciones + DTOs
 
 ## Criterios de aceptación
 
-- [ ] Con perfil `dev`, `GET /man/swagger` abre Swagger UI
-- [ ] `GET /man/api-docs` devuelve OpenAPI 3 generado (no archivo estático)
-- [ ] Cada endpoint E1 implementado aparece con request, response y JWT sí/no
-- [ ] Schema de register no incluye `admin`
-- [ ] Errores 4xx/5xx reutilizan el schema `ApiError` (`code`, `message`) y los códigos de [`error_catalog.md`](../arquitecture/error_catalog.md)
-- [ ] En prod Swagger no queda expuesto (propiedad `springdoc.swagger-ui.enabled=false` o equivalente)
+- [x] Con perfil `dev`, `GET /man/swagger` abre Swagger UI
+- [x] `GET /man/api-docs` devuelve OpenAPI 3 generado (no archivo estático)
+- [x] Cada endpoint E1 implementado aparece con request, response y JWT sí/no
+- [x] Schema de register no incluye `admin`
+- [x] Errores 4xx/5xx reutilizan el schema `ApiError` (`code`, `message`) y los códigos de [`error_catalog.md`](../arquitecture/error_catalog.md)
+- [x] En prod Swagger no queda expuesto (propiedad `springdoc.swagger-ui.enabled=false` o equivalente)
+
+> **Verificación (revisión F-004).** Los seis criterios están cubiertos por `OpenApiControllerTest` (Swagger UI en `dev`, OpenAPI generado, schema `ApiError` y sus propiedades, `$ref` a `ApiError` en respuestas de error, `summary` y requisito de JWT por endpoint, register sin campo de rol) y `OpenApiProdHiddenTest` (404 en `prod`). Los 20 endpoints declaran `@Operation` y `@ApiResponses`; los 30 DTOs declaran `@Schema`.
+
+### Observaciones abiertas
+
+- `GET /api/users/me/notifications` y `GET /api/users/me/activities` no figuran en el **Mapeo por endpoint** de [`error_catalog.md`](../arquitecture/error_catalog.md). Se documentó `INVALID_QUERY_PARAMETER` según el comportamiento actual de `GlobalExceptionHandler`; confirmar y agregarlos al catálogo.
+- Los códigos que comparten status HTTP se agrupan en la `description` de un único `@ApiResponse` (p. ej. el 409 de sumarse lista cinco códigos). El discriminador para el consumidor sigue siendo el campo `code`.
 
 ## Backend (Java 21 / Spring Boot)
 
