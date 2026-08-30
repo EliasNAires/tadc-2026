@@ -68,7 +68,7 @@ public class ActivityController {
 	public ResponseEntity<ActivityResponse> create(@Valid @RequestBody CreateActivityRequest request) {
 		User organizer = currentUserService.requireUser();
 		Activity activity = activityService.create(toCommand(request, organizer.getId()));
-		return ResponseEntity.status(HttpStatus.CREATED).body(ActivityMapper.toResponse(activity, organizer));
+		return ResponseEntity.status(HttpStatus.CREATED).body(ActivityMapper.toResponse(activity, organizer, organizer.getId()));
 	}
 
 	@GetMapping
@@ -89,10 +89,10 @@ public class ActivityController {
 	@GetMapping("/{externalId}")
 	@Operation(summary = "Detalle de actividad")
 	public ActivityResponse get(@PathVariable UUID externalId) {
-		currentUserService.requireAuthenticated();
+		User currentUser = currentUserService.requireUser();
 		Activity activity = activityService.getByExternalId(externalId);
 		User organizer = activityService.requireOrganizer(activity);
-		return ActivityMapper.toResponse(activity, organizer);
+		return ActivityMapper.toResponse(activity, organizer, currentUser.getId());
 	}
 
 	@PostMapping("/{externalId}/cancel")
