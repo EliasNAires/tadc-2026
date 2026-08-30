@@ -13,8 +13,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import tacs.backend.api.dto.request.MarkNotificationsReadRequest;
+import tacs.backend.api.dto.response.ApiErrorResponse;
 import tacs.backend.api.dto.response.ItemsResponse;
 import tacs.backend.api.dto.response.MarkNotificationReadResponse;
 import tacs.backend.api.dto.response.MarkNotificationsReadResponse;
@@ -36,6 +41,18 @@ public class NotificationController {
 
 	@GetMapping
 	@Operation(summary = "Listar notificaciones del usuario autenticado")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Notificaciones del usuario; sin coincidencias devuelve items vacio"),
+		@ApiResponse(responseCode = "400", description = "INVALID_QUERY_PARAMETER",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public ItemsResponse<NotificationItemResponse> list(
 		@RequestParam(defaultValue = "false") boolean read,
 		@CurrentUser User user
@@ -57,6 +74,18 @@ public class NotificationController {
 
 	@PatchMapping("/{externalId}/read")
 	@Operation(summary = "Marcar una notificación como leída")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Notificacion marcada como leida; idempotente si ya lo estaba"),
+		@ApiResponse(responseCode = "404", description = "NOTIFICATION_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public MarkNotificationReadResponse markRead(@PathVariable UUID externalId, @CurrentUser User user) {
 		var item = notificationService.markRead(externalId, user.getId());
 		return new MarkNotificationReadResponse(item.externalId(), true);
@@ -64,6 +93,21 @@ public class NotificationController {
 
 	@PostMapping("/read")
 	@Operation(summary = "Marcar notificaciones seleccionadas como leídas")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Cantidad de notificaciones actualizadas"),
+		@ApiResponse(responseCode = "400", description = "VALIDATION_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "404", description = "NOTIFICATION_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
 	public MarkNotificationsReadResponse markReadBulk(
 		@RequestBody MarkNotificationsReadRequest request,
 		@CurrentUser User user
