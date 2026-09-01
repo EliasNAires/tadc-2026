@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Running matutino — PlanCast</title>
+  <title>Detalle de actividad — PlanCast</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
@@ -16,8 +16,9 @@
         <a href="my-activities.html">Mis Actividades</a>
         <a href="index.html">Explorar</a>
         <a href="notifications.html">Notificaciones</a>
+        <a href="admin-stats.html">Admin</a>
       </nav>
-            <div class="nav-right">
+      <div class="nav-right">
         <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
         <div class="user-popover" id="user-menu" role="menu">
           <p class="user-popover-name">eze_runner</p>
@@ -28,67 +29,96 @@
   </header>
 
   <main class="container">
-    <header style="margin: 1.5rem 0 1rem;">
-      <span class="badge badge-confirmada">Confirmada</span>
-      <h1 style="margin-top: 0.5rem;">Running matutino en Palermo</h1>
-      <p class="lead">Sábado 23 ago 2026 · 08:00 · Palermo, CABA · Organiza <strong>maria_ok</strong></p>
-    </header>
+    <section class="detail-hero">
+      <div class="detail-hero-layout">
+        <div>
+          <div class="activity-card-badges-left" style="margin-bottom: 0.75rem;">
+            <span class="badge badge-reprogramada">Reprogramada</span>
+            <span class="activity-pill">Aire libre</span>
+          </div>
+          <h1 class="page-title" style="margin-bottom: 0.5rem;">Running matutino en Palermo</h1>
+          <p class="lead" style="margin: 0 0 1rem;">Salida grupal por los lagos. Ritmo moderado.</p>
 
-    <div class="card-grid two">
-      <section class="card">
-        <h2>Detalle</h2>
-        <p>Salida grupal 5 km por el lago. Ritmo moderado.</p>
-        <p class="activity-meta">Tipo: al aire libre · 4 / 12 participantes</p>
-        <p class="activity-meta">Podés sumarte hasta el 22 de agosto a las 20:00.</p>
-        <div class="btn-group">
-          <button type="button" class="btn btn-primary">Sumarme</button>
-          <button type="button" class="btn btn-outline">Bajarme</button>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2>Pronóstico</h2>
-        <span class="badge badge-clima-acorde">Acorde</span>
-        <ul style="margin: 0.75rem 0 0; padding-left: 1.2rem; font-size: 0.9rem;">
-          <li>Lluvia: 15%</li>
-          <li>Temperatura: 18 °C</li>
-          <li>Viento: 12 km/h</li>
-        </ul>
-      </section>
-    </div>
-
-    <section class="card">
-      <h2>Invitar participantes</h2>
-      <p class="hint">Compartí este enlace con quienes quieras sumar.</p>
-      <pre class="mock-block" style="background: var(--muted); padding: 0.75rem; border-radius: var(--radius); font-size: 0.85rem;">https://plancast.app/join/running-palermo</pre>
-      <button type="button" class="btn btn-outline">Copiar link</button>
-    </section>
-
-    <section class="card">
-      <h2>Votación abierta</h2>
-      <div class="alert alert-warning">El clima no cumple las condiciones — hay alternativas para votar.</div>
-      <p class="activity-meta">Podés votar hasta el 22 de agosto a las 14:00.</p>
-      <a href="voting.html" class="btn btn-primary">Ver alternativas y votar</a>
-
-      <div class="manual-option" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
-        <h3 style="margin: 0 0 0.35rem; font-size: 0.95rem;">¿Organizás vos esta actividad?</h3>
-        <p class="hint" style="margin: 0 0 0.75rem;">Podés sumar una fecha propia como alternativa, dentro de tu política de reprogramación.</p>
-        <div class="form-row two">
-          <div>
-            <label for="manualOptionDate">Fecha y horario</label>
-            <input type="datetime-local" id="manualOptionDate" name="manualOptionDate">
+          <div class="detail-meta-grid">
+            <div class="detail-meta-pill">Sáb 23 ago · 08:00</div>
+            <div class="detail-meta-pill">Palermo, CABA</div>
+            <div class="detail-meta-pill span-2">Organizado por <strong>juan_fut</strong></div>
           </div>
         </div>
-        <button type="button" class="btn btn-outline" style="margin-top: 0.75rem;">Agregar alternativa</button>
+
+        <div class="detail-hero-actions">
+          <button type="button" class="btn btn-outline">Compartir invitación</button>
+          <button type="button" class="btn btn-primary">Sumarme a la actividad</button>
+          <p class="hint" style="margin: 0;">También podés <a href="login.html">Iniciá sesión</a> para sumarte.</p>
+        </div>
       </div>
     </section>
 
-    <section class="card">
-      <h2>Condiciones de clima</h2>
-      <p class="activity-meta">Lluvia máx. 30% · Temp. 10–32 °C · Viento máx. 25 km/h</p>
-      <p class="hint" style="margin-top: 0.5rem;">Te avisamos si el clima empeora, con 24 horas de anticipación.</p>
-    </section>
+    <div class="detail-grid">
+      <div class="space-y" style="display: grid; gap: 1.5rem;">
+        <section class="card form-group">
+          <h2>Participantes y Capacidad</h2>
+          <p class="card-description">Estado de convocatoria y quórum</p>
+          <p style="text-align: right; font-weight: 800; margin: 0 0 0.75rem;">4 / 12</p>
+          <div class="capacity-bar" aria-hidden="true"><div class="capacity-bar-fill" style="width: 33%;"></div></div>
+          <p class="hint" style="margin: 0.5rem 0 0;">Quórum requerido: 2 participantes</p>
+        </section>
+
+        <section class="card form-group">
+          <h2>Reglas y Plazos Límites</h2>
+          <p class="card-description">Fechas concretas para inscribirte, bajarte y votar</p>
+          <div class="deadline-tiles">
+            <div class="deadline-tile">
+              <p class="deadline-tile-label">Plazo para sumarte</p>
+              <p class="deadline-tile-value">Viernes 22 ago · 20:00</p>
+            </div>
+            <div class="deadline-tile">
+              <p class="deadline-tile-label">Plazo para bajarte</p>
+              <p class="deadline-tile-value">Sábado 23 ago · 02:00</p>
+            </div>
+            <div class="deadline-tile">
+              <p class="deadline-tile-label">Cierre de votación</p>
+              <p class="deadline-tile-value">Sábado 23 ago · 02:00</p>
+            </div>
+            <div class="deadline-tile">
+              <p class="deadline-tile-label">Quórum de reagendamiento</p>
+              <p class="deadline-tile-value">2 votos mínimos</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div style="display: grid; gap: 1.5rem;">
+        <section class="card form-group">
+          <h2>Pronóstico del Clima</h2>
+          <p class="card-description">Evaluación para la fecha y lugar de la actividad</p>
+          <div class="weather-eval" style="margin-bottom: 0.75rem;">
+            <span>Acorde · Condiciones óptimas</span>
+            <strong>18°C</strong>
+          </div>
+          <div class="weather-chips">
+            <div class="weather-chip"><span>Temperatura</span><strong>18°C</strong></div>
+            <div class="weather-chip"><span>Lluvia</span><strong>20%</strong></div>
+            <div class="weather-chip"><span>Viento</span><strong>12 km/h</strong></div>
+          </div>
+          <p class="hint" style="margin: 0.75rem 0 0;">Te avisamos si el clima empeora, con 24 horas de anticipación.</p>
+        </section>
+
+        <section class="card form-group" style="border-color: #fcd34d; background: #fffbeb;">
+          <h2>Votación abierta</h2>
+          <p class="card-description">Hay alternativas para reprogramar esta actividad.</p>
+          <a href="voting.html" class="btn btn-primary">Ver alternativas y votar</a>
+
+          <hr style="margin: 1rem 0; border: none; border-top: 1px solid #fde68a;">
+
+          <h3 style="font-size: 0.875rem; margin: 0 0 0.5rem;">Agregar alternativa (Organizador)</h3>
+          <label for="manual-option">Nueva fecha y horario</label>
+          <input type="datetime-local" id="manual-option" name="manualOption">
+          <button type="button" class="btn btn-outline" style="margin-top: 0.5rem;">Agregar alternativa</button>
+        </section>
+      </div>
+    </div>
   </main>
-<script src="scripts/user-menu.js"></script>
+  <script src="scripts/user-menu.js"></script>
 </body>
 </html>

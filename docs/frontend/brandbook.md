@@ -33,7 +33,7 @@ No usar en UI el nombre de la consigna académica ("404 Sol not found").
 | **Blue** | `#0078F0` | Acciones primarias, enlaces activos, acentos |
 | **Navy → Blue** | degradé | Panel izquierdo de login/registro |
 | Fondo app | `#F5F7FB` | Fondo general autenticado |
-| Superficie | `#FFFFFF` | Cards, calendario, formularios |
+| Superficie | `#FFFFFF` | Cards, listados, formularios |
 | Borde | `#D8DEE9` | Separadores, grillas |
 | Texto muted | `#5A6577` | Secondary text |
 | Destructive | `#E11D48` | Cancelar / errores |

@@ -53,6 +53,7 @@ Flujo: **consigna → arquitectura → UI → features → implementación**.
 | [`docs/arquitecture/error_catalog.md`](docs/arquitecture/error_catalog.md) | Catálogo normativo de errores HTTP y códigos de API |
 | [`docs/arquitecture/diagrams/backend-class-diagram.md`](docs/arquitecture/diagrams/backend-class-diagram.md) | Diagrama de clases lógico del backend |
 | [`docs/arquitecture/diagrams/`](docs/arquitecture/diagrams/) | DER normalizado (referencia) y **desnormalizado** (elegido) |
+| [`docs/frontend/`](docs/frontend/) | **Documentación canónica de UI** (brandbook, wireframes HTML, FEDs); no duplicar en `tadc-2026-frontend` |
 | [`docs/frontend/brandbook.md`](docs/frontend/brandbook.md) | Identidad visual PlanCast |
 | [`docs/frontend/design/`](docs/frontend/design/) | Propuesta HTML navegable de pantallas |
 | [`docs/frontend/frontend-decisions.md`](docs/frontend/frontend-decisions.md) | Decisiones de UI (FED) |

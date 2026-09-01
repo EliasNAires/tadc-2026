@@ -16,8 +16,9 @@
         <a href="my-activities.html">Mis Actividades</a>
         <a href="index.html">Explorar</a>
         <a href="notifications.html">Notificaciones</a>
+        <a href="admin-stats.html">Admin</a>
       </nav>
-            <div class="nav-right">
+      <div class="nav-right">
         <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
         <div class="user-popover" id="user-menu" role="menu">
           <p class="user-popover-name">eze_runner</p>
@@ -27,51 +28,91 @@
     </div>
   </header>
 
-  <main class="container">
-    <h1 class="page-title">Votación: Trekking Costanera</h1>
-    <p class="lead">El clima no ayuda. Elegí una fecha y horario alternativos.</p>
+  <main class="container page-narrow">
+    <a class="breadcrumb-back" href="activity-detail.html">← Volver al detalle de la actividad</a>
 
-    <div class="alert alert-warning">
-      Se necesita el acuerdo de la mayoría de participantes · Cierra domingo 18:00
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Votación: Running matutino en Palermo</h1>
+        <p class="lead" style="margin: 0.25rem 0 0;">El clima no es favorable para la fecha estipulada. Elegí una alternativa de reprogramación.</p>
+      </div>
+      <span class="activity-pill" style="background: #fef3c7; border-color: #fcd34d; color: #92400e;">Votación Abierta</span>
     </div>
 
-    <section class="card">
-      <h2>Alternativas</h2>
-      <form action="activity-detail.html" method="get">
-        <label class="vote-option">
-          <span>
-            <strong>Vie 29 ago · 18:30</strong>
-            <span class="activity-meta"> — mismo lugar</span>
-          </span>
-          <input type="radio" name="option" value="1">
-        </label>
-        <label class="vote-option selected">
-          <span>
-            <strong>Sáb 30 ago · 09:00</strong>
-            <span class="activity-meta"> — mismo lugar</span>
-          </span>
-          <input type="radio" name="option" value="2" checked>
-        </label>
-        <label class="vote-option">
-          <span>
-            <strong>Cancelar actividad</strong>
-            <span class="activity-meta"> — no reprogramar</span>
-          </span>
-          <input type="radio" name="option" value="cancel">
-        </label>
-
-        <div class="btn-group">
-          <button type="submit" class="btn btn-primary">Confirmar voto</button>
-          <a href="activity-detail.html" class="btn btn-outline">Volver</a>
-        </div>
-      </form>
+    <section class="card form-group" style="background: rgba(0,24,64,0.03);">
+      <p class="activity-meta" style="margin: 0;">Fecha original: Sáb 23 ago · 08:00 · Palermo, CABA</p>
     </section>
 
-    <section class="card">
-      <h2>Resultados parciales</h2>
-      <p class="activity-meta">Vie 29: 3 votos · Sáb 30: 6 votos · Cancelar: 3 votos</p>
+    <div class="deadline-tiles">
+      <section class="card form-group" style="border-color: #fcd34d; background: #fffbeb;">
+        <h2 style="font-size: 0.75rem;">Cierre de Votación</h2>
+        <p style="font-weight: 800; margin: 0;">Sábado 23 ago · 02:00</p>
+        <p class="hint" style="margin: 0.35rem 0 0;">Cierra en 8 horas</p>
+      </section>
+      <section class="card form-group">
+        <h2 style="font-size: 0.75rem;">Quórum Absoluto</h2>
+        <p style="font-weight: 800; margin: 0;">2 / 2 votos</p>
+        <div class="capacity-bar" style="margin-top: 0.5rem;"><div class="capacity-bar-fill" style="width: 100%;"></div></div>
+      </section>
+    </div>
+
+    <section class="card form-group">
+      <h2>Alternativas Disponibles</h2>
+      <p class="card-description">Seleccioná tu opción preferida. Podés modificar tu voto antes del cierre.</p>
+
+      <div style="display: grid; gap: 0.75rem; margin-top: 0.75rem;">
+        <label class="vote-option is-selected">
+          <div class="vote-option-header">
+            <div>
+              <span class="activity-pill">Fecha Original</span>
+              <p style="font-weight: 700; margin: 0.5rem 0 0;">Mantener fecha original (Sáb 23 ago · 08:00)</p>
+            </div>
+            <strong>2 votos</strong>
+          </div>
+        </label>
+
+        <label class="vote-option">
+          <div class="vote-option-header">
+            <div>
+              <span class="activity-pill" style="background:#dbeafe;border-color:#93c5fd;color:#1e40af;">Sugerida Clima</span>
+              <p style="font-weight: 700; margin: 0.5rem 0 0;">Dom 24 ago · 09:00</p>
+            </div>
+            <strong>1 voto</strong>
+          </div>
+        </label>
+
+        <label class="vote-option">
+          <div class="vote-option-header">
+            <div>
+              <span class="activity-pill" style="background:#f3e8ff;border-color:#d8b4fe;color:#6b21a8;">Propuesta Organizador</span>
+              <p style="font-weight: 700; margin: 0.5rem 0 0;">Lun 25 ago · 18:00</p>
+            </div>
+            <strong>0 votos</strong>
+          </div>
+        </label>
+      </div>
+
+      <div class="btn-group" style="margin-top: 1rem; margin-bottom: 0;">
+        <button type="button" class="btn btn-primary">Confirmar voto</button>
+        <a href="activity-detail.html" class="btn btn-outline">Volver a la Actividad</a>
+      </div>
+    </section>
+
+    <section class="card form-group">
+      <h2>Resultados Parciales</h2>
+      <p class="card-description">3 votos registrados</p>
+      <div style="display: grid; gap: 0.75rem; margin-top: 0.75rem;">
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:600;"><span>Mantener fecha original</span><span>67%</span></div>
+          <div class="vote-progress" style="margin-top:0.35rem;"><div class="vote-progress-fill" style="width:67%;"></div></div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:600;"><span>Dom 24 ago · 09:00</span><span>33%</span></div>
+          <div class="vote-progress" style="margin-top:0.35rem;"><div class="vote-progress-fill" style="width:33%;"></div></div>
+        </div>
+      </div>
     </section>
   </main>
-<script src="scripts/user-menu.js"></script>
+  <script src="scripts/user-menu.js"></script>
 </body>
 </html>

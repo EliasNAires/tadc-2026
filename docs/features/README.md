@@ -64,7 +64,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | Done | HU-08–09; ventana `warningAnticipation` (ADR-032); límites alternativas §10 (defaults E2) |
 | F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | Done | HU-10–11; empate → cancelar (ADR-030); pendiente UI KEEP |
 | F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Done | HU-13; UI + Telegram stub (ADR-033); pendiente badge unread |
-| F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Done | HU-12; `GET /api/users/me/activities` + calendario |
+| F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Done | HU-12; `GET /api/users/me/activities` + listado |
 | F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Draft | Cloud + compose local; proveedor pendiente |
 | F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Draft | HU-14; completar especificación UI |
 | F-018 | [e3-telegram-opcional.md](e3-telegram-opcional.md) | 3 | Draft | ADR-006 promoción |
@@ -92,7 +92,7 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 |---|-----|----------------|
 | 9 | **F-009** SPA + Nginx | Shell React, proxy `/api`, interceptor JWT |
 | 10 | **F-010** UI core | Login, explorar, crear, detalle, join (API E1) |
-| 11 | **F-015** Mis actividades | Calendario; API `GET /api/users/me/activities` |
+| 11 | **F-015** Mis actividades | Listado; API `GET /api/users/me/activities` |
 | 12 | **F-011** MongoDB | Mismos puertos; default `plancast.persistence=mongodb` |
 | 13 | **F-014** Notificaciones | Modelo + bandeja **antes** del monitor (el job escribe acá) |
 | 14 | **F-012** Monitor | Reusa `WeatherProvider` de F-008; abre votaciones |
@@ -142,7 +142,7 @@ flowchart TB
 
 ## Trazabilidad UI
 
-Wireframes HTML en [`../frontend/design/`](../frontend/design/) — migrados a React en F-009/F-010/F-015:
+Wireframes HTML en [`../frontend/design/`](../frontend/design/) — migrados a React en F-009/F-010/F-015. **Documentación canónica de UI:** solo en este repo (`docs/frontend/`); el repo `tadc-2026-frontend` no duplica wireframes ni FEDs.
 
 | Wireframe | Feature(s) |
 |-----------|------------|

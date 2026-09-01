@@ -13,6 +13,8 @@ disable-model-invocation: true
 
 Skill responsable de armar y modificar la **propuesta de frontend** del producto **PlanCast** (TP TACS 2026-C2).
 
+**Fuente de verdad:** todo el diseño UI vive en este repo bajo `docs/frontend/`. El repo `tadc-2026-frontend` solo implementa React en `src/`; no mantener copias de wireframes ni FEDs allí.
+
 ## Archivos bajo responsabilidad
 
 | Ruta | Propósito |

@@ -27,7 +27,7 @@ Participantes votan una opción (`optionExternalId` en `options[]`, incluida **m
 ### Pendiente UI (React)
 - **`VotingPage` no existe en el frontend React.** La tabla "Frontend" de más abajo documentaba componentes (`VotingPage`, `QuorumIndicator`) que nunca se construyeron — solo existe el wireframe estático `voting.html`. El link `/votings/:externalId` apunta a una ruta sin pantalla real detrás.
   - En `ActivityDetailPage` (F-012): el botón queda deshabilitado con "Disponible próximamente" (ver notas de F-012).
-  - En `MyActivitiesPage` (calendario y lista mobile): el evento con votación abierta enlazaba directo a `/votings/:id` (ruta muerta → 404) — corregido para que enlace siempre a `/activities/:externalId`, que ya muestra el estado de la votación. Volver a linkear a `/votings/:id` cuando F-013 tenga su pantalla real.
+  - En `MyActivitiesPage` (listado): el ítem con votación abierta enlazaba directo a `/votings/:id` (ruta muerta → 404) — corregido para que enlace siempre a `/activities/:externalId`, que ya muestra el estado de la votación. Volver a linkear a `/votings/:id` cuando F-013 tenga su pantalla real.
 - Radio / copy **mantener fecha original** en `voting.html` (mock, ya pendiente antes de este hallazgo)
 
 ## Criterios de aceptación

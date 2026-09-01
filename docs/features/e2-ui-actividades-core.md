@@ -16,24 +16,24 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 - `/login` — email + password → `POST /api/auth/login` (layout auth split; ADR-027)
 - `/signup` — email + password → `POST /api/auth/signup` (sin campo de rol; `role: USER`) — ADR-039
 - `/` — explorar + filtros tipo/ubicación/fecha → `GET /api/activities`
-- `/activities/new` — formulario: datos, ubicación/mapa (coords), clima, `warningAnticipation`, plazos `joinClosesHoursBefore`/`leaveClosesHoursBefore`, cierre votación y quórum → `POST /api/activities` (FED-015, ADR-019, ADR-031)
+- `/activities/new` — formulario: datos, ubicación/mapa Leaflet (click → Nominatim reverse → `locationName` + coords ocultas), clima, `warningAnticipation`, plazos `joinClosesHoursBefore`/`leaveClosesHoursBefore`, cierre votación y quórum → `POST /api/activities` (FED-015, FED-026, ADR-019, ADR-031)
 - `/activities/:externalId` — detalle, pronóstico, join/leave, cancelar (organizador), link invitar, banner votación si aplica
 - `/activities/:externalId/join` — landing invitación → login/register (FED-006)
 - Badges de estado (FED-004)
 - Navbar: Mis Actividades · Explorar · Notificaciones · Admin solo si JWT `admin === true`; username → popover Salir (FED-014)
 
 ### No incluye
-- Mis actividades / calendario (F-015)
+- Mis actividades / listado (F-015)
 - Pantalla de votación (F-013)
 - Bandeja de notificaciones (F-014)
 - Pantalla admin stats (F-017)
 
 ### Pendiente UI (wireframe)
-- Estados loading / error / empty en explorar y flujos core *(React: carga básica; falta pulir al wireframe)*
+- Estados loading / error / empty en explorar y flujos core *(React: carga básica; wireframe con datos mock estáticos)*
 - UI de paginación en explorar (API ya tiene `page`/`size` en F-006)
-- Badges de veredicto climático y estado `UNAVAILABLE` en detalle (F-008)
-- Campos **`joinClosesHoursBefore`**, **`leaveClosesHoursBefore`**, **horas de cierre de votación** y **quórum absoluto** en `activity-create.html` *(React: implementados; falta HTML wireframe)*
-- Acción **cancelar actividad** (organizador) en detalle *(React: implementada; falta HTML wireframe)*
+- Badges de veredicto climático 3 estados y `UNAVAILABLE` en detalle *(parcial en wireframe FED-020/FED-027)*
+- Acción **cancelar actividad** (organizador) en detalle *(React: implementada; falta bloque en HTML wireframe)*
+- Bandeja de notificaciones completa FED-016 *(wireframe y React: stub mínimo hasta UI F-014)*
 
 ## Criterios de aceptación
 
@@ -41,7 +41,7 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 - [x] Registro nunca envía ni muestra opción admin
 - [x] Header oculta enlace Admin si `admin` es false
 - [x] Join desde link ofrece login y registro
-- [x] Crear actividad: ubicación por lugar o mapa; lat/lng no visibles al usuario
+- [x] Crear actividad: ubicación solo por click en mapa Leaflet; reverse geocoding Nominatim para `locationName`; lat/lng no visibles (FED-026)
 - [x] Crear envía `votingClosesHoursBefore` y `requiredQuorum` (ADR-019)
 - [x] UI responsive mínimo (mobile-friendly)
 
@@ -91,7 +91,7 @@ Reutiliza contratos de F-002 y F-005–F-008 (bodies camelCase).
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/login`, `/register`, `/`, `/activities/new`, `/activities/:externalId`, `/activities/:externalId/join` |
-| Componentes | `LoginPage`, `RegisterPage`, `ExplorePage`, `CreateActivityPage` (mapa placeholder), `ActivityDetailPage`, `JoinActivityPage`, `StatusBadge`, Weather panel en detalle, menú usuario en `Header` |
+| Componentes | `LoginPage`, `RegisterPage`, `ExplorePage`, `CreateActivityPage` (`LocationMapPicker` + Nominatim), `ActivityDetailPage`, `JoinActivityPage`, `StatusBadge`, Weather panel en detalle, menú usuario en `Header` |
 | API consumida | `/api/auth/**`, `/api/activities/**`, `/api/activities/{externalId}/participants/**`, `/api/activities/{externalId}/weather` |
 
 ## Modelo de datos (desnormalizado)

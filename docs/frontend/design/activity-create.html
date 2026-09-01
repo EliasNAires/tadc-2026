@@ -17,6 +17,7 @@
         <a href="my-activities.html">Mis Actividades</a>
         <a href="index.html">Explorar</a>
         <a href="notifications.html">Notificaciones</a>
+        <a href="admin-stats.html">Admin</a>
       </nav>
       <div class="nav-right">
         <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
@@ -28,12 +29,11 @@
     </div>
   </header>
 
-  <main class="container-wide">
+  <main class="container create-form-page">
     <h1 class="page-title">Crear actividad</h1>
     <p class="lead">Completá cada grupo y publicá cuando esté listo.</p>
 
-    <form action="activity-detail.html" method="get" id="create-activity-form">
-      <div class="create-grid">
+    <form action="activity-detail.html" method="get" id="create-activity-form" class="create-form-stack">
       <section class="card form-group">
         <h2>1. Datos generales</h2>
         <label for="title">Título</label>
@@ -46,9 +46,9 @@
           <div>
             <label for="activityType">Tipo</label>
             <select id="activityType" name="activityType" required>
-              <option>Al aire libre</option>
-              <option>Techada</option>
-              <option>Mixta</option>
+              <option value="AIRE_LIBRE">Al aire libre</option>
+              <option value="TECHADA">Techada</option>
+              <option value="MIXTA">Mixta</option>
             </select>
           </div>
           <div>
@@ -60,38 +60,27 @@
         <div class="form-row two">
           <div>
             <label for="minParticipants">Mín. participantes</label>
-            <input type="number" id="minParticipants" name="minParticipants" min="1" value="2">
+            <input type="number" id="minParticipants" name="minParticipants" min="1" value="2" required>
           </div>
           <div>
             <label for="maxParticipants">Máx. participantes</label>
-            <input type="number" id="maxParticipants" name="maxParticipants" min="1" value="12">
+            <input type="number" id="maxParticipants" name="maxParticipants" min="1" value="12" required>
           </div>
         </div>
       </section>
 
       <section class="card form-group" id="location-group">
         <h2>2. Ubicación</h2>
-        <p class="hint" style="margin-top: 0;">Buscá un lugar o elegí un punto en el mapa. La posición queda marcada y se obtiene sola la latitud y longitud.</p>
+        <p class="card-description">Elegí el punto en el mapa. El nombre del lugar se obtiene automáticamente.</p>
 
-        <div class="location-mode" role="tablist" aria-label="Cómo elegir ubicación">
-          <button type="button" class="location-mode-btn is-active" data-mode="search" aria-pressed="true">Buscar por lugar</button>
-          <button type="button" class="location-mode-btn" data-mode="map" aria-pressed="false">Seleccionar en el mapa</button>
-        </div>
+        <p class="location-map-hint">Hacé click en el mapa para fijar el punto de la actividad.</p>
 
-        <div class="location-search" id="location-search-panel">
-          <label for="locationQuery">Buscar lugar</label>
-          <div class="location-search-row">
-            <input type="search" id="locationQuery" name="locationQuery" placeholder="Ej. Parque Centenario, Buenos Aires" autocomplete="off">
-            <button type="button" class="btn btn-outline" id="location-search-btn">Buscar</button>
-          </div>
-          <ul class="location-suggestions" id="location-suggestions" hidden></ul>
-        </div>
+        <div class="location-map is-pickable" id="location-map" role="application" aria-label="Mapa de ubicación"></div>
 
-        <p class="location-map-hint" id="location-map-hint" hidden>Hacé click en el mapa para fijar el punto.</p>
+        <p class="location-status location-status-empty" id="location-status-empty">Sin punto seleccionado</p>
+        <p class="location-status location-status-loading" id="location-status-loading" hidden>Resolviendo dirección…</p>
 
-        <div class="location-map" id="location-map" role="application" aria-label="Mapa de ubicación"></div>
-
-        <div class="location-selected" id="location-selected" hidden>
+        <div class="location-selected location-selected-success" id="location-selected" hidden>
           <p class="location-selected-label">Lugar elegido</p>
           <p class="location-selected-name" id="locationName_display">—</p>
         </div>
@@ -106,53 +95,80 @@
         <div class="form-row two">
           <div>
             <label for="maxRainProbability">Prob. lluvia máx. (%)</label>
-            <input type="number" id="maxRainProbability" name="maxRainProbability" min="0" max="100" value="30">
+            <input type="number" id="maxRainProbability" name="maxRainProbability" min="0" max="100" value="40" required>
           </div>
           <div>
             <label for="maxWindSpeed">Viento máx. (km/h)</label>
-            <input type="number" id="maxWindSpeed" name="maxWindSpeed" value="25">
+            <input type="number" id="maxWindSpeed" name="maxWindSpeed" value="30" required>
           </div>
         </div>
         <div class="form-row two">
           <div>
             <label for="minTemperature">Temp. mín. (°C)</label>
-            <input type="number" id="minTemperature" name="minTemperature" value="10">
+            <input type="number" id="minTemperature" name="minTemperature" value="10" required>
           </div>
           <div>
             <label for="maxTemperature">Temp. máx. (°C)</label>
-            <input type="number" id="maxTemperature" name="maxTemperature" value="32">
+            <input type="number" id="maxTemperature" name="maxTemperature" value="32" required>
           </div>
         </div>
         <label for="warningAnticipation">Avisarme con anticipación de</label>
         <select id="warningAnticipation" name="warningAnticipation">
-          <option>24 horas antes</option>
-          <option>12 horas antes</option>
-          <option>48 horas antes</option>
+          <option value="PT12H">12 horas antes</option>
+          <option value="PT24H" selected>24 horas antes</option>
+          <option value="PT48H">48 horas antes</option>
         </select>
       </section>
 
       <section class="card form-group">
-        <h2>4. Reprogramación</h2>
-        <div class="form-row three">
+        <h2>4. Plazos y votación</h2>
+        <p class="card-description">Definí cuándo se cierran la inscripción, la baja y la votación, y cuántos votos hacen falta para resolverla.</p>
+        <div class="form-row two">
           <div>
-            <label for="maxDaysAfter">Días máx. hacia adelante</label>
-            <input type="number" id="maxDaysAfter" name="maxDaysAfter" min="1" value="3">
+            <label for="joinClosesHoursBefore">Cierre de inscripción (hs antes)</label>
+            <input type="number" id="joinClosesHoursBefore" name="joinClosesHoursBefore" min="1" value="12" required>
           </div>
           <div>
-            <label for="allowedFrom">Horario desde</label>
-            <input type="time" id="allowedFrom" name="allowedFrom" value="10:00">
+            <label for="leaveClosesHoursBefore">Cierre de baja (hs antes)</label>
+            <input type="number" id="leaveClosesHoursBefore" name="leaveClosesHoursBefore" min="1" value="6" required>
+          </div>
+        </div>
+        <div class="form-row two">
+          <div>
+            <label for="votingClosesHoursBefore">Cierre de votación (hs antes)</label>
+            <input type="number" id="votingClosesHoursBefore" name="votingClosesHoursBefore" min="1" value="6" required>
           </div>
           <div>
-            <label for="allowedTo">Horario hasta</label>
-            <input type="time" id="allowedTo" name="allowedTo" value="20:00">
+            <label for="requiredQuorum">Quórum requerido</label>
+            <input type="number" id="requiredQuorum" name="requiredQuorum" min="2" max="12" value="2" required>
+            <p class="field-hint">Cantidad mínima de votos para que la votación sea válida. Entre mín. y máx. de participantes.</p>
           </div>
         </div>
       </section>
-      </div>
 
-      <div class="btn-group" style="margin-bottom: 2rem;">
-        <button type="submit" class="btn btn-primary">Crear actividad</button>
-        <a href="my-activities.html" class="btn btn-outline">Cancelar</a>
+      <section class="card form-group">
+        <h2>5. Reprogramación</h2>
+        <div class="form-row three">
+          <div>
+            <label for="maxDaysAfter">Días máx. adelante</label>
+            <input type="number" id="maxDaysAfter" name="maxDaysAfter" min="1" value="7" required>
+          </div>
+          <div>
+            <label for="allowedFrom">Horario desde</label>
+            <input type="time" id="allowedFrom" name="allowedFrom" value="08:00" required>
+          </div>
+          <div>
+            <label for="allowedTo">Horario hasta</label>
+            <input type="time" id="allowedTo" name="allowedTo" value="20:00" required>
+          </div>
+        </div>
+      </section>
+
+      <p class="form-error" id="create-form-error" role="alert" hidden></p>
+
+      <div class="btn-group create-form-actions">
+        <button type="submit" class="btn btn-primary">Publicar actividad</button>
+        <a href="my-activities.html" class="link-cancel-text">Cancelar</a>
       </div>
     </form>
   </main>
@@ -160,5 +176,6 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="scripts/user-menu.js"></script>
   <script src="scripts/location-picker.js"></script>
+  <script src="scripts/create-activity-form.js"></script>
 </body>
 </html>

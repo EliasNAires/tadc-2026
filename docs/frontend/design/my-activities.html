@@ -16,6 +16,7 @@
         <a href="my-activities.html" aria-current="page">Mis Actividades</a>
         <a href="index.html">Explorar</a>
         <a href="notifications.html">Notificaciones</a>
+        <a href="admin-stats.html">Admin</a>
       </nav>
       <div class="nav-right">
         <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
@@ -27,112 +28,106 @@
     </div>
   </header>
 
-  <main class="container-wide">
-    <div class="page-toolbar">
+  <main class="container page-narrow">
+    <div class="page-header-row">
       <div>
         <h1 class="page-title">Mis actividades</h1>
-        <p class="lead" style="margin: 0.25rem 0 0;">Tu calendario de actividades en PlanCast.</p>
-      </div>
-    </div>
-
-    <div class="cal-toolbar">
-      <div class="notif-filter" role="tablist" aria-label="Filtrar por rol">
-        <button type="button" class="notif-filter-btn is-active" data-role-filter="all" aria-pressed="true">Todas</button>
-        <button type="button" class="notif-filter-btn" data-role-filter="organizer" aria-pressed="false">Organizo</button>
-        <button type="button" class="notif-filter-btn" data-role-filter="participant" aria-pressed="false">Participo</button>
+        <p class="lead" style="margin: 0.25rem 0 0;">Tus actividades ordenadas de la más próxima a la más lejana.</p>
       </div>
       <a href="activity-create.html" class="btn btn-primary">Crear actividad</a>
     </div>
 
-    <section class="calendar" aria-label="Calendario de actividades">
-      <div class="calendar-header">
-        <div class="calendar-nav">
-          <button type="button" class="btn btn-outline" aria-label="Mes anterior">‹</button>
-          <button type="button" class="btn btn-outline">Hoy</button>
-          <button type="button" class="btn btn-outline" aria-label="Mes siguiente">›</button>
+    <div class="filters-toolbar">
+      <div class="filter-inline">
+        <span class="filter-label">Rol:</span>
+        <div class="filter-pills" role="tablist" aria-label="Filtrar por rol">
+          <button type="button" class="filter-pill is-active" data-role-filter="all" aria-pressed="true">Todas</button>
+          <button type="button" class="filter-pill" data-role-filter="organizer" aria-pressed="false">Organizo</button>
+          <button type="button" class="filter-pill" data-role-filter="participant" aria-pressed="false">Participo</button>
         </div>
-        <h2>Agosto 2026</h2>
-        <div></div>
       </div>
 
-      <div class="calendar-weekdays" aria-hidden="true">
-        <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+      <span class="filter-divider" aria-hidden="true"></span>
+
+      <div class="filter-inline">
+        <label for="status-filter" class="filter-label">Estado:</label>
+        <select id="status-filter" aria-label="Filtrar por estado">
+          <option value="active" selected>Activas</option>
+          <option value="all">Todas</option>
+          <option value="PROPUESTA">Propuesta</option>
+          <option value="CONFIRMADA">Confirmada</option>
+          <option value="REPROGRAMADA">Reprogramada</option>
+          <option value="CANCELADA">Cancelada</option>
+          <option value="FINALIZADA">Finalizada</option>
+        </select>
       </div>
 
-      <div class="calendar-grid" id="calendar-grid">
-        <div class="calendar-cell muted"><span class="day-num">27</span></div>
-        <div class="calendar-cell muted"><span class="day-num">28</span></div>
-        <div class="calendar-cell muted"><span class="day-num">29</span></div>
-        <div class="calendar-cell muted"><span class="day-num">30</span></div>
-        <div class="calendar-cell muted"><span class="day-num">31</span></div>
-        <div class="calendar-cell"><span class="day-num">1</span></div>
-        <div class="calendar-cell"><span class="day-num">2</span></div>
-
-        <div class="calendar-cell"><span class="day-num">3</span></div>
-        <div class="calendar-cell"><span class="day-num">4</span></div>
-        <div class="calendar-cell"><span class="day-num">5</span></div>
-        <div class="calendar-cell"><span class="day-num">6</span></div>
-        <div class="calendar-cell"><span class="day-num">7</span></div>
-        <div class="calendar-cell"><span class="day-num">8</span></div>
-        <div class="calendar-cell"><span class="day-num">9</span></div>
-
-        <div class="calendar-cell"><span class="day-num">10</span></div>
-        <div class="calendar-cell"><span class="day-num">11</span></div>
-        <div class="calendar-cell"><span class="day-num">12</span></div>
-        <div class="calendar-cell"><span class="day-num">13</span></div>
-        <div class="calendar-cell"><span class="day-num">14</span></div>
-        <div class="calendar-cell"><span class="day-num">15</span></div>
-        <div class="calendar-cell"><span class="day-num">16</span></div>
-
-        <div class="calendar-cell"><span class="day-num">17</span></div>
-        <div class="calendar-cell"><span class="day-num">18</span></div>
-        <div class="calendar-cell"><span class="day-num">19</span></div>
-        <div class="calendar-cell today">
-          <span class="day-num">20</span>
-          <a class="cal-event propuesta role-participant" href="activity-detail.html" data-role="participant">
-            <span class="cal-event-title">18:30 Trekking</span>
-            <span class="cal-event-meta">Participo · Propuesta · Puerto Madero</span>
-          </a>
-        </div>
-        <div class="calendar-cell"><span class="day-num">21</span></div>
-        <div class="calendar-cell">
-          <span class="day-num">22</span>
-          <a class="cal-event reprogramada votacion role-participant" href="voting.html" data-role="participant" data-voting="open">
-            <span class="cal-event-title">18:30 Costanera</span>
-            <span class="cal-event-meta">Participo · Votar</span>
-          </a>
-        </div>
-        <div class="calendar-cell">
-          <span class="day-num">23</span>
-          <a class="cal-event confirmada role-organizer" href="activity-detail.html" data-role="organizer">
-            <span class="cal-event-title">08:00 Running</span>
-            <span class="cal-event-meta">Organizo · Confirmada · Palermo</span>
-          </a>
-        </div>
-
-        <div class="calendar-cell">
-          <span class="day-num">24</span>
-          <a class="cal-event propuesta role-organizer" href="activity-detail.html" data-role="organizer">
-            <span class="cal-event-title">15:00 Fútbol 5</span>
-            <span class="cal-event-meta">Organizo · Propuesta · Parque Centenario</span>
-          </a>
-        </div>
-        <div class="calendar-cell"><span class="day-num">25</span></div>
-        <div class="calendar-cell"><span class="day-num">26</span></div>
-        <div class="calendar-cell"><span class="day-num">27</span></div>
-        <div class="calendar-cell"><span class="day-num">28</span></div>
-        <div class="calendar-cell"><span class="day-num">29</span></div>
-        <div class="calendar-cell"><span class="day-num">30</span></div>
-
-        <div class="calendar-cell"><span class="day-num">31</span></div>
-        <div class="calendar-cell muted"><span class="day-num">1</span></div>
-        <div class="calendar-cell muted"><span class="day-num">2</span></div>
-        <div class="calendar-cell muted"><span class="day-num">3</span></div>
-        <div class="calendar-cell muted"><span class="day-num">4</span></div>
-        <div class="calendar-cell muted"><span class="day-num">5</span></div>
-        <div class="calendar-cell muted"><span class="day-num">6</span></div>
+      <div class="filter-actions">
+        <button type="button" class="link-quiet" id="clear-filters">Limpiar</button>
       </div>
-    </section>
+    </div>
+
+    <div class="activity-card-grid">
+      <a class="activity-card" href="activity-detail.html" data-role="participant" data-status="PROPUESTA">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-propuesta">Propuesta</span>
+              <span class="activity-pill">Participo</span>
+              <span class="activity-pill">Aire libre</span>
+            </div>
+            <span class="activity-card-count">4/12</span>
+          </div>
+          <h3 class="activity-card-title">Trekking Costanera</h3>
+          <div class="activity-card-meta">
+            <span>Vie 22 ago · 18:30</span>
+            <span>Puerto Madero</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>maria_outdoor</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="voting.html" data-role="participant" data-status="REPROGRAMADA">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-reprogramada">Reprogramada</span>
+              <span class="activity-pill">Participo</span>
+              <span class="activity-pill">Aire libre</span>
+            </div>
+            <span class="activity-card-voting">Votación abierta</span>
+          </div>
+          <h3 class="activity-card-title">Running matutino en Palermo</h3>
+          <div class="activity-card-meta">
+            <span>Sáb 23 ago · 08:00</span>
+            <span>Palermo, CABA</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>juan_fut</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html" data-role="organizer" data-status="CONFIRMADA">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-confirmada">Confirmada</span>
+              <span class="activity-pill">Organizo</span>
+              <span class="activity-pill">Techada</span>
+            </div>
+            <span class="activity-card-count">8/10</span>
+          </div>
+          <h3 class="activity-card-title">Fútbol 5 — Parque Centenario</h3>
+          <div class="activity-card-meta">
+            <span>Dom 24 ago · 15:00</span>
+            <span>Parque Centenario, Caballito</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>eze_runner</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+    </div>
   </main>
   <script src="scripts/user-menu.js"></script>
   <script src="scripts/my-activities.js"></script>

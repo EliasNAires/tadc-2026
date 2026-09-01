@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Estadísticas — PlanCast</title>
+  <title>Administración — PlanCast</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
@@ -18,7 +18,7 @@
         <a href="notifications.html">Notificaciones</a>
         <a href="admin-stats.html" aria-current="page">Admin</a>
       </nav>
-            <div class="nav-right">
+      <div class="nav-right">
         <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">admin</button>
         <div class="user-popover" id="user-menu" role="menu">
           <p class="user-popover-name">admin</p>
@@ -29,12 +29,21 @@
   </header>
 
   <main class="container">
-    <h1 class="page-title">Estadísticas</h1>
-    <p class="lead">Resumen de uso de la plataforma.</p>
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Administración</h1>
+        <p class="lead" style="margin: 0.25rem 0 0;">Métricas agregadas de uso de la plataforma.</p>
+      </div>
+    </div>
 
-    <section class="card">
+    <div class="alert alert-info" role="status" style="margin-bottom: 1.5rem;">
+      Panel restringido: solo usuarios con rol administrador pueden acceder a estas estadísticas.
+    </div>
+
+    <section class="card form-group">
       <h2>Resumen general</h2>
-      <div class="stats-grid">
+      <p class="card-description">Totales principales de actividades y usuarios</p>
+      <div class="stats-grid" style="margin-top: 0.75rem;">
         <div class="stat-box">
           <div class="value">142</div>
           <div class="label">Actividades totales</div>
@@ -45,7 +54,7 @@
         </div>
         <div class="stat-box">
           <div class="value">891</div>
-          <div class="label">Usuarios</div>
+          <div class="label">Usuarios registrados</div>
         </div>
         <div class="stat-box">
           <div class="value">12</div>
@@ -54,11 +63,52 @@
       </div>
     </section>
 
-    <section class="card">
-      <h2>Por estado</h2>
-      <p class="activity-meta">Propuesta: 45 · Confirmada: 67 · Reprogramada: 18 · Cancelada: 8 · Finalizada: 4</p>
-    </section>
+    <div class="detail-grid" style="margin-top: 1.5rem;">
+      <section class="card form-group">
+        <h2>Actividades por estado</h2>
+        <p class="card-description">Desglose del total de actividades registradas</p>
+        <ul class="admin-status-list">
+          <li class="admin-status-item">
+            <span class="badge badge-propuesta">Propuesta</span>
+            <strong>45</strong>
+          </li>
+          <li class="admin-status-item">
+            <span class="badge badge-confirmada">Confirmada</span>
+            <strong>67</strong>
+          </li>
+          <li class="admin-status-item">
+            <span class="badge badge-reprogramada">Reprogramada</span>
+            <strong>18</strong>
+          </li>
+          <li class="admin-status-item">
+            <span class="badge badge-cancelada">Cancelada</span>
+            <strong>8</strong>
+          </li>
+          <li class="admin-status-item">
+            <span class="badge badge-finalizada">Finalizada</span>
+            <strong>4</strong>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card form-group">
+        <h2>Servicios e integraciones</h2>
+        <p class="card-description">Uso de clima y notificaciones en el período acumulado</p>
+        <div class="deadline-tiles" style="margin-top: 0.75rem;">
+          <div class="deadline-tile">
+            <p class="deadline-tile-label">Consultas de clima</p>
+            <p class="deadline-tile-value">2.847</p>
+            <p class="hint" style="margin: 0.35rem 0 0;">Observaciones registradas</p>
+          </div>
+          <div class="deadline-tile">
+            <p class="deadline-tile-label">Notificaciones enviadas</p>
+            <p class="deadline-tile-value">1.203</p>
+            <p class="hint" style="margin: 0.35rem 0 0;">Avisos en bandeja de usuarios</p>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
-<script src="scripts/user-menu.js"></script>
+  <script src="scripts/user-menu.js"></script>
 </body>
 </html>
