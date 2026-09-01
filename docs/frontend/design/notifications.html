@@ -16,6 +16,7 @@
         <a href="my-activities.html">Mis Actividades</a>
         <a href="index.html">Explorar</a>
         <a href="notifications.html" aria-current="page">Notificaciones</a>
+        <a href="admin-stats.html">Admin</a>
       </nav>
       <div class="nav-right">
         <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
@@ -27,68 +28,20 @@
     </div>
   </header>
 
-  <main class="container">
-    <div class="page-toolbar">
+  <main class="container page-narrow">
+    <div class="page-header-row">
       <div>
         <h1 class="page-title">Notificaciones</h1>
-        <p class="lead" style="margin: 0.25rem 0 0;">Avisos sobre tus actividades.</p>
+        <p class="lead" style="margin: 0.25rem 0 0;">Revisá tus avisos sobre clima, votaciones y cambios de tus actividades.</p>
       </div>
-      <button type="button" class="btn btn-primary" id="mark-selected-read" disabled>Marcar como leídas</button>
     </div>
 
-    <div class="notif-filter" role="tablist" aria-label="Filtrar notificaciones">
-      <button type="button" class="notif-filter-btn is-active" data-filter="unread" aria-pressed="true">No vistas</button>
-      <button type="button" class="notif-filter-btn" data-filter="read" aria-pressed="false">Vistas</button>
-    </div>
-
-    <section class="card" id="notifications-list">
-      <article class="notification-item unread" data-read="false">
-        <label class="notification-check">
-          <input type="checkbox" name="notif" value="1" aria-label="Seleccionar notificación">
-        </label>
-        <div class="notification-body">
-          <p class="notification-title">Running matutino está por empezar</p>
-          <p class="activity-meta">Hoy · 08:00 · Palermo</p>
-        </div>
-        <a class="btn btn-outline btn-sm" href="activity-detail.html">Ver actividad</a>
-      </article>
-
-      <article class="notification-item unread" data-read="false">
-        <label class="notification-check">
-          <input type="checkbox" name="notif" value="2" aria-label="Seleccionar notificación">
-        </label>
-        <div class="notification-body">
-          <p class="notification-title">Trekking Costanera fue reprogramada</p>
-          <p class="activity-meta">Hace 1 hora · Nueva fecha: sáb 30 ago · 09:00</p>
-        </div>
-        <a class="btn btn-outline btn-sm" href="activity-detail.html">Ver actividad</a>
-      </article>
-
-      <article class="notification-item" data-read="true">
-        <label class="notification-check">
-          <input type="checkbox" name="notif" value="3" aria-label="Seleccionar notificación">
-        </label>
-        <div class="notification-body">
-          <p class="notification-title">Fútbol 5 — Parque Centenario fue cancelada</p>
-          <p class="activity-meta">Ayer · 15:00 · Caballito</p>
-        </div>
-      </article>
-
-      <article class="notification-item unread" data-read="false">
-        <label class="notification-check">
-          <input type="checkbox" name="notif" value="4" aria-label="Seleccionar notificación">
-        </label>
-        <div class="notification-body">
-          <p class="notification-title">Clima desfavorable — votación abierta en Trekking Costanera</p>
-          <p class="activity-meta">Hace 2 horas · Elegí una alternativa</p>
-        </div>
-        <a class="btn btn-primary btn-sm" href="voting.html">Ir a votar</a>
-      </article>
+    <section class="card form-group">
+      <h2>Bandeja</h2>
+      <p class="card-description">No tenés notificaciones nuevas.</p>
+      <p class="hint" style="margin-bottom: 0;">Acá van a listarse las notificaciones del usuario.</p>
     </section>
-
-    <p class="hint" id="notifications-empty" hidden>No hay notificaciones en este filtro.</p>
   </main>
   <script src="scripts/user-menu.js"></script>
-  <script src="scripts/notifications.js"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
 
 ## Descripción
 
-Listar actividades donde el usuario participa u organiza. Backend usa índice `participants.userId` y filtro `organizerId`. UI: calendario con rol, estado y señal de votación abierta (FED-017).
+Listar actividades donde el usuario participa u organiza. Backend usa índice `participants.userId` y filtro `organizerId`. UI: **listado** ordenado por fecha con cards, filtros de rol y estado, y señal de votación abierta (FED-027; antes calendario FED-017).
 
 ## Alcance
 
@@ -16,7 +16,7 @@ Listar actividades donde el usuario participa u organiza. Backend usa índice `p
 - `GET /api/users/me/activities` — JWT
 - Query params: `filter=organizer|participant|all` *(capacidad contextual, no relacionado con `admin`)*
 - Incluir actividades con votación abierta (link a votación)
-- Pantalla React `/me/activities` — calendario; filtro Todas / Organizo / Participo; cada evento muestra rol, estado y “Votar” si hay votación abierta
+- Pantalla React `/me/activities` — listado con `ActivityCard`; filtros rol (Todas / Organizo / Participo) y estado (Activas por defecto); cada ítem muestra rol, estado y link a detalle/votación si hay votación abierta
 
 ### No incluye
 - Edición de actividad
@@ -72,7 +72,7 @@ Listar actividades donde el usuario participa u organiza. Backend usa índice `p
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/me/activities` |
-| Componentes | `MyActivitiesPage` (calendario), filtro de rol, evento con meta rol/estado/votar |
+| Componentes | `MyActivitiesPage` (listado), `ActivityCard`, filtros rol + estado |
 | API consumida | `GET /api/users/me/activities?filter=...` |
 
 ## Modelo de datos (desnormalizado)
@@ -86,7 +86,7 @@ Consulta por `organizerId` + índice `participants.userId`.
 
 ## Notas técnicas
 
-- Wireframe: `my-activities.html` (FED-013, FED-017).
+- Wireframe: `my-activities.html` (FED-027; auth/navbar FED-013).
 - Implementado en backend E1 con repo memoria (`findActivitiesByOrganizerId` / `findActivitiesByParticipantUserId`) + `VotingRepository.findOpenByActivityId` para `openVotingExternalId`.
 - UI: link a `/votings/{openVotingExternalId}` cuando hay votación abierta (pantalla F-013).
 

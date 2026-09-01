@@ -16,8 +16,9 @@
         <a href="my-activities.html">Mis Actividades</a>
         <a href="index.html" aria-current="page">Explorar</a>
         <a href="notifications.html">Notificaciones</a>
+        <a href="admin-stats.html">Admin</a>
       </nav>
-            <div class="nav-right">
+      <div class="nav-right">
         <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">eze_runner</button>
         <div class="user-popover" id="user-menu" role="menu">
           <p class="user-popover-name">eze_runner</p>
@@ -28,62 +29,101 @@
   </header>
 
   <main class="container">
-    <h1 class="page-title">Explorar actividades</h1>
-    <p class="lead">Encontrá actividades cerca tuyo y sumate.</p>
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Explorar</h1>
+        <p class="lead" style="margin: 0.25rem 0 0;">Buscá actividades por tipo, lugar o fecha.</p>
+      </div>
+      <a href="activity-create.html" class="btn btn-primary">Crear actividad</a>
+    </div>
 
-    <section class="card">
-      <h2>Filtros</h2>
-      <form action="index.html" method="get" class="filters-bar">
-        <div class="form-row three filters-fields">
-          <div>
-            <label for="type">Tipo</label>
-            <select id="type" name="type">
-              <option value="">Todos</option>
-              <option>Al aire libre</option>
-              <option>Techada</option>
-              <option>Mixta</option>
-            </select>
-          </div>
-          <div>
-            <label for="location">Ubicación</label>
-            <input type="text" id="location" name="location" placeholder="Buenos Aires">
-          </div>
-          <div>
-            <label for="date">Fecha</label>
-            <input type="date" id="date" name="date">
-          </div>
+    <form class="filters-toolbar" action="index.html" method="get">
+      <div class="filter-inline">
+        <span class="filter-label">Tipo:</span>
+        <div class="filter-pills">
+          <button type="button" class="filter-pill is-active">Todos</button>
+          <button type="button" class="filter-pill">Aire libre</button>
+          <button type="button" class="filter-pill">Techada</button>
+          <button type="button" class="filter-pill">Mixta</button>
         </div>
-        <div class="filters-action">
-          <button type="submit" class="btn btn-primary">Buscar</button>
-        </div>
-      </form>
-    </section>
+      </div>
 
-    <section class="card">
-      <h2>Resultados</h2>
-      <article class="activity-item">
+      <span class="filter-divider" aria-hidden="true"></span>
+
+      <div class="filter-inline">
+        <label for="explore-location" class="filter-label">Ubicación:</label>
+        <input class="filter-input" type="text" id="explore-location" name="location" placeholder="Buscar por lugar…">
+      </div>
+
+      <div class="filter-inline">
+        <label for="explore-date" class="filter-label">Fecha:</label>
+        <input class="filter-input" type="date" id="explore-date" name="date">
+      </div>
+
+      <div class="filter-actions">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+      </div>
+    </form>
+
+    <div class="activity-card-grid two-cols">
+      <a class="activity-card" href="activity-detail.html">
         <div>
-          <h3><a href="activity-detail.html">Running matutino en Palermo</a></h3>
-          <p class="activity-meta">Sáb 23 ago · 08:00 · Palermo, CABA · 4/12 participantes</p>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-confirmada">Confirmada</span>
+              <span class="activity-pill">Aire libre</span>
+            </div>
+            <span class="activity-card-count">4/12</span>
+          </div>
+          <h3 class="activity-card-title">Running matutino en Palermo</h3>
+          <div class="activity-card-meta">
+            <span>Sáb 23 ago · 08:00</span>
+            <span>Palermo, CABA</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>juan_fut</strong></p>
         </div>
-        <span class="badge badge-confirmada">Confirmada</span>
-      </article>
-      <article class="activity-item">
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html">
         <div>
-          <h3><a href="activity-detail.html">Fútbol 5 — Parque Centenario</a></h3>
-          <p class="activity-meta">Dom 24 ago · 15:00 · Caballito · 8/10 participantes</p>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-propuesta">Propuesta</span>
+              <span class="activity-pill">Techada</span>
+            </div>
+            <span class="activity-card-count">8/10</span>
+          </div>
+          <h3 class="activity-card-title">Fútbol 5 — Parque Centenario</h3>
+          <div class="activity-card-meta">
+            <span>Dom 24 ago · 15:00</span>
+            <span>Parque Centenario, Caballito</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>eze_runner</strong></p>
         </div>
-        <span class="badge badge-propuesta">Propuesta</span>
-      </article>
-      <article class="activity-item">
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html">
         <div>
-          <h3><a href="activity-detail.html">Trekking Costanera</a></h3>
-          <p class="activity-meta">Vie 22 ago · 18:30 · Puerto Madero · reprogramada</p>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-reprogramada">Reprogramada</span>
+              <span class="activity-pill">Mixta</span>
+            </div>
+            <span class="activity-card-count">6/15</span>
+          </div>
+          <h3 class="activity-card-title">Trekking Costanera</h3>
+          <div class="activity-card-meta">
+            <span>Vie 22 ago · 18:30</span>
+            <span>Puerto Madero</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>maria_outdoor</strong></p>
         </div>
-        <span class="badge badge-reprogramada">Reprogramada</span>
-      </article>
-    </section>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+    </div>
   </main>
-<script src="scripts/user-menu.js"></script>
+  <script src="scripts/user-menu.js"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Registrarse — PlanCast</title>
+  <title>Crear cuenta — PlanCast</title>
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body class="auth-page">
@@ -18,25 +18,22 @@
           <img src="../brand/logo.png" alt="PlanCast">
         </div>
         <h1>Crear cuenta</h1>
-        <p class="lead">Unite a PlanCast y empezá a planificar actividades.</p>
+        <p class="lead">Con tu email y una contraseña alcanza para empezar a usar PlanCast.</p>
 
         <form action="my-activities.html" method="get">
-          <label for="username">Nombre de usuario</label>
-          <input type="text" id="username" name="username" placeholder="eze_runner" required autocomplete="username">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="vos@ejemplo.com" required autocomplete="email">
+          <p class="hint">Tu nombre visible se arma con lo que va antes de la @.</p>
 
           <label for="password">Contraseña</label>
           <input type="password" id="password" name="password" required autocomplete="new-password" minlength="3">
-          <p class="hint">Mínimo 3 caracteres.</p>
 
-          <label for="phone">Teléfono</label>
-          <input type="tel" id="phone" name="phone" placeholder="+5491123456789" required autocomplete="tel">
-
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email" placeholder="eze@ejemplo.com" required autocomplete="email">
+          <label for="phone">Teléfono <span class="hint" style="display: inline; margin: 0;">(opcional)</span></label>
+          <input type="tel" id="phone" name="phone" placeholder="+5491112345678" autocomplete="tel">
 
           <button type="submit" class="btn btn-primary btn-block">Registrarme</button>
           <p class="hint" style="margin-top: 1rem; text-align: center;">
-            ¿Ya tenés cuenta? <a href="login.html">Iniciá sesión</a>
+            ¿Ya tenés cuenta? <a href="login.html">Ingresá</a>
           </p>
         </form>
       </div>

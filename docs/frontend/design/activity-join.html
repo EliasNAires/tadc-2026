@@ -8,22 +8,32 @@
 </head>
 <body>
   <header class="site-header">
-    <div class="inner" style="grid-template-columns: 1fr;">
-      <a class="brand-logo" href="login.html" title="PlanCast">
+    <div class="inner">
+      <a class="brand-logo" href="my-activities.html" title="PlanCast">
         <img src="../brand/logo-navbar.png" alt="PlanCast">
       </a>
+      <nav class="nav-center" aria-label="Principal">
+        <a href="my-activities.html">Mis Actividades</a>
+        <a href="index.html">Explorar</a>
+        <a href="notifications.html">Notificaciones</a>
+      </nav>
+      <div class="nav-right">
+        <a href="login.html" class="btn btn-outline" style="height: 2rem; padding: 0 0.75rem; font-size: 0.75rem;">Ingresar</a>
+      </div>
     </div>
   </header>
 
-  <main class="container">
-    <h1 class="page-title">Te invitaron a una actividad</h1>
-    <p class="lead">Sumate con tu cuenta de PlanCast.</p>
+  <main class="container page-narrow">
+    <div>
+      <h1 class="page-title">Te invitaron a una actividad</h1>
+      <p class="lead">Sumate con tu cuenta de PlanCast.</p>
+    </div>
 
-    <section class="card">
+    <section class="card form-group">
       <span class="badge badge-propuesta">Propuesta</span>
       <h2 style="margin-top: 0.75rem;">Fútbol 5 — Parque Centenario</h2>
-      <p class="activity-meta">Dom 24 ago · 15:00 · Caballito · 8/10 participantes</p>
-      <p>Organiza <strong>juan_fut</strong></p>
+      <p class="card-description" style="margin-bottom: 0.75rem;">Dom 24 ago · 15:00 · Parque Centenario, Caballito · 8/10 participantes</p>
+      <p class="hint" style="margin: 0;">Join cierra 12h antes · Leave 6h antes</p>
     </section>
 
     <div class="alert alert-info">
@@ -36,5 +46,6 @@
       <a href="activity-detail.html" class="btn btn-outline">Ver detalle</a>
     </div>
   </main>
+  <script src="scripts/user-menu.js"></script>
 </body>
 </html>

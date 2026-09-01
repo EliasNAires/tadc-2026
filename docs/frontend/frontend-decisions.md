@@ -71,12 +71,12 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 ## FED-013 — Auth split, calendario home y navbar PlanCast
 
 - **Fecha:** 2026-08-20
-- **Estado:** aceptada
+- **Estado:** parcialmente reemplazada (home: ver FED-027; auth y navbar siguen vigentes)
 - **Pantallas afectadas:** `login.html`, `register.html`, `my-activities.html`, navbar global
 - **Contexto:** Se requiere identidad visual fuerte en auth y home tipo calendario.
 - **Decisión:**
   - Login/registro: panel izquierdo con degradé + logo centrado; formulario a la derecha.
-  - Post-login: `my-activities.html` como calendario estilo Google Calendar; botón “Crear actividad” arriba a la derecha.
+  - ~~Post-login: `my-activities.html` como calendario estilo Google Calendar~~ → **listado** con cards (FED-027); botón “Crear actividad” arriba a la derecha.
   - Navbar: logo izq.; Mis Actividades / Explorar / Notificaciones al centro; username + Salir a la derecha.
 - **Trazabilidad:** Brandbook; skill frontend-designer layouts canónicos.
 - **Alternativas descartadas:** Lista simple como home; Crear en el navbar central.
@@ -133,14 +133,13 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 ## FED-017 — Calendario: rol, votación abierta y filtro (sin tabs)
 
 - **Fecha:** 2026-08-21
-- **Estado:** aceptada
+- **Estado:** reemplazada (ver FED-027)
 - **Pantallas afectadas:** `my-activities.html`
 - **Contexto:** Consigna §3.13 pide consultar actividades que organiza, a las que se sumó, votaciones abiertas y estado; no prescribe tabs. F-015 había propuesto tabs Organizo/Participo.
-- **Decisión:**
-  - Mantener calendario (FED-013).
-  - Cada evento muestra en meta: **Organizo** o **Participo**, estado (o **Votar** si hay votación abierta) y ubicación cuando aplica.
-  - Votación abierta: estilo destacado + link a `voting.html`.
-  - Filtro liviano **Todas / Organizo / Participo**; botón **Crear actividad** a la derecha del filtro (sin leyenda de colores).
+- **Decisión:** *(obsoleta en layout)* Calendario con meta por evento. La SPA React adoptó **listado** con `ActivityCard`; el wireframe se alineó en FED-027.
+  - ~~Mantener calendario (FED-013).~~
+  - Cada ítem muestra rol, estado (o **Votar** si hay votación abierta) y ubicación — ahora en cards, no en celdas de calendario.
+  - Filtro **Todas / Organizo / Participo** + filtro de **estado** (Activas por defecto).
 - **Trazabilidad:** §3.13; HU-12; F-015 alineada.
 - **Alternativas descartadas:** Tabs Organizo/Participo como secciones separadas; leyenda de colores junto al filtro.
 
@@ -284,7 +283,7 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 ## FED-022 — Geocoding interino en Crear actividad mientras no exista el mapa real en React
 
 - **Fecha:** 2026-08-29
-- **Estado:** aceptada — decisión interina, no reemplaza FED-015
+- **Estado:** reemplazada (ver FED-026)
 - **Pantallas afectadas:** ninguna del mock (ya cumple FED-015 con Leaflet real); aplica solo a la implementación React actual (F-010)
 - **Contexto:** El mock (`activity-create.html`) ya integra Leaflet + búsqueda por lugar desde FED-015. La SPA React todavía no integró esa librería: hoy tiene un botón "Fijar punto en el mapa" que ignora el nombre de lugar tipeado y siempre fija las mismas coordenadas de Buenos Aires (CABA), por lo que cualquier actividad creada con un lugar distinto queda geográficamente mal ubicada.
 - **Decisión:** Mientras F-010 no integre el mapa real, derivar lat/lng con un geocoding **determinístico** simple a partir del texto de `locationName` (ej. offset reproducible sobre una coordenada base a partir de un hash del string), para que lugares distintos no colapsen todos en el mismo punto. Es una medida interina explícita, no la solución final.
@@ -326,3 +325,44 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Decisión:** Agregar, dentro de la misma card "Votación abierta", un bloque separado por un divisor: título corto ("¿Organizás vos esta actividad?"), un único campo de fecha/hora (`datetime-local`) y un botón "Agregar alternativa". Sin validar visualmente el rango de la política de reprogramación en el mock (eso lo hace el backend) — el texto de ayuda solo menciona que la fecha debe estar dentro de la política del organizador. El bloque convive con el link "Ver alternativas y votar", no lo reemplaza.
 - **Trazabilidad:** F-012 (`docs/features/e2-monitor-clima-votacion.md`) — CA "Organizador puede agregar alternativa manual mientras votación abierta"; `POST /api/activities/{externalId}/rescheduling-options`.
 - **Alternativas descartadas:** Modal separado para la alternativa manual (se descarta por agregar un paso extra a una acción simple de un solo campo); mezclar el campo con el formulario de `activity-create.html` (son flujos distintos: alta vs. alternativa sobre una actividad ya existente).
+
+---
+
+## FED-026 — Ubicación en React: mapa Leaflet + reverse geocoding Nominatim (sin buscador)
+
+- **Fecha:** 2026-08-31
+- **Estado:** aceptada
+- **Pantallas afectadas:** implementación React `CreateActivityPage` (F-010) y mock `activity-create.html` (alineado en 2026-08-31)
+- **Contexto:** FED-022 usaba geocoding determinístico por hash del nombre de lugar — coords no reales y UX confusa (input de nombre + botón placeholder). FED-015 en HTML ya tenía Leaflet con dos modos (buscar / click). Para la SPA se simplifica a **solo click en mapa** y el nombre del lugar se obtiene por reverse geocoding externo.
+- **Decisión:**
+  - Integrar **Leaflet** (`react-leaflet`) en crear actividad con tiles **CARTO Voyager** (misma fuente que el mock).
+  - El usuario **solo hace click** en el mapa para fijar el punto; no hay buscador mock ni input manual de `locationName`.
+  - Tras el click, el cliente resuelve `locationName` vía un **puerto `ReverseGeocodeProvider`** en el frontend, orquestado por `ReverseGeocodeService` (failover entre proveedores en orden). Hoy solo está registrado el adaptador **Nominatim**; futuros proveedores (p. ej. CARTO Geocoding) se agregan sin tocar el mapa.
+  - Adaptador Nominatim: llama a OSM `reverse` con `Accept-Language: es` y `User-Agent` identificable (`PlanCast/1.0`).
+  - `locationName` = primeros dos segmentos de `display_name` de Nominatim; fallback: `Ubicación {lat}, {lng}` redondeados a 4 decimales.
+  - `latitude` / `longitude` se redondean a 4 decimales (como el mock) y **no se muestran** al usuario; solo el nombre resuelto y un pin en el mapa.
+  - Mientras corre el reverse geocoding, mostrar estado de carga en la card de ubicación.
+- **Trazabilidad:** FED-015 (mapa Leaflet); FED-022 (reemplazada); F-010 (`/activities/new`); ADR-034 (coords obligatorias en alta).
+- **Alternativas descartadas:** Buscador mock con lista fija (FED-015 HTML); geocoding determinístico (FED-022); CARTO Geocoding API (requiere key; los tiles CARTO no devuelven nombre al click); input manual de nombre sin mapa.
+- **Notas de uso Nominatim:** política de uso OSM — máx. ~1 req/s; solo en flujo de alta de actividad (bajo volumen en dev/TP). No cachear en backend en esta entrega.
+
+---
+
+## FED-027 — Wireframes HTML alineados a la SPA React (E2)
+
+- **Fecha:** 2026-08-31
+- **Estado:** aceptada
+- **Pantallas afectadas:** todas en `docs/frontend/design/`; referencia cruzada `tadc-2026-frontend/src/`
+- **Contexto:** La implementación React de E2 divergía del mock estático (calendario vs listado, notificaciones completas vs stub, detalle/votación sin hero ni grid). Se pidió que el wireframe refleje lo construido en React, no al revés.
+- **Decisión:**
+  - **`my-activities.html`:** listado ordenado por fecha (próxima → lejana) con cards (`ActivityCard`), filtros de **rol** (Todas / Organizo / Participo) y **estado** (Activas por defecto). Sin calendario.
+  - **`index.html`:** explorar con pills de tipo, barra de filtros (ubicación + fecha) y grid de cards.
+  - **`activity-detail.html`:** hero con badges + meta; grid 7/5 — participantes/capacidad, plazos concretos, pronóstico, card de votación abierta (link + alternativa manual organizador).
+  - **`voting.html`:** breadcrumb, fecha original, tiles de cierre/quórum, opciones con badges de origen (fecha original / sugerida clima / propuesta organizador), confirmar voto y resultados parciales con barras.
+  - **`activity-create.html`:** mapa Leaflet click-only + reverse Nominatim (FED-026); botón Cancelar como link texto.
+  - **`login.html` / `register.html`:** email + password; copy alineado a React.
+  - **`notifications.html`:** stub mínimo (“No tenés notificaciones nuevas”) como la SPA actual; diseño completo FED-016 queda para cuando F-014 tenga UI productiva.
+  - **`admin-stats.html`:** panel admin (F-017) con resumen, desglose por estado, métricas clima y notificaciones; enlace **Admin** en navbar de pantallas autenticadas *(en React solo visible si `role === 'ADMIN'`)*
+  - **`styles/main.css`:** bloque FED-027 (`.activity-card`, `.filters-toolbar`, `.detail-hero`, `.vote-option`, etc.).
+- **Trazabilidad:** F-010, F-015, F-013; repos `docs/frontend/design/` ↔ `tadc-2026-frontend/src/pages/`.
+- **Alternativas descartadas:** Forzar React a volver al calendario del mock original; mantener dos diseños distintos wireframe vs SPA.

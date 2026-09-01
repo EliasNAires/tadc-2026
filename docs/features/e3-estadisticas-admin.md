@@ -24,7 +24,10 @@ Panel admin con métricas agregadas: actividades por estado, usuarios, notificac
 - Export CSV
 
 ### Pendiente UI (wireframe)
-- Cards / métricas de **consultas clima** (`weatherObservations`) y **notificaciones** en `admin-stats.html` (hoy solo totales, activas, usuarios, reprogramadas y breakdown por estado)
+- ~~Cards / métricas de **consultas clima** y **notificaciones**~~ *(incluidas en wireframe 2026-08-31)*
+
+### Pendiente implementación
+- Pantalla React `/admin` consumiendo `GET /api/admin/statistics`
 
 ## Criterios de aceptación
 
@@ -89,7 +92,7 @@ Agregaciones read-only; `users.admin` fuente de verdad para acceso.
 
 ## Notas técnicas
 
-- Wireframe parcial: `admin-stats.html` (FED-008); completar métricas clima y notificaciones.
+- Wireframe: `admin-stats.html` (FED-008) — resumen, por estado, clima y notificaciones.
 - Seed dev: insertar un usuario con `role: "ADMIN"` directamente en BD.
 
 ## Trazabilidad
