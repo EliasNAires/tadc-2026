@@ -518,7 +518,7 @@ JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring 
 | Clima          | `GET /api/activities/{externalId}/weather`, `PUT /api/activities/{externalId}/weather-rules` |
 | Reprogramación | `PUT /api/activities/{externalId}/rescheduling-policy`, `POST /api/activities/{externalId}/rescheduling-options` |
 | Votaciones     | `GET /api/votings/open`, `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes`, `GET /api/votings/{externalId}/results` |
-| Notificaciones | `GET /api/users/me/notifications`, `PATCH /api/users/me/notifications/{externalId}/read`      |
+| Notificaciones | `GET /api/users/me/notifications`, `GET /api/users/me/notifications/unread-count`, `PATCH /api/users/me/notifications/{externalId}/read` |
 | Admin          | `GET /api/admin/statistics` — requiere `role: ADMIN` (authority `ROLE_ADMIN`)                 |
 
 

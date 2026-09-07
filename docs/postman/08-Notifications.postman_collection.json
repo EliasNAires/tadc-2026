@@ -64,6 +64,20 @@
 			"response": []
 		},
 		{
+			"name": "Get My Notifications - Unread Count",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/users/me/notifications/unread-count",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "users", "me", "notifications", "unread-count"]
+				},
+				"description": "Obtiene la cantidad total de notificaciones no leídas del usuario autenticado (para badge en navbar)."
+			},
+			"response": []
+		},
+		{
 			"name": "Get My Notifications - Read",
 			"request": {
 				"method": "GET",
