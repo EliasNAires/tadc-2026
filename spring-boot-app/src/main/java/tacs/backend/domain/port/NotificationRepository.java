@@ -20,6 +20,8 @@ public interface NotificationRepository {
 
 	List<Notification> findByUserIdAndRead(UUID userId, boolean read);
 
+	long countByUserIdAndRead(UUID userId, boolean read);
+
 	List<Notification> findByStatus(NotificationDeliveryStatus status);
 
 	/**
