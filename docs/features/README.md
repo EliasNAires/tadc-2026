@@ -18,7 +18,7 @@
 
 | Colección | Contenido embebido |
 |-----------|-------------------|
-| `users` | Perfil: `username`, `passwordHash`, `phone`, `email`, `externalId`, `admin` (boolean) |
+| `users` | Perfil: `username`, `passwordHash`, `phone`, `email`, `role` (`USER` \| `ADMIN`) |
 | `activities` | Reglas climáticas, política reprogramación, `participants[]` |
 | `votings` | `options[]` |
 | `votes` | — |
@@ -66,7 +66,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Done | HU-13; UI + Telegram stub (ADR-033); pendiente badge unread |
 | F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Done | HU-12; `GET /api/users/me/activities` + listado |
 | F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Draft | Cloud + compose local; proveedor pendiente |
-| F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Draft | HU-14; completar especificación UI |
+| F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Ready | HU-14; wireframe listo; stub API + React `/admin` pendientes |
 | F-018 | [e3-telegram-opcional.md](e3-telegram-opcional.md) | 3 | Draft | ADR-006 promoción |
 
 ## Orden de implementación
@@ -165,7 +165,6 @@ Mantener como **Pendiente UI** en la feature afectada hasta actualizar el HTML:
 |---------|-----|
 | F-012 | UI organizador: agregar alternativa manual |
 | F-014 | Badge unread en navbar |
-| F-017 | Métricas clima y notificaciones en admin |
 | F-006 / F-010 | Paginación y estados empty/loading/error pulidos en explorar (React: básico) |
 | F-008 / F-010 | Badges veredicto clima + estado UNAVAILABLE |
 | F-010 | Wireframe HTML: campos plazos/quórum + cancelar (React: ya implementado) |

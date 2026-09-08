@@ -2,51 +2,61 @@
 
 - **ID:** F-017
 - **Entrega:** 3
-- **Estado:** Draft
+- **Estado:** Ready
 - **Casos de uso:** `ObtenerEstadisticas` (HU-14)
-- **ADR relacionados:** ADR-014, ADR-015
+- **ADR relacionados:** ADR-006, ADR-014, ADR-028, ADR-038, ADR-040, ADR-041
 
 ## Descripción
 
-Panel admin con métricas agregadas: actividades por estado, usuarios, notificaciones, uso de API clima vía `weatherObservations`. Requiere un usuario con **`role: ADMIN`** (authority `ROLE_ADMIN`, resuelta desde base en cada request — ADR-038, ADR-041).
+Panel restringido para usuarios con **`role: ADMIN`** en base de datos. Expone métricas agregadas de uso de la plataforma (consigna §3.15): actividades creadas y por estado, actividades activas hoy, usuarios registrados, reprogramaciones recientes, consultas al servicio de clima (`weatherObservations`) y notificaciones emitidas.
+
+El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub** `{ "status": "ok" }` por agregaciones reales y agrega la pantalla React alineada al wireframe `admin-stats.html` (FED-008, FED-027).
 
 ## Alcance
 
 ### Incluye
-- `GET /api/admin/statistics` — guard `admin == true` en JWT
-- Agregaciones sobre colecciones existentes
-- Pantalla React `/admin/stats` (nav visible solo si `admin`)
-- Métricas: totales, por status, reprogramaciones recientes, observaciones clima, notificaciones *(consigna §3.15)*
+- `GET /api/admin/statistics` — JWT + authority `ROLE_ADMIN` (rol resuelto desde repositorio en cada request, ADR-041; no se confía en el claim `role` del token)
+- `AdminStatisticsQuery` / servicio de aplicación + DTO de respuesta camelCase
+- Agregaciones read-only sobre `activities`, `users`, `notifications`, `weatherObservations`
+- En MongoDB: preferir **Aggregation Framework** (`$match`, `$group`, `$count`) en el adaptador (ADR-028)
+- En memoria: conteos equivalentes en los repositorios existentes (misma forma de respuesta)
+- Pantalla React **`/admin`** — enlace **Admin** en navbar solo si `user.role === 'ADMIN'` (ya en `Header.tsx`; falta ruta y página)
+- Wireframe de referencia: `docs/frontend/design/admin-stats.html` — resumen, desglose por estado, clima y notificaciones
 
 ### No incluye
-- UI para promover usuarios a admin
-- Dashboards tiempo real
-- Export CSV
-
-### Pendiente UI (wireframe)
-- ~~Cards / métricas de **consultas clima** y **notificaciones**~~ *(incluidas en wireframe 2026-08-31)*
-
-### Pendiente implementación
-- Pantalla React `/admin` consumiendo `GET /api/admin/statistics`
+- UI ni API para promover usuarios a admin (solo BD / `mongosh`; ver `scripts/seed-demo-data.ps1`)
+- Dashboards en tiempo real, websockets ni auto-refresh
+- Export CSV / PDF
+- Métrica separada “canceladas por clima” (no hay flag dedicado en el modelo; quedan en `byStatus.CANCELADA` y en el historial de votaciones/monitor)
+- Gráficos interactivos (solo cards y listas como el wireframe)
 
 ## Criterios de aceptación
 
-- [ ] Usuario con `role: USER` → 403 `ADMIN_REQUIRED`
-- [ ] Usuario con `role: ADMIN` → 200 con payload de métricas
-- [ ] Conteos coherentes con datos seed/test (incluye clima y notificaciones)
-- [ ] Nav Admin oculto para usuarios no admin
-- [ ] OpenAPI documenta endpoint y requirement `admin`
+- [ ] `GET /api/admin/statistics` sin JWT → 401 `AUTHENTICATION_REQUIRED`
+- [ ] JWT de usuario con `role: USER` en BD → 403 `ADMIN_REQUIRED`
+- [ ] JWT de usuario con `role: ADMIN` en BD → 200 con payload completo camelCase
+- [ ] `activitiesTotal` = total de documentos en `activities`
+- [ ] `byStatus` incluye las cinco claves `PROPUESTA`, `CONFIRMADA`, `REPROGRAMADA`, `CANCELADA`, `FINALIZADA` (valor `0` si no hay)
+- [ ] `activitiesActiveToday` = actividades con `scheduledAt` en el **día calendario UTC actual** y `status` ∉ `{ CANCELADA, FINALIZADA }`
+- [ ] `rescheduledLast7d` = actividades con `status: REPROGRAMADA` y `updatedAt` ≥ instante UTC de hace 7 días
+- [ ] `usersTotal`, `weatherObservationsTotal`, `notificationsTotal` = conteos de sus colecciones
+- [ ] Conteos coherentes con datos de prueba (`scripts/seed-demo-data.ps1` + promoción admin en Mongo)
+- [ ] OpenAPI documenta el endpoint, el schema de respuesta y 401/403
+- [ ] Ruta `/admin` renderiza métricas; usuario no admin no ve enlace Admin y recibe 403 si accede por URL directa
+- [ ] Estados loading y error en la UI (mensaje amigable, sin detalles técnicos — FED-018)
 
 ## Backend (Java 21 / Spring Boot)
 
 | Elemento | Detalle |
 |----------|---------|
 | Endpoints | `GET /api/admin/statistics` |
-| Auth | JWT; validar claim booleano `admin` |
-| Capa | application (StatisticsQuery), infra (aggregations) |
-| Puertos | repositorios lectura |
+| Auth | JWT obligatorio; `SecurityConfig`: `/api/admin/**` → `hasRole("ADMIN")` (authority desde `User.role` en BD, ADR-038, ADR-041) |
+| Capa | application (`GetAdminStatisticsQuery` / `AdminStatisticsService`), api (`AdminController` + `AdminStatisticsResponse`), infra (agregaciones Mongo o conteos en memoria) |
+| Puertos | `ActivityRepository`, `UserRepository`, `NotificationRepository`, `WeatherObservationRepository` — métodos de conteo/agregación de solo lectura |
 | Scheduler | no |
 | Colección(es) | `activities`, `users`, `notifications`, `weatherObservations` |
+
+**Estado actual (E2):** `AdminController.statistics()` devuelve stub `{ "status": "ok" }`. F-017 lo reemplaza.
 
 ## Contratos API
 
@@ -54,49 +64,117 @@ Panel admin con métricas agregadas: actividades por estado, usuarios, notificac
 
 | | |
 |--|--|
-| **JWT** | sí — usuario con **`role: ADMIN`** |
-| **Request** | sin query/body |
-| **Response 200** | `{ "activitiesTotal", "activitiesActiveToday", "usersTotal", "rescheduledLast7d", "byStatus": { "PROPUESTA", "CONFIRMADA", "REPROGRAMADA", "CANCELADA", "FINALIZADA" }, "weatherObservationsTotal", "notificationsTotal" }` |
-| **Errores** | 401; 403 si `admin` es false |
+| **JWT** | sí — usuario con **`role: ADMIN`** resuelto desde repositorio |
+| **Request** | sin query ni body |
+| **Response 200** | ver ejemplo abajo |
+| **Errores** | 401 `AUTHENTICATION_REQUIRED`; 403 `ADMIN_REQUIRED` |
+
+**Response 200 (ejemplo):**
+
+```json
+{
+  "activitiesTotal": 142,
+  "activitiesActiveToday": 38,
+  "usersTotal": 891,
+  "rescheduledLast7d": 12,
+  "byStatus": {
+    "PROPUESTA": 45,
+    "CONFIRMADA": 67,
+    "REPROGRAMADA": 18,
+    "CANCELADA": 8,
+    "FINALIZADA": 4
+  },
+  "weatherObservationsTotal": 2847,
+  "notificationsTotal": 1203
+}
+```
+
+| Campo | Tipo | Definición |
+|-------|------|------------|
+| `activitiesTotal` | number | `count(activities)` |
+| `activitiesActiveToday` | number | `scheduledAt` en día UTC actual y `status` no cancelada ni finalizada |
+| `usersTotal` | number | `count(users)` |
+| `rescheduledLast7d` | number | `status = REPROGRAMADA` y `updatedAt` en ventana móvil de 7 días UTC |
+| `byStatus` | object | Conteo por cada valor de `Activity.status` |
+| `weatherObservationsTotal` | number | `count(weatherObservations)` — consultas persistidas por monitor y bajo demanda (F-012, F-008) |
+| `notificationsTotal` | number | `count(notifications)` — avisos generados (F-014) |
 
 ## Casos de uso (Given / When / Then)
 
-### ObtenerEstadisticas_admin — happy
+### ObtenerEstadisticas_sinJwt — error
 
-**Given** JWT con `admin` `true` y datos seed
-**When** `GET /api/admin/statistics`
-**Then** 200 camelCase (`activitiesTotal`, `byStatus`, `weatherObservationsTotal`, …)
+**Given** sin header `Authorization`  
+**When** `GET /api/admin/statistics`  
+**Then** 401 `AUTHENTICATION_REQUIRED`
 
 ### ObtenerEstadisticas_noAdmin — error
 
-**Given** JWT con `admin` `false`
-**When** GET admin/statistics
-**Then** 403
+**Given** JWT válido de un usuario con `role: USER` en BD  
+**When** `GET /api/admin/statistics`  
+**Then** 403 `ADMIN_REQUIRED`; body `{ "code": "ADMIN_REQUIRED", "message": "Se requiere acceso de administrador." }`
+
+### ObtenerEstadisticas_admin — happy
+
+**Given** JWT válido de un usuario con `role: ADMIN` en BD; existen actividades en varios estados, usuarios, notificaciones y observaciones de clima  
+**When** `GET /api/admin/statistics`  
+**Then** 200; body con todos los campos del contrato; `byStatus` suma coherente con `activitiesTotal`; enteros ≥ 0
+
+### ObtenerEstadisticas_coherenciaSeed — happy
+
+**Given** datos cargados con `scripts/seed-demo-data.ps1` y admin promovido en Mongo  
+**When** `GET /api/admin/statistics`  
+**Then** `usersTotal` ≥ 4; `activitiesTotal` ≥ 8; demás conteos consistentes con el estado de la BD
+
+### ObtenerEstadisticas_tokenAdminForged — error
+
+**Given** JWT con claim `role: ADMIN` pero el usuario en BD tiene `role: USER` (ADR-041)  
+**When** `GET /api/admin/statistics`  
+**Then** 403 `ADMIN_REQUIRED`
 
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
 |----------|---------|
-| Ruta(s) | `/admin/stats` |
-| Componentes | `AdminStatsPage`, `StatCard`, grids |
-| API consumida | `GET /api/admin/statistics` |
+| Ruta(s) | `/admin` — registrar en `App.tsx` (ruta protegida; coherente con `Header.tsx`) |
+| Componentes | `AdminStatsPage`; cards de resumen (4 métricas); lista `byStatus` con `StatusBadge`; tiles clima + notificaciones |
+| API consumida | `GET /api/admin/statistics` — header `Authorization: Bearer` |
+| Wireframe | `admin-stats.html` (FED-008, FED-027) |
+
+**Comportamiento UI:**
+
+- Título “Administración”; aviso de panel restringido (como wireframe).
+- Mapeo directo campo API → card (sin nombres de campo crudos en pantalla — FED-018).
+- Si 403: mensaje “No tenés permisos para ver esta sección” y link a Mis actividades.
+- Nav **Admin** visible solo si `isAdmin` (`AuthProvider`).
 
 ## Modelo de datos (desnormalizado)
 
-Agregaciones read-only; `users.admin` fuente de verdad para acceso.
+Solo lectura; no modifica documentos.
+
+| Colección | Uso en métricas |
+|-----------|-----------------|
+| `activities` | `activitiesTotal`, `activitiesActiveToday`, `rescheduledLast7d`, `byStatus` (`status`, `scheduledAt`, `updatedAt`) |
+| `users` | `usersTotal`; acceso admin vía campo `role` (`USER` \| `ADMIN`) |
+| `weatherObservations` | `weatherObservationsTotal` |
+| `notifications` | `notificationsTotal` |
+
+Promoción a admin: `db.users.updateOne({ email: "..." }, { $set: { role: "ADMIN" } })` — no hay campo `admin` booleano (ADR-038).
 
 ## Dependencias
 
-- **Features:** F-002, F-011, F-012, F-014, F-009
-- **Pendientes arquitectura:** —
+- **Features:** F-002 (guard admin), F-005/F-006 (actividades), F-011 (MongoDB / repos), F-012 (observaciones clima), F-014 (notificaciones), F-009 (shell React + navbar)
+- **Pendientes arquitectura:** — (proveedor cloud sigue en F-016; no bloquea esta feature en local)
 
 ## Notas técnicas
 
-- Wireframe: `admin-stats.html` (FED-008) — resumen, por estado, clima y notificaciones.
-- Seed dev: insertar un usuario con `role: "ADMIN"` directamente en BD.
+- Tests: extender `AuthControllerTest` (guard admin) + test de integración con datos seed y assert de conteos.
+- Repositorios: agregar métodos `count*()` o puerto `StatisticsRepository` si evita inflar cada repo; mantener agregaciones en infra (ADR-028).
+- **Memoria vs Mongo:** misma forma de respuesta; en E3 local con `docker compose` usar Mongo.
+- Datos demo: `scripts/seed-demo-data.ps1` + promoción admin (`mongosh`); password por defecto `password123`.
+- Wireframe completado 2026-08-31; implementación React pendiente.
 
 ## Trazabilidad
 
 | HU | Pantalla / flujo UI |
 |----|---------------------|
-| HU-14 | `admin-stats.html` |
+| HU-14 | `admin-stats.html` → `/admin` (`AdminStatsPage`) |
