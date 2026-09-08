@@ -63,7 +63,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-011 | [e2-adaptador-nosql.md](e2-adaptador-nosql.md) | 2 | Done | Persistencia MongoDB |
 | F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | Done | HU-08–09; ventana `warningAnticipation` (ADR-032); límites alternativas §10 (defaults E2) |
 | F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | Done | HU-10–11; empate → cancelar (ADR-030); pendiente UI KEEP |
-| F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Done | HU-13; UI + Telegram stub (ADR-033); pendiente badge unread |
+| F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Done | HU-13; UI + Telegram stub (ADR-033); badge unread (`unread-count`) |
 | F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Done | HU-12; `GET /api/users/me/activities` + listado |
 | F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Draft | Cloud + compose local; proveedor pendiente |
 | F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Ready | HU-14; wireframe listo; stub API + React `/admin` pendientes |
@@ -165,6 +165,7 @@ Mantener como **Pendiente UI** en la feature afectada hasta actualizar el HTML:
 |---------|-----|
 | F-012 | UI organizador: agregar alternativa manual |
 | F-014 | Badge unread en navbar |
+| F-017 | Métricas clima y notificaciones en admin |
 | F-006 / F-010 | Paginación y estados empty/loading/error pulidos en explorar (React: básico) |
 | F-008 / F-010 | Badges veredicto clima + estado UNAVAILABLE |
 | F-010 | Wireframe HTML: campos plazos/quórum + cancelar (React: ya implementado) |

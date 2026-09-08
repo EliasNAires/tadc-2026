@@ -18,6 +18,8 @@ interface SpringDataNotificationMongoRepository extends MongoRepository<Notifica
 
 	List<NotificationDocument> findByUserIdAndRead(UUID userId, boolean read);
 
+	long countByUserIdAndRead(UUID userId, boolean read);
+
 	List<NotificationDocument> findByStatus(NotificationDeliveryStatus status);
 
 	boolean existsByUserIdAndActivityIdAndTypeAndVotingId(

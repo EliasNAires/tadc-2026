@@ -86,6 +86,35 @@ class NotificationControllerTest {
 	}
 
 	@Test
+	void contarNoLeidas() throws Exception {
+		String token = register();
+		UUID activityExternalId = createActivity(token, "NotifCount", Instant.now().plus(5, ChronoUnit.DAYS));
+		Activity activity = activityRepository.findByExternalId(activityExternalId).orElseThrow();
+		UUID userId = userIdFromToken(token);
+
+		Notification unread1 = saveNotification(userId, activity.getId(), NotificationType.STARTING_SOON, false);
+		saveNotification(userId, activity.getId(), NotificationType.RESCHEDULED, false);
+		saveNotification(userId, activity.getId(), NotificationType.MAINTAINED, true);
+
+		mockMvc.perform(get("/api/users/me/notifications/unread-count")
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.unreadCount").value(2));
+
+		mockMvc.perform(patch("/api/users/me/notifications/{externalId}/read", unread1.getExternalId())
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk());
+
+		mockMvc.perform(get("/api/users/me/notifications/unread-count")
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.unreadCount").value(1));
+
+		mockMvc.perform(get("/api/users/me/notifications/unread-count"))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void marcarLeida() throws Exception {
 		String token = register();
 		UUID activityExternalId = createActivity(token, "NotifRead", Instant.now().plus(5, ChronoUnit.DAYS));

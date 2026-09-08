@@ -1,5 +1,6 @@
 package tacs.backend.infrastructure.persistence.mongodb;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
@@ -63,6 +64,17 @@ public class MongoActivityRepository implements ActivityRepository {
 	@Override
 	public List<Activity> findAll() {
 		return StreamSupport.stream(springData.findAll().spliterator(), false)
+			.map(DocumentMapper::toDomain)
+			.toList();
+	}
+
+	@Override
+	public List<Activity> findByStatusInAndScheduledAtBetween(
+		List<ActivityStatus> statuses,
+		Instant from,
+		Instant to
+	) {
+		return springData.findByStatusInAndScheduledAtBetween(statuses, from, to).stream()
 			.map(DocumentMapper::toDomain)
 			.toList();
 	}

@@ -24,6 +24,7 @@ import tacs.backend.api.dto.response.ItemsResponse;
 import tacs.backend.api.dto.response.MarkNotificationReadResponse;
 import tacs.backend.api.dto.response.MarkNotificationsReadResponse;
 import tacs.backend.api.dto.response.NotificationItemResponse;
+import tacs.backend.api.dto.response.UnreadCountResponse;
 import tacs.backend.application.service.NotificationService;
 import tacs.backend.domain.model.User;
 import tacs.backend.infrastructure.security.CurrentUser;
@@ -70,6 +71,22 @@ public class NotificationController {
 			))
 			.toList();
 		return new ItemsResponse<>(items);
+	}
+
+	@GetMapping("/unread-count")
+	@Operation(summary = "Obtener cantidad de notificaciones no leídas del usuario autenticado")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Cantidad de notificaciones no leidas"),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
+	public UnreadCountResponse unreadCount(@CurrentUser User user) {
+		long count = notificationService.countUnread(user.getId());
+		return new UnreadCountResponse(count);
 	}
 
 	@PatchMapping("/{externalId}/read")

@@ -16,6 +16,7 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 - Modelo `Notification`: tipo, payload, `userId`, leída/no leída, `sentAt`
 - Emisión desde casos de uso (monitor, cierre votación, recordatorios, cancelación manual)
 - `GET /api/users/me/notifications` — JWT; query `read=false|true` (default no leídas)
+- `GET /api/users/me/notifications/unread-count` — JWT; conteo de no leídas para badge en navbar
 - `PATCH /api/users/me/notifications/{externalId}/read` y marcado masivo de seleccionadas mediante `POST /api/users/me/notifications/read`
 - `NotificationDeliveryJob` — entrega in-app inmediata; Telegram vía adaptador (F-018)
 - Puerto `NotificationChannel` con `InAppChannel` (E2) y `TelegramChannel` (E3)
@@ -25,30 +26,28 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 - Push móvil
 - Email
 
-### Pendiente UI (wireframe)
-- Badge de no leídas en el navbar / header
-
 ## Criterios de aceptación
 
 - [x] Clima desfavorable genera notificación para cada participante
 - [x] Apertura votación notifica participantes
 - [x] Reprogramación, **mantener fecha** o cancelación notifica participantes
+- [x] Actividad próxima a empezar (1 hora antes) notifica participantes (`STARTING_SOON`)
 - [x] Listado filtrable por leída/no leída; default no leídas
+- [x] Conteo de no leídas para badge de navbar (`GET /api/users/me/notifications/unread-count`)
 - [x] Marcar leída (una o seleccionadas) persiste estado
 - [x] No duplicar notificación idéntica (idempotencia)
 - [x] CTAs: Ver actividad / Ir a votar / sin acción si cancelada
-  - Nota: badge unread en navbar pendiente UI
 
 ## Backend (Java 21 / Spring Boot)
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | `GET /api/users/me/notifications`, `PATCH /api/users/me/notifications/{externalId}/read`, `POST /api/users/me/notifications/read` |
+| Endpoints | `GET /api/users/me/notifications`, `GET /api/users/me/notifications/unread-count`, `PATCH /api/users/me/notifications/{externalId}/read`, `POST /api/users/me/notifications/read` |
 | Auth | JWT; `me` = `sub` del token |
-| Capa | application, scheduler (Notificador), infra (`InAppChannel`; `TelegramChannel` en F-018) |
-| Puertos | `NotificationRepository`, `NotificationChannel` |
-| Scheduler | **sí** — entrega/reintentos si canal externo |
-| Colección(es) | `notifications` |
+| Capa | application, scheduler (`ActivityReminderJob`, `NotificationDeliveryJob`), infra (`InAppChannel`; `TelegramChannel` en F-018) |
+| Puertos | `NotificationRepository`, `NotificationChannel`, `ActivityRepository` |
+| Scheduler | **sí** — `ActivityReminderJob` (recordatorio `STARTING_SOON` 1h antes, cada 5 min), `NotificationDeliveryJob` (entrega) |
+| Colección(es) | `notifications`, `activities` |
 
 ## Contratos API
 
@@ -62,6 +61,15 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 | **Errores** | 401 |
 
 `type`: `STARTING_SOON`, `RESCHEDULED`, `MAINTAINED`, `CANCELLED`, `UNFAVORABLE_WEATHER`, `VOTING_OPENED`. CTA: Ver actividad / Ir a votar / sin acción si cancelada. `MAINTAINED` → Ver actividad.
+
+### `GET /api/users/me/notifications/unread-count`
+
+| | |
+|--|--|
+| **JWT** | sí — `me` = `sub` |
+| **Request** | header Bearer; sin query ni body |
+| **Response 200** | `{ "unreadCount": 3 }` |
+| **Errores** | 401 |
 
 ### `PATCH /api/users/me/notifications/{externalId}/read`
 
@@ -89,6 +97,12 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 **When** `GET /api/users/me/notifications` (default `read=false`)
 **Then** 200 solo no leídas; camelCase; `cta` según `type`
 
+### ContarNoLeidas — happy
+
+**Given** JWT y usuario con 2 notificaciones no leídas y 1 leída
+**When** `GET /api/users/me/notifications/unread-count`
+**Then** 200 `{ "unreadCount": 2 }`
+
 ### MarcarLeida — happy
 
 **Given** una notificación del usuario
@@ -101,13 +115,25 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 **When** se emite el evento de notificación
 **Then** un documento por participante; idempotente si el job reintenta
 
+### RecordatorioActividadPorEmpezar — happy
+
+**Given** una actividad en estado CONFIRMADA o REPROGRAMADA con fecha de inicio dentro de los próximos 60 minutos
+**When** el job `ActivityReminderJob` ejecuta su tick
+**Then** se emite una notificación de tipo `STARTING_SOON` con `cta: "VIEW_ACTIVITY"` a cada participante; sucesivas ejecuciones son idempotentes
+
+### RecordatorioActividadPorEmpezar — ignorarSiLejanaOCancelada
+
+**Given** actividades en estado CANCELADA o con fecha de inicio a más de 1 hora en el futuro
+**When** el job `ActivityReminderJob` ejecuta su tick
+**Then** no se emite ninguna notificación de recordatorio
+
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/me/notifications` |
-| Componentes | `NotificationsPage`, `NotificationItem`, filtro leídas, selección + marcar leídas; **pendiente:** badge unread en header |
-| API consumida | `GET /api/users/me/notifications`, `PATCH /api/users/me/notifications/{externalId}/read`, `POST /api/users/me/notifications/read` |
+| Componentes | `NotificationsPage`, `NotificationItem`, filtro leídas, selección + marcar leídas, badge unread en header |
+| API consumida | `GET /api/users/me/notifications`, `GET /api/users/me/notifications/unread-count`, `PATCH /api/users/me/notifications/{externalId}/read`, `POST /api/users/me/notifications/read` |
 
 ## Modelo de datos (desnormalizado)
 
