@@ -1,11 +1,13 @@
 package tacs.backend.domain.port;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.ActivityStatus;
 
 public interface ActivityRepository {
 
@@ -16,6 +18,12 @@ public interface ActivityRepository {
 	Optional<Activity> findByExternalId(UUID externalId);
 
 	List<Activity> findAll();
+
+	List<Activity> findByStatusInAndScheduledAtBetween(
+		List<ActivityStatus> statuses,
+		Instant from,
+		Instant to
+	);
 
 	List<Activity> findActivitiesByParticipantUserId(UUID userId);
 
