@@ -85,6 +85,10 @@ public class NotificationService {
 			.toList();
 	}
 
+	public long countUnread(UUID userId) {
+		return notificationRepository.countByUserIdAndRead(userId, false);
+	}
+
 	public NotificationItem markRead(UUID externalId, UUID userId) {
 		Notification notification = requireOwned(externalId, userId);
 		notification.setRead(true);

@@ -62,6 +62,14 @@ public class InMemoryNotificationRepository implements NotificationRepository {
 	}
 
 	@Override
+	public long countByUserIdAndRead(UUID userId, boolean read) {
+		return byId.values().stream()
+			.filter(notification -> userId.equals(notification.getUserId()))
+			.filter(notification -> notification.isRead() == read)
+			.count();
+	}
+
+	@Override
 	public List<Notification> findByStatus(NotificationDeliveryStatus status) {
 		return byId.values().stream()
 			.filter(notification -> notification.getStatus() == status)

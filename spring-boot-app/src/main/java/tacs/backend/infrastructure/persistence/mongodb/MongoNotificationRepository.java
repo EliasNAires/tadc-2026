@@ -57,6 +57,11 @@ public class MongoNotificationRepository implements NotificationRepository {
 	}
 
 	@Override
+	public long countByUserIdAndRead(UUID userId, boolean read) {
+		return springData.countByUserIdAndRead(userId, read);
+	}
+
+	@Override
 	public List<Notification> findByStatus(NotificationDeliveryStatus status) {
 		return springData.findByStatus(status).stream()
 			.map(DocumentMapper::toDomain)
