@@ -1,5 +1,6 @@
 package tacs.backend.infrastructure.persistence.memory;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -71,6 +72,19 @@ public class InMemoryActivityRepository implements ActivityRepository {
 	@Override
 	public List<Activity> findAll() {
 		return new ArrayList<>(byId.values());
+	}
+
+	@Override
+	public List<Activity> findByStatusInAndScheduledAtBetween(
+		List<ActivityStatus> statuses,
+		Instant from,
+		Instant to
+	) {
+		return byId.values().stream()
+			.filter(a -> statuses.contains(a.getStatus()))
+			.filter(a -> a.getScheduledAt() != null)
+			.filter(a -> !a.getScheduledAt().isBefore(from) && !a.getScheduledAt().isAfter(to))
+			.toList();
 	}
 
 	@Override
