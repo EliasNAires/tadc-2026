@@ -30,7 +30,6 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 
 ### Pendiente UI (wireframe)
 - Estados loading / error / empty en explorar y flujos core *(React: carga básica; wireframe con datos mock estáticos)*
-- UI de paginación en explorar (API ya tiene `page`/`size` en F-006)
 - Badges de veredicto climático 3 estados y `UNAVAILABLE` en detalle *(parcial en wireframe FED-020/FED-027)*
 - Acción **cancelar actividad** (organizador) en detalle *(React: implementada; falta bloque en HTML wireframe)*
 - Bandeja de notificaciones completa FED-016 *(wireframe y React: stub mínimo hasta UI F-014)*
@@ -107,7 +106,7 @@ Formularios mapean a documento `activities` embebido (reglas + política); lat/l
 
 - Wireframes: `login.html`, `register.html`, `index.html`, `activity-create.html`, `activity-detail.html`, `activity-join.html`.
 - FEDs: 004, 005, 006, 012–015.
-- SPA: `tadc-2026-frontend` — pantallas core implementadas contra API E1; Pendiente UI wireframe permanece (paginación, polish empty/loading, badges clima).
+- SPA: `tadc-2026-frontend` — pantallas core implementadas contra API E1; Pendiente UI wireframe permanece (polish empty/loading, badges clima). Paginación de explorar: wireframe FED-029; React sigue en `page=0`.
 
 ## Trazabilidad
 

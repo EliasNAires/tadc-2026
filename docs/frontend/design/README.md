@@ -16,14 +16,15 @@ HTML estático navegable según [`../brandbook.md`](../brandbook.md). Logos: [`.
 |---------|-----------|-------------------|
 | [`login.html`](login.html) | Login (sidebar marca + formulario) | `/login` |
 | [`register.html`](register.html) | Registro (mismo layout) | `/signup` |
-| [`my-activities.html`](my-activities.html) | Listado de mis actividades (filtros rol + estado) | `/me/activities` |
-| [`index.html`](index.html) | Explorar / buscar con pills y grid | `/` |
+| [`my-activities.html`](my-activities.html) | Listado de mis actividades (filtros rol + estado + paginación) | `/me/activities` |
+| [`index.html`](index.html) | Explorar / buscar con pills, grid y paginación | `/` |
 | [`activity-create.html`](activity-create.html) | Crear actividad (mapa Leaflet click-only) | `/activities/new` |
 | [`activity-detail.html`](activity-detail.html) | Detalle, clima, plazos, votación | `/activities/:id` |
 | [`activity-join.html`](activity-join.html) | Landing de invitación | `/activities/:id/join` |
 | [`voting.html`](voting.html) | Votación de alternativas | `/votings/:id` |
 | [`notifications.html`](notifications.html) | Bandeja (stub mínimo, como React hoy) | `/me/notifications` |
 | [`admin-stats.html`](admin-stats.html) | Panel admin: métricas agregadas (F-017) | `/admin` *(React pendiente)* |
+| [`admin-users.html`](admin-users.html) | Panel admin: asignar/quitar administradores (F-019) | `/admin/users` *(React pendiente)* |
 
 Navbar: logo | Mis Actividades · Explorar · Notificaciones · **Admin** | username → popover (cerrar sesión).
 
@@ -35,6 +36,7 @@ flowchart TD
   register[register.html] --> list
   list --> create[activity-create.html]
   list --> admin[admin-stats.html]
+  admin --> adminUsers[admin-users.html]
   list --> explore[index.html]
   list --> notif[notifications.html]
   explore --> detail[activity-detail.html]

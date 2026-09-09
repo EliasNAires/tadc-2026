@@ -48,6 +48,8 @@ Reglas:
 |------|--------|-----------|----------|
 | 401 | `INVALID_CREDENTIALS` | Email inexistente o contraseña incorrecta. No se distingue cuál falló. | F-002 |
 | 409 | `USER_ALREADY_EXISTS` | Ya existe un usuario con ese `email` (comparación case-insensitive). Mensaje: `Este email ya está registrado.` | F-002 |
+| 404 | `USER_NOT_FOUND` | No existe el usuario identificado por `id`. | F-019 |
+| 409 | `CANNOT_CHANGE_OWN_ROLE` | Un administrador intenta cambiar su propio `role`. Mensaje: `No podés cambiar tu propio permiso.` | F-019 |
 | 401 | `INVALID_TELEGRAM_SECRET` | El webhook recibe un secreto de Telegram ausente o incorrecto. | F-018 |
 
 ## Actividades y participantes
@@ -106,6 +108,8 @@ Reglas:
 | `PATCH /api/users/me/notifications/{externalId}/read` | `NOTIFICATION_NOT_FOUND` |
 | `POST /api/users/me/notifications/read` | `VALIDATION_ERROR`, `NOTIFICATION_NOT_FOUND` |
 | `GET /api/admin/statistics` | `ADMIN_REQUIRED` |
+| `GET /api/admin/users` | `ADMIN_REQUIRED`, `INVALID_QUERY_PARAMETER` |
+| `PATCH /api/admin/users/{id}/role` | `ADMIN_REQUIRED`, `VALIDATION_ERROR`, `USER_NOT_FOUND`, `CANNOT_CHANGE_OWN_ROLE` |
 | `POST /api/telegram/webhook` | `VALIDATION_ERROR`, `INVALID_TELEGRAM_SECRET` |
 
 Además de los códigos propios, todo endpoint protegido puede responder `AUTHENTICATION_REQUIRED`. Cualquier endpoint funcional puede responder `INTERNAL_ERROR` ante un fallo inesperado.

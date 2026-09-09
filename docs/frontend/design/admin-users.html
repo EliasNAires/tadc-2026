@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usuarios — Administración — PlanCast</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand-logo" href="my-activities.html" title="PlanCast">
+        <img src="../brand/logo-navbar.png" alt="PlanCast">
+      </a>
+      <nav class="nav-center" aria-label="Principal">
+        <a href="my-activities.html">Mis Actividades</a>
+        <a href="index.html">Explorar</a>
+        <a href="notifications.html">Notificaciones</a>
+        <a href="admin-stats.html" aria-current="page">Admin</a>
+      </nav>
+      <div class="nav-right">
+        <button type="button" class="username-btn" id="user-menu-open" aria-haspopup="true" aria-controls="user-menu" aria-expanded="false">admin</button>
+        <div class="user-popover" id="user-menu" role="menu">
+          <p class="user-popover-name">admin</p>
+          <a class="user-popover-item" href="login.html" role="menuitem"><span>Cerrar sesión</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Usuarios</h1>
+        <p class="lead" style="margin: 0.25rem 0 0;">Asigná o quitá el acceso de administrador.</p>
+      </div>
+    </div>
+
+    <nav class="admin-subnav" aria-label="Secciones de administración">
+      <a href="admin-stats.html">Estadísticas</a>
+      <a href="admin-users.html" aria-current="page">Usuarios</a>
+    </nav>
+
+    <div class="alert alert-info" role="status" style="margin-bottom: 1.5rem;">
+      Solo administradores pueden gestionar estos permisos. No podés cambiar tu propio acceso.
+    </div>
+
+    <div class="filters-toolbar">
+      <div class="filter-inline">
+        <label for="user-search" class="filter-label">Buscar:</label>
+        <input type="search" id="user-search" class="filter-input" placeholder="Nombre o email" autocomplete="off">
+      </div>
+
+      <span class="filter-divider" aria-hidden="true"></span>
+
+      <div class="filter-inline">
+        <span class="filter-label">Permiso:</span>
+        <div class="filter-pills" role="tablist" aria-label="Filtrar por permiso">
+          <button type="button" class="filter-pill is-active" data-role-filter="all" aria-pressed="true">Todos</button>
+          <button type="button" class="filter-pill" data-role-filter="ADMIN" aria-pressed="false">Administradores</button>
+          <button type="button" class="filter-pill" data-role-filter="USER" aria-pressed="false">Usuarios</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="card form-group">
+      <h2>Listado</h2>
+      <p class="card-description" id="users-count">9 personas registradas</p>
+      <p class="empty-hint" id="users-empty" hidden>No hay personas que coincidan con la búsqueda.</p>
+      <ul class="admin-user-list" id="users-list">
+        <li class="admin-user-row" data-role="ADMIN" data-self="true" data-search="admin admin@example.com">
+          <div class="admin-user-meta">
+            <p class="admin-user-name">admin</p>
+            <p class="admin-user-email">admin@example.com</p>
+          </div>
+          <div class="admin-user-actions">
+            <span class="badge badge-admin" data-role-badge>Administrador</span>
+            <span class="admin-user-self">Sos vos</span>
+          </div>
+        </li>
+        <li class="admin-user-row" data-role="ADMIN" data-search="juan_fut juan@example.com">
+          <div class="admin-user-meta">
+            <p class="admin-user-name">juan_fut</p>
+            <p class="admin-user-email">juan@example.com</p>
+          </div>
+          <div class="admin-user-actions">
+            <span class="badge badge-admin" data-role-badge>Administrador</span>
+            <button type="button" class="btn btn-outline" data-role-action>Quitar administrador</button>
+          </div>
+        </li>
+        <li class="admin-user-row" data-role="USER" data-search="maria_outdoor maria@example.com">
+          <div class="admin-user-meta">
+            <p class="admin-user-name">maria_outdoor</p>
+            <p class="admin-user-email">maria@example.com</p>
+          </div>
+          <div class="admin-user-actions">
+            <span class="badge badge-user" data-role-badge>Usuario</span>
+            <button type="button" class="btn btn-primary" data-role-action>Hacer administrador</button>
+          </div>
+        </li>
+        <li class="admin-user-row" data-role="USER" data-search="eze_runner eze@example.com">
+          <div class="admin-user-meta">
+            <p class="admin-user-name">eze_runner</p>
+            <p class="admin-user-email">eze@example.com</p>
+          </div>
+          <div class="admin-user-actions">
+            <span class="badge badge-user" data-role-badge>Usuario</span>
+            <button type="button" class="btn btn-primary" data-role-action>Hacer administrador</button>
+          </div>
+        </li>
+        <li class="admin-user-row" data-role="USER" data-search="ana.perez ana.perez@example.com">
+          <div class="admin-user-meta">
+            <p class="admin-user-name">ana.perez</p>
+            <p class="admin-user-email">ana.perez@example.com</p>
+          </div>
+          <div class="admin-user-actions">
+            <span class="badge badge-user" data-role-badge>Usuario</span>
+            <button type="button" class="btn btn-primary" data-role-action>Hacer administrador</button>
+          </div>
+        </li>
+        <li class="admin-user-row" data-role="USER" data-search="lucia_bike lucia@example.com">
+          <div class="admin-user-meta">
+            <p class="admin-user-name">lucia_bike</p>
+            <p class="admin-user-email">lucia@example.com</p>
+          </div>
+          <div class="admin-user-actions">
+            <span class="badge badge-user" data-role-badge>Usuario</span>
+            <button type="button" class="btn btn-primary" data-role-action>Hacer administrador</button>
+          </div>
+        </li>
+        <li class="admin-user-row" data-role="USER" data-search="tomas_climb tomas@example.com">
+          <div class="admin-user-meta">
+            <p class="admin-user-name">tomas_climb</p>
+            <p class="admin-user-email">tomas@example.com</p>
+          </div>
+          <div class="admin-user-actions">
+            <span class="badge badge-user" data-role-badge>Usuario</span>
+            <button type="button" class="btn btn-primary" data-role-action>Hacer administrador</button>
+          </div>
+        </li>
+        <li class="admin-user-row" data-role="ADMIN" data-search="nico_surf nico@example.com">
+          <div class="admin-user-meta">
+            <p class="admin-user-name">nico_surf</p>
+            <p class="admin-user-email">nico@example.com</p>
+          </div>
+          <div class="admin-user-actions">
+            <span class="badge badge-admin" data-role-badge>Administrador</span>
+            <button type="button" class="btn btn-outline" data-role-action>Quitar administrador</button>
+          </div>
+        </li>
+        <li class="admin-user-row" data-role="USER" data-search="sofia_yoga sofia@example.com">
+          <div class="admin-user-meta">
+            <p class="admin-user-name">sofia_yoga</p>
+            <p class="admin-user-email">sofia@example.com</p>
+          </div>
+          <div class="admin-user-actions">
+            <span class="badge badge-user" data-role-badge>Usuario</span>
+            <button type="button" class="btn btn-primary" data-role-action>Hacer administrador</button>
+          </div>
+        </li>
+      </ul>
+      <nav class="pagination" id="users-pagination" aria-label="Paginación del listado">
+        <p class="pagination-status" id="users-page-status">Página 1 de 3</p>
+        <div class="pagination-actions">
+          <button type="button" class="btn btn-outline" id="users-page-prev" disabled>Anterior</button>
+          <button type="button" class="btn btn-outline" id="users-page-next">Siguiente</button>
+        </div>
+      </nav>
+    </section>
+  </main>
+  <script src="scripts/user-menu.js"></script>
+  <script src="scripts/admin-users.js"></script>
+</body>
+</html>

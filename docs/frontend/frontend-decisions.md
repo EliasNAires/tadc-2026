@@ -214,6 +214,7 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Decisión:** Pantalla `admin-stats.html` con alerta informativa; en React ocultar enlace Admin si `admin !== true`. Promoción a admin solo vía base de datos.
 - **Trazabilidad:** HU-14; ADR-015; F-017.
 - **Alternativas descartadas:** Mezclar stats en listado público; UI de promoción admin.
+- **Nota:** la UI de promoción quedó cubierta por FED-028 / F-019. El primer admin de un entorno vacío sigue creándose por seed.
 
 ---
 
@@ -355,8 +356,8 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Pantallas afectadas:** todas en `docs/frontend/design/`; referencia cruzada `tadc-2026-frontend/src/`
 - **Contexto:** La implementación React de E2 divergía del mock estático (calendario vs listado, notificaciones completas vs stub, detalle/votación sin hero ni grid). Se pidió que el wireframe refleje lo construido en React, no al revés.
 - **Decisión:**
-  - **`my-activities.html`:** listado ordenado por fecha (próxima → lejana) con cards (`ActivityCard`), filtros de **rol** (Todas / Organizo / Participo) y **estado** (Activas por defecto). Sin calendario.
-  - **`index.html`:** explorar con pills de tipo, barra de filtros (ubicación + fecha) y grid de cards.
+  - **`my-activities.html`:** listado ordenado por fecha (próxima → lejana) con cards (`ActivityCard`), filtros de **rol** (Todas / Organizo / Participo) y **estado** (Activas por defecto). Sin calendario. Paginación: FED-029.
+  - **`index.html`:** explorar con pills de tipo, barra de filtros (ubicación + fecha) y grid de cards. Paginación: FED-029.
   - **`activity-detail.html`:** hero con badges + meta; grid 7/5 — participantes/capacidad, plazos concretos, pronóstico, card de votación abierta (link + alternativa manual organizador).
   - **`voting.html`:** breadcrumb, fecha original, tiles de cierre/quórum, opciones con badges de origen (fecha original / sugerida clima / propuesta organizador), confirmar voto y resultados parciales con barras.
   - **`activity-create.html`:** mapa Leaflet click-only + reverse Nominatim (FED-026); botón Cancelar como link texto.
@@ -366,3 +367,34 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
   - **`styles/main.css`:** bloque FED-027 (`.activity-card`, `.filters-toolbar`, `.detail-hero`, `.vote-option`, etc.).
 - **Trazabilidad:** F-010, F-015, F-013; repos `docs/frontend/design/` ↔ `tadc-2026-frontend/src/pages/`.
 - **Alternativas descartadas:** Forzar React a volver al calendario del mock original; mantener dos diseños distintos wireframe vs SPA.
+
+---
+
+## FED-028 — Gestión de administradores en el panel admin
+
+- **Fecha:** 2026-09-08
+- **Estado:** aceptada
+- **Pantallas afectadas:** `admin-users.html`, `admin-stats.html` (subnav)
+- **Contexto:** F-017 deja fuera la promoción de usuarios. Se pidió una pantalla usable solo por administradores para asignar o quitar ese permiso, con wireframe en `docs/frontend/`.
+- **Decisión:**
+  - Nueva pantalla `admin-users.html` (React: `/admin/users`) con listado de personas, búsqueda por nombre/email, pills Todos / Administradores / Usuarios y paginación (Anterior / Siguiente). El mock usa 4 por página para mostrar el control; la API default es `size=20` (F-019).
+  - Acciones “Hacer administrador” y “Quitar administrador”. La fila de la persona autenticada no tiene acción (“Sos vos”).
+  - Subnav **Estadísticas | Usuarios** compartido con `admin-stats.html`. El enlace **Admin** de la navbar sigue yendo a estadísticas.
+  - Copy en español de producto (“Administrador”, “Usuario”); sin nombres de campo ni rutas.
+- **Trazabilidad:** F-019; F-017; ADR-038; ADR-041.
+- **Alternativas descartadas:** Mezclar la gestión en la misma vista de métricas; permitir que un admin se quite el permiso a sí mismo; alta de usuarios desde el panel.
+
+---
+
+## FED-029 — Paginación en listados (Explorar, Mis actividades, Admin usuarios)
+
+- **Fecha:** 2026-09-08
+- **Estado:** aceptada
+- **Pantallas afectadas:** `index.html`, `my-activities.html`, `admin-users.html`
+- **Contexto:** F-006 ya pagina en API (`page`/`size`); el wireframe de explorar no tenía controles. Se pidió el mismo patrón en Explorar, Mis actividades y Usuarios admin.
+- **Decisión:**
+  - Control **Anterior / Siguiente** + “Página N de M”, oculto si el resultado entra en una sola página.
+  - El mock usa 4 ítems por página para poder ejercitar el control; la API de explorar y de admin usuarios default es `size=20`.
+  - Mis actividades muestra el mismo control; `GET /api/users/me/activities` hoy devuelve el listado completo.
+- **Trazabilidad:** F-006, F-010, F-015, F-019; FED-027; FED-028.
+- **Alternativas descartadas:** Números de página sueltos; paginación solo en Explorar.

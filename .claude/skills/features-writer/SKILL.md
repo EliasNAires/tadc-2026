@@ -223,7 +223,7 @@ Usar como guía al crear features; numerar `F-001`, `F-002`, … secuencialmente
 |--------------------|-----|------|
 | Despliegue cloud + local reproducible | — | Contenedor, env vars |
 | Estadísticas admin | HU-14 | `weatherObservations` |
-| Telegram (opcional promoción) | — | ADR-006 |
+| Canal Telegram (Bot API) | HU-05–07, HU-12–13 | ADR-006, ADR-033 |
 
 ---
 

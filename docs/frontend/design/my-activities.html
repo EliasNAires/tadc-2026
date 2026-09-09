@@ -127,7 +127,115 @@
         </div>
         <div class="activity-card-footer">Ver detalle →</div>
       </a>
+
+      <a class="activity-card" href="activity-detail.html" data-role="organizer" data-status="PROPUESTA">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-propuesta">Propuesta</span>
+              <span class="activity-pill">Organizo</span>
+              <span class="activity-pill">Techada</span>
+            </div>
+            <span class="activity-card-count">10/12</span>
+          </div>
+          <h3 class="activity-card-title">Yoga en Palermo</h3>
+          <div class="activity-card-meta">
+            <span>Lun 25 ago · 19:00</span>
+            <span>Palermo, CABA</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>eze_runner</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html" data-role="participant" data-status="CONFIRMADA">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-confirmada">Confirmada</span>
+              <span class="activity-pill">Participo</span>
+              <span class="activity-pill">Aire libre</span>
+            </div>
+            <span class="activity-card-count">3/20</span>
+          </div>
+          <h3 class="activity-card-title">Bici por la Costanera</h3>
+          <div class="activity-card-meta">
+            <span>Mar 26 ago · 09:00</span>
+            <span>Puerto Madero</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>lucia_bike</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html" data-role="organizer" data-status="REPROGRAMADA">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-reprogramada">Reprogramada</span>
+              <span class="activity-pill">Organizo</span>
+              <span class="activity-pill">Techada</span>
+            </div>
+            <span class="activity-card-count">5/8</span>
+          </div>
+          <h3 class="activity-card-title">Escalada indoor</h3>
+          <div class="activity-card-meta">
+            <span>Jue 28 ago · 20:00</span>
+            <span>Villa Crespo</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>eze_runner</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html" data-role="organizer" data-status="CANCELADA">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-cancelada">Cancelada</span>
+              <span class="activity-pill">Organizo</span>
+              <span class="activity-pill">Aire libre</span>
+            </div>
+            <span class="activity-card-count">0/16</span>
+          </div>
+          <h3 class="activity-card-title">Vóley playa en Palermo</h3>
+          <div class="activity-card-meta">
+            <span>Mié 27 ago · 18:00</span>
+            <span>Palermo, CABA</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>eze_runner</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html" data-role="participant" data-status="FINALIZADA">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-finalizada">Finalizada</span>
+              <span class="activity-pill">Participo</span>
+              <span class="activity-pill">Mixta</span>
+            </div>
+            <span class="activity-card-count">12/25</span>
+          </div>
+          <h3 class="activity-card-title">Picnic en los Bosques</h3>
+          <div class="activity-card-meta">
+            <span>Vie 15 ago · 16:00</span>
+            <span>Bosques de Palermo</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>ana.perez</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
     </div>
+    <p class="empty-hint" id="my-activities-empty" hidden>No hay actividades que coincidan con los filtros.</p>
+    <nav class="pagination" id="my-activities-pagination" aria-label="Paginación del listado">
+      <p class="pagination-status" id="my-activities-page-status">Página 1 de 2</p>
+      <div class="pagination-actions">
+        <button type="button" class="btn btn-outline" id="my-activities-page-prev" disabled>Anterior</button>
+        <button type="button" class="btn btn-outline" id="my-activities-page-next">Siguiente</button>
+      </div>
+    </nav>
   </main>
   <script src="scripts/user-menu.js"></script>
   <script src="scripts/my-activities.js"></script>

@@ -24,7 +24,7 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 - Wireframe de referencia: `docs/frontend/design/admin-stats.html` — resumen, desglose por estado, clima y notificaciones
 
 ### No incluye
-- UI ni API para promover usuarios a admin (solo BD / `mongosh`; ver `scripts/seed-demo-data.ps1`)
+- Gestión de roles de administrador (F-019)
 - Dashboards en tiempo real, websockets ni auto-refresh
 - Export CSV / PDF
 - Métrica separada “canceladas por clima” (no hay flag dedicado en el modelo; quedan en `byStatus.CANCELADA` y en el historial de votaciones/monitor)
@@ -136,7 +136,7 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/admin` — registrar en `App.tsx` (ruta protegida; coherente con `Header.tsx`) |
-| Componentes | `AdminStatsPage`; cards de resumen (4 métricas); lista `byStatus` con `StatusBadge`; tiles clima + notificaciones |
+| Componentes | `AdminStatsPage`; `AdminSubnav` compartido con F-019 (Estadísticas \| Usuarios); cards de resumen (4 métricas); lista `byStatus` con `StatusBadge`; tiles clima + notificaciones |
 | API consumida | `GET /api/admin/statistics` — header `Authorization: Bearer` |
 | Wireframe | `admin-stats.html` (FED-008, FED-027) |
 
@@ -158,7 +158,7 @@ Solo lectura; no modifica documentos.
 | `weatherObservations` | `weatherObservationsTotal` |
 | `notifications` | `notificationsTotal` |
 
-Promoción a admin: `db.users.updateOne({ email: "..." }, { $set: { role: "ADMIN" } })` — no hay campo `admin` booleano (ADR-038).
+El primer admin de un entorno vacío se crea por seed / `mongosh`. Los siguientes se asignan por F-019. No hay campo `admin` booleano (ADR-038).
 
 ## Dependencias
 

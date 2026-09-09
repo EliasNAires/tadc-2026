@@ -86,12 +86,11 @@ Orden default: `scheduledAt` ascendente.
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/` |
-| Componentes | Filtros + lista (`ActivityList`, badges estado); botón Buscar |
+| Componentes | Filtros + lista (`ActivityList`, badges estado); botón Buscar; paginación Anterior / Siguiente (FED-029) |
 | API consumida | `GET /api/activities?...` |
 
 ### Pendiente UI (wireframe)
-- Controles de paginación (`page`/`size`)
-- Estado vacío / sin resultados
+- Estado vacío / sin resultados *(el mock ya muestra empty al filtrar sin matches)*
 
 ## Modelo de datos (desnormalizado)
 

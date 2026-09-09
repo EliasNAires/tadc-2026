@@ -67,7 +67,8 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Done | HU-12; `GET /api/users/me/activities` + listado |
 | F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Draft | Cloud + compose local; proveedor pendiente |
 | F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Ready | HU-14; wireframe listo; stub API + React `/admin` pendientes |
-| F-018 | [e3-telegram-opcional.md](e3-telegram-opcional.md) | 3 | Draft | ADR-006 promoción |
+| F-018 | [e3-telegram.md](e3-telegram.md) | 3 | Draft | Bot API + canal notificaciones (ADR-006, ADR-033) |
+| F-019 | [e3-admin-usuarios.md](e3-admin-usuarios.md) | 3 | Ready | Asignar/quitar `ADMIN`; solo administradores; wireframe listo |
 
 ## Orden de implementación
 
@@ -104,7 +105,8 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 |---|-----|----------------|
 | 16 | **F-016** Deploy | Compose + cloud con Mongo y SPA |
 | 17 | **F-017** Admin stats | JWT `admin`; métricas sobre datos E2 |
-| 18 | **F-018** Telegram | Borrador/promoción; misma API; después de F-014 |
+| 18 | **F-019** Admin usuarios | Listar usuarios y asignar/quitar `ADMIN`; después de F-017 |
+| 19 | **F-018** Telegram | Bot API (webhook/polling) + `TelegramChannel`; mismos casos de uso que la API; después de F-014 |
 
 ```mermaid
 flowchart TB
@@ -132,6 +134,7 @@ flowchart TB
   subgraph E3["Entrega 3"]
     F016[F-016 Deploy]
     F016 --> F017[F-017 Admin]
+    F017 --> F019[F-019 Admin usuarios]
     F014 --> F018[F-018 Telegram]
   end
 
@@ -156,6 +159,7 @@ Wireframes HTML en [`../frontend/design/`](../frontend/design/) — migrados a R
 | `voting.html` | F-013 |
 | `notifications.html` | F-014 |
 | `admin-stats.html` | F-017 |
+| `admin-users.html` | F-019 |
 
 ## Pendientes UI (wireframe — no cerrados en mock)
 
@@ -166,7 +170,7 @@ Mantener como **Pendiente UI** en la feature afectada hasta actualizar el HTML:
 | F-012 | UI organizador: agregar alternativa manual |
 | F-014 | Badge unread en navbar |
 | F-017 | Métricas clima y notificaciones en admin |
-| F-006 / F-010 | Paginación y estados empty/loading/error pulidos en explorar (React: básico) |
+| F-006 / F-010 | Estados empty/loading/error pulidos en explorar (React: básico; paginación ya en wireframe FED-029) |
 | F-008 / F-010 | Badges veredicto clima + estado UNAVAILABLE |
 | F-010 | Wireframe HTML: campos plazos/quórum + cancelar (React: ya implementado) |
 | F-013 | Opción “mantener fecha original” en `voting.html` |
