@@ -37,14 +37,14 @@
       <a href="activity-create.html" class="btn btn-primary">Crear actividad</a>
     </div>
 
-    <form class="filters-toolbar" action="index.html" method="get">
+    <form class="filters-toolbar" id="explore-filters" action="index.html" method="get">
       <div class="filter-inline">
         <span class="filter-label">Tipo:</span>
-        <div class="filter-pills">
-          <button type="button" class="filter-pill is-active">Todos</button>
-          <button type="button" class="filter-pill">Aire libre</button>
-          <button type="button" class="filter-pill">Techada</button>
-          <button type="button" class="filter-pill">Mixta</button>
+        <div class="filter-pills" role="tablist" aria-label="Filtrar por tipo">
+          <button type="button" class="filter-pill is-active" data-type-filter="all" aria-pressed="true">Todos</button>
+          <button type="button" class="filter-pill" data-type-filter="AIRE_LIBRE" aria-pressed="false">Aire libre</button>
+          <button type="button" class="filter-pill" data-type-filter="TECHADA" aria-pressed="false">Techada</button>
+          <button type="button" class="filter-pill" data-type-filter="MIXTA" aria-pressed="false">Mixta</button>
         </div>
       </div>
 
@@ -65,8 +65,9 @@
       </div>
     </form>
 
-    <div class="activity-card-grid two-cols">
-      <a class="activity-card" href="activity-detail.html">
+    <p class="empty-hint" id="explore-empty" hidden>No hay actividades que coincidan con la búsqueda.</p>
+    <div class="activity-card-grid two-cols" id="explore-list">
+      <a class="activity-card" href="activity-detail.html" data-type="AIRE_LIBRE" data-location="palermo caba" data-date="2026-08-23">
         <div>
           <div class="activity-card-badges">
             <div class="activity-card-badges-left">
@@ -85,7 +86,7 @@
         <div class="activity-card-footer">Ver detalle →</div>
       </a>
 
-      <a class="activity-card" href="activity-detail.html">
+      <a class="activity-card" href="activity-detail.html" data-type="TECHADA" data-location="parque centenario caballito" data-date="2026-08-24">
         <div>
           <div class="activity-card-badges">
             <div class="activity-card-badges-left">
@@ -104,7 +105,7 @@
         <div class="activity-card-footer">Ver detalle →</div>
       </a>
 
-      <a class="activity-card" href="activity-detail.html">
+      <a class="activity-card" href="activity-detail.html" data-type="MIXTA" data-location="puerto madero" data-date="2026-08-22">
         <div>
           <div class="activity-card-badges">
             <div class="activity-card-badges-left">
@@ -122,8 +123,111 @@
         </div>
         <div class="activity-card-footer">Ver detalle →</div>
       </a>
+
+      <a class="activity-card" href="activity-detail.html" data-type="TECHADA" data-location="palermo caba" data-date="2026-08-25">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-confirmada">Confirmada</span>
+              <span class="activity-pill">Techada</span>
+            </div>
+            <span class="activity-card-count">10/12</span>
+          </div>
+          <h3 class="activity-card-title">Yoga en Palermo</h3>
+          <div class="activity-card-meta">
+            <span>Lun 25 ago · 19:00</span>
+            <span>Palermo, CABA</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>sofia_yoga</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html" data-type="AIRE_LIBRE" data-location="puerto madero" data-date="2026-08-26">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-propuesta">Propuesta</span>
+              <span class="activity-pill">Aire libre</span>
+            </div>
+            <span class="activity-card-count">3/20</span>
+          </div>
+          <h3 class="activity-card-title">Bici por la Costanera</h3>
+          <div class="activity-card-meta">
+            <span>Mar 26 ago · 09:00</span>
+            <span>Puerto Madero</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>lucia_bike</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html" data-type="AIRE_LIBRE" data-location="palermo caba" data-date="2026-08-27">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-confirmada">Confirmada</span>
+              <span class="activity-pill">Aire libre</span>
+            </div>
+            <span class="activity-card-count">9/16</span>
+          </div>
+          <h3 class="activity-card-title">Vóley playa en Palermo</h3>
+          <div class="activity-card-meta">
+            <span>Mié 27 ago · 18:00</span>
+            <span>Palermo, CABA</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>nico_surf</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html" data-type="TECHADA" data-location="villa crespo" data-date="2026-08-28">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-propuesta">Propuesta</span>
+              <span class="activity-pill">Techada</span>
+            </div>
+            <span class="activity-card-count">5/8</span>
+          </div>
+          <h3 class="activity-card-title">Escalada indoor</h3>
+          <div class="activity-card-meta">
+            <span>Jue 28 ago · 20:00</span>
+            <span>Villa Crespo</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>tomas_climb</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
+
+      <a class="activity-card" href="activity-detail.html" data-type="MIXTA" data-location="bosques palermo" data-date="2026-08-29">
+        <div>
+          <div class="activity-card-badges">
+            <div class="activity-card-badges-left">
+              <span class="badge badge-confirmada">Confirmada</span>
+              <span class="activity-pill">Mixta</span>
+            </div>
+            <span class="activity-card-count">12/25</span>
+          </div>
+          <h3 class="activity-card-title">Picnic en los Bosques</h3>
+          <div class="activity-card-meta">
+            <span>Vie 29 ago · 16:00</span>
+            <span>Bosques de Palermo</span>
+          </div>
+          <p class="activity-card-organizer">Organizado por <strong>ana.perez</strong></p>
+        </div>
+        <div class="activity-card-footer">Ver detalle →</div>
+      </a>
     </div>
+    <nav class="pagination" id="explore-pagination" aria-label="Paginación del listado">
+      <p class="pagination-status" id="explore-page-status">Página 1 de 2</p>
+      <div class="pagination-actions">
+        <button type="button" class="btn btn-outline" id="explore-page-prev" disabled>Anterior</button>
+        <button type="button" class="btn btn-outline" id="explore-page-next">Siguiente</button>
+      </div>
+    </nav>
   </main>
   <script src="scripts/user-menu.js"></script>
+  <script src="scripts/explore.js"></script>
 </body>
 </html>

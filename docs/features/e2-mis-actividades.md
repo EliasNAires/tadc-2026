@@ -72,7 +72,7 @@ Listar actividades donde el usuario participa u organiza. Backend usa índice `p
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/me/activities` |
-| Componentes | `MyActivitiesPage` (listado), `ActivityCard`, filtros rol + estado |
+| Componentes | `MyActivitiesPage` (listado), `ActivityCard`, filtros rol + estado, paginación (FED-029) |
 | API consumida | `GET /api/users/me/activities?filter=...` |
 
 ## Modelo de datos (desnormalizado)
@@ -86,7 +86,7 @@ Consulta por `organizerId` + índice `participants.userId`.
 
 ## Notas técnicas
 
-- Wireframe: `my-activities.html` (FED-027; auth/navbar FED-013).
+- Wireframe: `my-activities.html` (FED-027, paginación FED-029; auth/navbar FED-013). La API de F-015 hoy devuelve el listado completo; la paginación del mock es el contrato de UI a implementar.
 - Implementado en backend E1 con repo memoria (`findActivitiesByOrganizerId` / `findActivitiesByParticipantUserId`) + `VotingRepository.findOpenByActivityId` para `openVotingExternalId`.
 - UI: link a `/votings/{openVotingExternalId}` cuando hay votación abierta (pantalla F-013).
 

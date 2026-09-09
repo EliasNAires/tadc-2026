@@ -12,6 +12,8 @@ Implementar `POST /api/auth/signup` y `POST /api/auth/login` (públicos). El alt
 
 En el resto de los endpoints, un filtro de Spring Security lee el `Authorization: Bearer`, valida la firma y **carga el usuario desde el repositorio** por el `sub`. Ese lookup por request es el mecanismo de revocación que compensa que el token no expire. El filtro nunca corta la cadena: solo puebla el `SecurityContext`, y la autorización la decide la `SecurityFilterChain`.
 
+Al arrancar, un bootstrap crea (o promueve) el **primer** usuario `ADMIN` vía `UserRepository`, para que exista tanto con persistencia en memoria como con MongoDB. El signup público nunca asigna ese rol.
+
 ## Alcance
 
 ### Incluye
@@ -24,6 +26,7 @@ En el resto de los endpoints, un filtro de Spring Security lee el `Authorization
 - `UserPrincipal` (envoltorio de `User` como `UserDetails`) y `CustomUserDetailsService` que resuelve el `sub` contra el repositorio
 - Filtro que puebla el contexto de seguridad sin cortar la cadena; `FilterRegistrationBean` deshabilitado para evitar la doble ejecución
 - Guard admin: endpoints `/api/admin/**` exigen la authority `ROLE_ADMIN`
+- Bootstrap del primer `ADMIN` al arranque (`ApplicationRunner`) — mismo puerto `UserRepository` en memoria y MongoDB
 - Secreto de firma por perfil, sin default en producción y de al menos 32 caracteres
 - Respuestas 401/403/409/400 coherentes con el catálogo de errores
 
@@ -35,7 +38,7 @@ En el resto de los endpoints, un filtro de Spring Security lee el `Authorization
 - Cambio de contraseña
 - Recuperación de contraseña (“forgot password”)
 - Update de usuario / perfil (`PUT`/`PATCH` user)
-- API/UI para promover admin (solo BD)
+- API/UI para promover o quitar admin de otros usuarios (F-019); el primer `ADMIN` es bootstrap de esta feature
 - Refresh token
 - Pantallas React (E2 — F-010)
 
@@ -57,17 +60,24 @@ En el resto de los endpoints, un filtro de Spring Security lee el `Authorization
 - [x] JWT emitido **sin** claim `exp`; request con token antiguo de firma válida → 200 (no 401 por tiempo)
 - [x] Respuestas de API no incluyen `password` ni `passwordHash`
 - [x] Con el perfil `prod` y sin `PLANCAST_JWT_SECRET`, la aplicación no arranca; con un secreto de menos de 32 caracteres, tampoco
+- [ ] Con bootstrap habilitado y store sin ningún `ADMIN`, al arrancar existe el usuario configurado con `role: ADMIN` (memoria y MongoDB)
+- [ ] Si ese email no existía, se crea con `passwordHash` (mismo hasher que signup), `username` derivado del email y `role: ADMIN`
+- [ ] Si ese email existía como `USER` y no hay ningún `ADMIN`, se promueve a `ADMIN` (no se duplica)
+- [ ] Si ya existe al menos un `ADMIN`, el bootstrap no crea ni cambia roles
+- [ ] `POST /api/auth/login` con el email/password de bootstrap → 200 y `user.role` `ADMIN`
+- [ ] Signup de cualquier otro email sigue creando solo `USER`
+- [ ] Con `plancast.bootstrap.admin.enabled=false` no se crea ni se promueve a nadie
 
 ## Backend (Java 21 / Spring Boot)
 
 | Elemento | Detalle |
 |----------|---------|
-| Endpoints | `POST /api/auth/signup`, `POST /api/auth/login` *(públicos)* |
+| Endpoints | `POST /api/auth/signup`, `POST /api/auth/login` *(públicos)*. El bootstrap **no** expone HTTP. |
 | Auth | Spring Security + `PasswordEncoder` + filtro JWT + `UserDetailsService` propio |
-| Capa | api, application (SignupUser, LoginUser), domain (User, Role), infra (JwtTokenProvider, UserPrincipal, CustomUserDetailsService, UserRepository) |
-| Puertos | `UserRepository`, `TokenProvider`, `PasswordHasher` |
+| Capa | api, application (SignupUser, LoginUser, bootstrap admin), domain (User, Role), infra (JwtTokenProvider, UserPrincipal, CustomUserDetailsService, UserRepository, `ApplicationRunner`) |
+| Puertos | `UserRepository` (incluye lectura para saber si ya hay un `ADMIN`), `TokenProvider`, `PasswordHasher` |
 | Scheduler | no |
-| Colección(es) | `users` — insert (signup), `findByEmail` (login), `findById` (cada request autenticado) |
+| Colección(es) | `users` — insert (signup y bootstrap), `findByEmail` (login / bootstrap), `findById` (cada request autenticado) |
 
 ## Contratos API
 
@@ -92,6 +102,25 @@ Header de éxito común: `Content-Type: application/json`. Cuerpos **nunca** inc
 | **Errores** | 401 `INVALID_CREDENTIALS`; 400 body incompleto |
 
 Claims del JWT: `sub` (= `User.id`, UUID), `role`, `iat`. **Sin `exp`** (ADR-022). El claim `role` es para el front; el backend no lo lee (ADR-040).
+
+### Bootstrap del primer `ADMIN` (sin HTTP)
+
+No hay endpoint. Corre una vez al arranque si `plancast.bootstrap.admin.enabled=true`.
+
+| Property | Default | Uso |
+|----------|---------|-----|
+| `plancast.bootstrap.admin.enabled` | `true` (dev/tests); en prod puede apagarse | Si `false`, no crea ni promueve |
+| `plancast.bootstrap.admin.email` | `admin@plancast.demo` | Email del primer admin; se normaliza igual que signup |
+| `plancast.bootstrap.admin.password` | `${PLANCAST_BOOTSTRAP_ADMIN_PASSWORD:password123}` | Password en claro solo en config; se persiste como `passwordHash`. En prod: env, sin default débil |
+
+Algoritmo (idempotente):
+
+1. Si `enabled=false` → no-op.
+2. Si `UserRepository` ya tiene algún documento con `role: ADMIN` → no-op.
+3. Si existe el email configurado con `role: USER` → `setRole(ADMIN)` y `save`.
+4. Si no existe → crear usuario (mismas reglas que signup: email normalizado, `username` derivado, password longitud &gt; 2, `passwordHash`, `createdAt`) con `role: ADMIN`.
+
+En memoria el store arranca vacío: cada restart vuelve a crear ese admin. En MongoDB no se duplica ni se pisa a otros admins.
 
 ## Casos de uso (Given / When / Then)
 
@@ -167,6 +196,36 @@ Claims del JWT: `sub` (= `User.id`, UUID), `role`, `iat`. **Sin `exp`** (ADR-022
 **When** request a un endpoint protegido con ese Bearer
 **Then** 200 (no 401 por tiempo)
 
+### BootstrapAdmin_crea — happy
+
+**Given** persistencia vacía (memoria o Mongo) y bootstrap habilitado
+**When** arranca la aplicación
+**Then** existe un usuario con el email configurado, `role: ADMIN` y `passwordHash`; `POST /api/auth/login` con esas credenciales → 200 y `user.role` `ADMIN`
+
+### BootstrapAdmin_idempotente — happy
+
+**Given** ya existe un `ADMIN` (el de bootstrap u otro)
+**When** arranca de nuevo
+**Then** no se crea un segundo usuario con ese email; no se cambian roles de nadie
+
+### BootstrapAdmin_promueveExistente — happy
+
+**Given** el email de bootstrap existe con `role: USER` y no hay ningún `ADMIN`
+**When** arranca la aplicación
+**Then** ese usuario queda `ADMIN`; no hay un segundo documento con el mismo email
+
+### BootstrapAdmin_deshabilitado — happy
+
+**Given** `plancast.bootstrap.admin.enabled=false` y store vacío
+**When** arranca la aplicación
+**Then** no se inserta ningún `ADMIN`
+
+### Signup_nuncaAdmin — happy
+
+**Given** bootstrap ya corrió (hay un `ADMIN`)
+**When** `POST /api/auth/signup` con otro email
+**Then** 201 y `user.role` `USER`
+
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
@@ -192,7 +251,10 @@ Documento `users`: `_id` (UUID generado en el dominio, ADR-037), `username`, `pa
 - JWT **sin expiración** (ADR-022): no setear `exp`; el filtro valida firma, no tiempo. La revocación se resuelve porque el `CustomUserDetailsService` consulta el repositorio en cada request (ADR-041).
 - El `JwtAuthenticationFilter` está anotado `@Component`; Spring Boot registraría ese bean también en la cadena de servlets general, así que `SecurityConfig` declara un `FilterRegistrationBean` con `setEnabled(false)` para que no corra dos veces por request.
 - Secreto de firma (ADR-042): `plancast.jwt.secret` solo en `application-dev.properties` (≥ 32 caracteres) y en `application-prod.properties` como `${PLANCAST_JWT_SECRET}` sin default. HS256 exige 256 bits: un secreto más corto hace fallar el arranque, a propósito.
-- Promover admin: `db.users.updateOne({ email: "..." }, { $set: { role: "ADMIN" } })` (ejemplo).
+- Primer admin: bootstrap al arranque (esta sección), no mongosh ni un endpoint de promoción. Los admins siguientes: F-019.
+- `UserRepository` necesita poder responder si ya existe un `ADMIN` (p. ej. `existsByRole(Role.ADMIN)`); la query vive en cada adaptador (memoria y Mongo).
+- Scripts `scripts/seed-demo-data.ps1` / `.sh`: dejar de promover por mongosh; hacer **login** de `admin@plancast.demo` (el bootstrap ya lo dejó `ADMIN`). `-SkipMongo` / `SKIP_MONGO` dejan de hacer falta para el rol.
+- Tests: runner con store vacío (memoria) + re-arranque idempotente; signup posterior sigue siendo `USER`.
 - Wireframes: `login.html`, `register.html` (FED-011) — la pantalla de alta pide solo email y contraseña.
 - ADR-016: sin flujos de cambio/recuperación de contraseña ni update de usuario en estas entregas.
 
