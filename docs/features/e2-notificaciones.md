@@ -57,7 +57,7 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 |--|--|
 | **JWT** | sí — `me` = `sub` |
 | **Request** | query `read` = `false` (default) \| `true`; header Bearer |
-| **Response 200** | `{ "items": [ { "externalId", "type", "read", "createdAt", "activityExternalId", "votingExternalId", "title", "cta": "VIEW_ACTIVITY" \| "VOTE" \| null } ] }` |
+| **Response 200** | `{ "items": [ { "externalId", "type", "read", "createdAt", "activityExternalId", "votingExternalId", "title", "activityTitle", "cta": "VIEW_ACTIVITY" \| "VOTE" \| null } ] }` |
 | **Errores** | 401 |
 
 `type`: `STARTING_SOON`, `RESCHEDULED`, `MAINTAINED`, `CANCELLED`, `UNFAVORABLE_WEATHER`, `VOTING_OPENED`. CTA: Ver actividad / Ir a votar / sin acción si cancelada. `MAINTAINED` → Ver actividad.

@@ -1,5 +1,6 @@
 package tacs.backend.domain.port;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,13 +26,14 @@ public interface NotificationRepository {
 	List<Notification> findByStatus(NotificationDeliveryStatus status);
 
 	/**
-	 * Idempotencia de emisión: misma clave lógica (user + activity + type + voting).
+	 * Idempotencia de emisión: misma clave lógica (user + activity + type + voting + scheduledAt).
 	 * Mongo adapter (F-011) must implement the same query.
 	 */
-	boolean existsByUserIdAndActivityIdAndTypeAndVotingId(
+	boolean existsByUserIdAndActivityIdAndTypeAndVotingIdAndScheduledAt(
 		UUID userId,
 		String activityId,
 		NotificationType type,
-		String votingId
+		String votingId,
+		Instant scheduledAt
 	);
 }

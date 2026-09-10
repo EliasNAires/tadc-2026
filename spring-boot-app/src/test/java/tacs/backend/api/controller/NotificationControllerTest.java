@@ -76,6 +76,7 @@ class NotificationControllerTest {
 			.andExpect(jsonPath("$.items[0].type").value("STARTING_SOON"))
 			.andExpect(jsonPath("$.items[0].read").value(false))
 			.andExpect(jsonPath("$.items[0].title").value("Actividad por empezar"))
+			.andExpect(jsonPath("$.items[0].activityTitle").value("NotifList"))
 			.andExpect(jsonPath("$.items[0].cta").value("VIEW_ACTIVITY"))
 			.andExpect(jsonPath("$.items[0].activityExternalId").value(activityExternalId.toString()))
 			.andReturn();
@@ -130,6 +131,50 @@ class NotificationControllerTest {
 
 		assertThat(notificationRepository.findByExternalId(notification.getExternalId()).orElseThrow().isRead())
 			.isTrue();
+	}
+
+	@Test
+	void listarLeidas() throws Exception {
+		String token = register();
+		UUID activityExternalId = createActivity(token, "NotifListRead", Instant.now().plus(5, ChronoUnit.DAYS));
+		Activity activity = activityRepository.findByExternalId(activityExternalId).orElseThrow();
+		UUID userId = userIdFromToken(token);
+
+		saveNotification(userId, activity.getId(), NotificationType.STARTING_SOON, false);
+		Notification readNotif = saveNotification(userId, activity.getId(), NotificationType.MAINTAINED, true);
+
+		mockMvc.perform(get("/api/users/me/notifications?read=true")
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items").isArray())
+			.andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.items[0].externalId").value(readNotif.getExternalId().toString()))
+			.andExpect(jsonPath("$.items[0].read").value(true));
+	}
+
+	@Test
+	void marcarLeidasBulk() throws Exception {
+		String token = register();
+		UUID activityExternalId = createActivity(token, "NotifBulk", Instant.now().plus(5, ChronoUnit.DAYS));
+		Activity activity = activityRepository.findByExternalId(activityExternalId).orElseThrow();
+		UUID userId = userIdFromToken(token);
+
+		Notification n1 = saveNotification(userId, activity.getId(), NotificationType.STARTING_SOON, false);
+		Notification n2 = saveNotification(userId, activity.getId(), NotificationType.RESCHEDULED, false);
+
+		mockMvc.perform(post("/api/users/me/notifications/read")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "externalIds": ["%s", "%s"]
+					}
+					""".formatted(n1.getExternalId(), n2.getExternalId())))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.updated").value(2));
+
+		assertThat(notificationRepository.findByExternalId(n1.getExternalId()).orElseThrow().isRead()).isTrue();
+		assertThat(notificationRepository.findByExternalId(n2.getExternalId()).orElseThrow().isRead()).isTrue();
 	}
 
 	@Test
@@ -197,15 +242,15 @@ class NotificationControllerTest {
 	}
 
 	private String register() throws Exception {
-		int n = USER_SEQ.getAndIncrement();
+		String uniqueId = UUID.randomUUID().toString().substring(0, 8);
 		MvcResult result = mockMvc.perform(post("/api/auth/signup")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
 					{
-					  "email": "notif%d@example.com",
+					  "email": "notif_%s@example.com",
 					  "password": "secret"
 					}
-					""".formatted(n)))
+					""".formatted(uniqueId)))
 			.andExpect(status().isCreated())
 			.andReturn();
 		return objectMapper.readTree(result.getResponse().getContentAsString()).get("token").asText();

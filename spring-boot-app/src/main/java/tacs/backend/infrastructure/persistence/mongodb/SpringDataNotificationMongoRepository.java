@@ -1,5 +1,6 @@
 package tacs.backend.infrastructure.persistence.mongodb;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,10 +23,11 @@ interface SpringDataNotificationMongoRepository extends MongoRepository<Notifica
 
 	List<NotificationDocument> findByStatus(NotificationDeliveryStatus status);
 
-	boolean existsByUserIdAndActivityIdAndTypeAndVotingId(
+	boolean existsByUserIdAndActivityIdAndTypeAndVotingIdAndScheduledAt(
 		UUID userId,
 		String activityId,
 		NotificationType type,
-		String votingId
+		String votingId,
+		Instant scheduledAt
 	);
 }

@@ -1,10 +1,12 @@
 package tacs.backend.infrastructure.persistence.mongodb;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
 import tacs.backend.domain.model.Notification;
@@ -28,8 +30,14 @@ public class MongoNotificationRepository implements NotificationRepository {
 		if (notification.getExternalId() == null) {
 			notification.setExternalId(IdGenerator.newExternalId());
 		}
-		NotificationDocument saved = springData.save(DocumentMapper.toDocument(notification));
-		return DocumentMapper.toDomain(saved);
+		try {
+			NotificationDocument saved = springData.save(DocumentMapper.toDocument(notification));
+			return DocumentMapper.toDomain(saved);
+		}
+		catch (DuplicateKeyException ex) {
+			// Inserción concurrente duplicada capturada por índice único: devolver el objeto original
+			return notification;
+		}
 	}
 
 	@Override
@@ -69,12 +77,19 @@ public class MongoNotificationRepository implements NotificationRepository {
 	}
 
 	@Override
-	public boolean existsByUserIdAndActivityIdAndTypeAndVotingId(
+	public boolean existsByUserIdAndActivityIdAndTypeAndVotingIdAndScheduledAt(
 		UUID userId,
 		String activityId,
 		NotificationType type,
-		String votingId
+		String votingId,
+		Instant scheduledAt
 	) {
-		return springData.existsByUserIdAndActivityIdAndTypeAndVotingId(userId, activityId, type, votingId);
+		return springData.existsByUserIdAndActivityIdAndTypeAndVotingIdAndScheduledAt(
+			userId,
+			activityId,
+			type,
+			votingId,
+			scheduledAt
+		);
 	}
 }
