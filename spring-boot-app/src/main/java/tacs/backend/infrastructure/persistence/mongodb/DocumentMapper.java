@@ -184,6 +184,7 @@ final class DocumentMapper {
 		doc.setRead(notification.isRead());
 		doc.setCreatedAt(notification.getCreatedAt());
 		doc.setSentAt(notification.getSentAt());
+		doc.setScheduledAt(notification.getScheduledAt());
 		return doc;
 	}
 
@@ -199,6 +200,7 @@ final class DocumentMapper {
 		notification.setRead(doc.isRead());
 		notification.setCreatedAt(doc.getCreatedAt());
 		notification.setSentAt(doc.getSentAt());
+		notification.setScheduledAt(doc.getScheduledAt());
 		return notification;
 	}
 

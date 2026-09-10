@@ -1,5 +1,6 @@
 package tacs.backend.infrastructure.persistence.memory;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,7 +25,7 @@ public class InMemoryNotificationRepository implements NotificationRepository {
 	private final Map<UUID, String> byExternalId = new ConcurrentHashMap<>();
 
 	@Override
-	public Notification save(Notification notification) {
+	public synchronized Notification save(Notification notification) {
 		if (notification.getId() == null) {
 			notification.setId(IdGenerator.newInternalId());
 		}
@@ -77,17 +78,19 @@ public class InMemoryNotificationRepository implements NotificationRepository {
 	}
 
 	@Override
-	public boolean existsByUserIdAndActivityIdAndTypeAndVotingId(
+	public boolean existsByUserIdAndActivityIdAndTypeAndVotingIdAndScheduledAt(
 		UUID userId,
 		String activityId,
 		NotificationType type,
-		String votingId
+		String votingId,
+		Instant scheduledAt
 	) {
 		return byId.values().stream().anyMatch(notification ->
 			Objects.equals(userId, notification.getUserId())
 				&& Objects.equals(activityId, notification.getActivityId())
 				&& notification.getType() == type
 				&& Objects.equals(votingId, notification.getVotingId())
+				&& Objects.equals(scheduledAt, notification.getScheduledAt())
 		);
 	}
 }

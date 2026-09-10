@@ -16,8 +16,17 @@ public class Notification {
 	private boolean read;
 	private Instant createdAt;
 	private Instant sentAt;
+	private Instant scheduledAt;
 
 	public Notification() {
+	}
+
+	public Instant getScheduledAt() {
+		return scheduledAt;
+	}
+
+	public void setScheduledAt(Instant scheduledAt) {
+		this.scheduledAt = scheduledAt;
 	}
 
 	public String getId() {
