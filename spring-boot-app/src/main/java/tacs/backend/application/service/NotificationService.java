@@ -45,16 +45,27 @@ public class NotificationService {
 
 	public void emitToParticipants(Activity activity, NotificationType type, String votingId) {
 		for (ActivityParticipant participant : activity.getParticipants()) {
-			emitToUser(participant.getUserId(), activity.getId(), type, votingId);
+			emitToUser(participant.getUserId(), activity.getId(), type, votingId, activity.getScheduledAt());
 		}
 	}
 
 	public void emitToUser(UUID userId, String activityId, NotificationType type, String votingId) {
-		if (notificationRepository.existsByUserIdAndActivityIdAndTypeAndVotingId(
+		emitToUser(userId, activityId, type, votingId, null);
+	}
+
+	public void emitToUser(
+		UUID userId,
+		String activityId,
+		NotificationType type,
+		String votingId,
+		Instant scheduledAt
+	) {
+		if (notificationRepository.existsByUserIdAndActivityIdAndTypeAndVotingIdAndScheduledAt(
 			userId,
 			activityId,
 			type,
-			votingId
+			votingId,
+			scheduledAt
 		)) {
 			return;
 		}
@@ -64,12 +75,13 @@ public class NotificationService {
 		notification.setUserId(userId);
 		notification.setActivityId(activityId);
 		notification.setVotingId(votingId);
+		notification.setScheduledAt(scheduledAt);
 		notification.setType(type);
 		notification.setStatus(NotificationDeliveryStatus.PENDING);
 		notification.setRead(false);
 		notification.setCreatedAt(now);
-		notificationRepository.save(notification);
-		deliver(notification);
+		Notification saved = notificationRepository.save(notification);
+		deliver(saved);
 	}
 
 	public void deliverPending() {
@@ -146,10 +158,11 @@ public class NotificationService {
 
 	private NotificationItem toItem(Notification notification) {
 		UUID activityExternalId = null;
+		String activityTitle = null;
 		if (notification.getActivityId() != null) {
-			activityExternalId = activityRepository.findById(notification.getActivityId())
-				.map(Activity::getExternalId)
-				.orElse(null);
+			var activityOpt = activityRepository.findById(notification.getActivityId());
+			activityExternalId = activityOpt.map(Activity::getExternalId).orElse(null);
+			activityTitle = activityOpt.map(Activity::getTitle).orElse(null);
 		}
 		UUID votingExternalId = null;
 		if (notification.getVotingId() != null) {
@@ -165,6 +178,7 @@ public class NotificationService {
 			activityExternalId,
 			votingExternalId,
 			titleFor(notification.getType()),
+			activityTitle,
 			ctaFor(notification.getType())
 		);
 	}
@@ -196,6 +210,7 @@ public class NotificationService {
 		UUID activityExternalId,
 		UUID votingExternalId,
 		String title,
+		String activityTitle,
 		String cta
 	) {
 	}

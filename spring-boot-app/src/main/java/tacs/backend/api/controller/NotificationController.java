@@ -67,6 +67,7 @@ public class NotificationController {
 				item.activityExternalId(),
 				item.votingExternalId(),
 				item.title(),
+				item.activityTitle(),
 				item.cta()
 			))
 			.toList();

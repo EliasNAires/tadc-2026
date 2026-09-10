@@ -5,12 +5,18 @@ import java.util.UUID;
 
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import tacs.backend.domain.model.NotificationDeliveryStatus;
 import tacs.backend.domain.model.NotificationType;
 
 @Document(collection = "notifications")
+@CompoundIndex(
+	name = "uniq_notification_event",
+	def = "{'userId': 1, 'activityId': 1, 'type': 1, 'votingId': 1, 'scheduledAt': 1}",
+	unique = true
+)
 public class NotificationDocument {
 
 	@Id
@@ -24,6 +30,7 @@ public class NotificationDocument {
 	private boolean read;
 	private Instant createdAt;
 	private Instant sentAt;
+	private Instant scheduledAt;
 
 	public ObjectId getId() {
 		return id;
@@ -103,5 +110,13 @@ public class NotificationDocument {
 
 	public void setSentAt(Instant sentAt) {
 		this.sentAt = sentAt;
+	}
+
+	public Instant getScheduledAt() {
+		return scheduledAt;
+	}
+
+	public void setScheduledAt(Instant scheduledAt) {
+		this.scheduledAt = scheduledAt;
 	}
 }
