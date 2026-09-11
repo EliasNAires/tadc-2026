@@ -34,6 +34,7 @@ API elegida: **Bot API** (HTTPS JSON a `https://api.telegram.org/bot<token>/<MET
 - `TelegramChannel` real: `sendMessage` al `telegramChatId` del destinatario; `parse_mode` HTML; texto a partir de `Notification.type` / `title` de F-014
 - Tras cada `callback_query`, llamar `answerCallbackQuery` (obligatorio en Bot API)
 - Tests sin red: fake de Bot API (mismo patrón que `FakeWeatherProvider`)
+- Documentar en el `README.md` del backend cómo obtener el token (`@BotFather`) y qué variables hay que configurar (local vs nube). El token **no** se commitea.
 
 ### No incluye
 - TDLib, Telegram API (MTProto), Gateway API, Mini Apps, Payments, inline mode, grupos/canales (solo chat privado)
@@ -63,6 +64,7 @@ API elegida: **Bot API** (HTTPS JSON a `https://api.telegram.org/bot<token>/<MET
 - [ ] Tras un callback, se invoca `answerCallbackQuery`
 - [ ] DTO JSON de Telegram (snake_case de Bot API) no sale de `infrastructure`; el dominio no importa tipos del vendor (ADR-029)
 - [ ] OpenAPI documenta `POST /api/telegram/webhook` (401 `INVALID_TELEGRAM_SECRET`, 400 `VALIDATION_ERROR`)
+- [ ] El `README.md` del backend explica cómo crear el bot en `@BotFather`, copiar el token y configurar env (`PLANCAST_TELEGRAM_BOT_TOKEN`, modo polling/webhook, URL y secreto de webhook, URL pública de la SPA para links). Sin token en `dev` el bot queda apagado; no hay secretos en git.
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -86,6 +88,7 @@ API elegida: **Bot API** (HTTPS JSON a `https://api.telegram.org/bot<token>/<MET
 | `plancast.telegram.update-mode` | `PLANCAST_TELEGRAM_UPDATE_MODE` | `polling` (`dev`) / `webhook` (`prod`) |
 | `plancast.telegram.webhook-url` | `PLANCAST_TELEGRAM_WEBHOOK_URL` | p. ej. `https://<host>/api/telegram/webhook` |
 | `plancast.telegram.webhook-secret` | `PLANCAST_TELEGRAM_WEBHOOK_SECRET` | — (1–256 chars `[A-Za-z0-9_-]`, Bot API `secret_token`) |
+| `plancast.public.spa-base-url` | `PLANCAST_PUBLIC_SPA_BASE_URL` | URL de la SPA para links de votar / ver actividad (p. ej. `http://localhost:5173` en local) |
 
 Cliente HTTP: `RestClient` a `https://api.telegram.org/bot{token}/` (mismo estilo que los adapters de clima). Métodos: `getMe`, `getUpdates`, `setWebhook`, `deleteWebhook`, `sendMessage`, `answerCallbackQuery`, `setMyCommands`.
 
@@ -142,7 +145,7 @@ Webhook **no** está activo en modo `polling`. Si llega un POST con el bot en po
 
 ### Comandos del bot (no son REST)
 
-Salida al usuario: `sendMessage` con `chat_id` = `Message.chat.id`. Errores de negocio: el `message` del catálogo (`error_catalog.md`), no el `code` crudo.
+Salida al usuario: `sendMessage` con `chat_id` = `Message.chat.id`, `parse_mode` HTML. Errores de negocio: el `message` del catálogo (`error_catalog.md`), no el `code` crudo. Copy recomendada en la sección siguiente (tono *vos*, alineado a la SPA).
 
 | Comando | Caso de uso | Notas |
 |---------|-------------|--------|
@@ -154,6 +157,170 @@ Salida al usuario: `sendMessage` con `chat_id` = `Message.chat.id`. Errores de n
 | `/clima <externalId>` | F-008 | |
 | `/mis` | F-015 | |
 | `/ayuda` | — | Texto de comandos + recordatorio de que votar/crear es en la SPA |
+
+### Copy recomendada (chat)
+
+Textos de partida para implementación. Se pueden ajustar, pero hay que mantener el tono, los datos listados y **no** inventar reglas de negocio. Placeholders `{así}`. Botones inline entre corchetes. `setMyCommands`: las descripciones cortas de la tabla de menú.
+
+**Menú (`setMyCommands`)**
+
+| Command | Description |
+|---------|-------------|
+| `start` | Bienvenida y comandos |
+| `login` | Vincular tu cuenta PlanCast |
+| `logout` | Desvincular este chat |
+| `buscar` | Ver actividades abiertas |
+| `join` | Sumarte a una actividad |
+| `clima` | Ver el pronóstico |
+| `mis` | Tus actividades |
+| `ayuda` | Qué puedo hacer |
+
+**Sin vínculo** (`/buscar`, `/join`, `/clima`, `/mis`):
+
+```
+Este chat no está vinculado a una cuenta PlanCast.
+Escribí /login. Tenés que haberte registrado antes en la web.
+```
+
+**`/start`**
+
+```
+Hola, soy el bot de PlanCast.
+
+Acá podés buscar actividades, sumarte, consultar el clima y ver las tuyas.
+
+/login — vincular tu cuenta (la de la web)
+/buscar — actividades abiertas
+/join — sumarte con el id de la actividad
+/clima — pronóstico de una actividad
+/mis — tus actividades
+/ayuda — esta lista
+/logout — desvincular este chat
+
+Para crear una actividad o votar una reprogramación, usá la web.
+```
+
+**`/start join_{externalId}`** (preview F-007). Botón `[Sumarme]`:
+
+```
+Te invitaron a <b>{title}</b>.
+
+📅 {scheduledAt}
+📍 {locationName}
+Estado: {status}
+Cupos: {participantsCount}/{maxParticipants}
+```
+
+**`/login`** — paso 1:
+
+```
+Para usar el bot, vinculá este chat a tu cuenta PlanCast.
+
+Mandame tu email.
+```
+
+**`/login`** — paso 2 (después del email):
+
+```
+Ahora mandame tu contraseña.
+No la guardamos ni la mostramos en el chat.
+```
+
+**`/login`** — ok:
+
+```
+Listo, {username}. Este chat quedó vinculado a {email}.
+
+Ya podés usar /buscar, /join, /clima y /mis. También te van a llegar avisos acá.
+```
+
+**`/login`** — credenciales inválidas (mismo criterio que F-002: no distinguir email vs password):
+
+```
+No pude iniciar sesión. Revisá el email y la contraseña e intentá de nuevo con /login.
+```
+
+**`/logout`**
+
+```
+Listo, desvinculé este chat. Ya no te van a llegar avisos de PlanCast acá.
+
+Para volver a usarlo, /login.
+```
+
+**`/buscar`** — vacío:
+
+```
+No hay actividades para mostrar ahora. Probá más tarde o creá una desde la web.
+```
+
+**`/buscar`** — ítem (repetir hasta 10). Botones por ítem: `[Sumarme]` `[Clima]`:
+
+```
+<b>{title}</b>
+📅 {scheduledAt} · {locationName}
+{status} · {participantsCount}/{maxParticipants} lugares
+```
+
+**`/join`** — falta `externalId`:
+
+```
+Pasame el id de la actividad: /join <id>
+O buscá con /buscar y tocá Sumarme.
+```
+
+**`/join`** — ok:
+
+```
+Listo, te sumaste a <b>{title}</b>. Ahora hay {participantsCount} personas.
+```
+
+**`/clima`** — etiquetas de `evaluation` iguales a la SPA: `ACCEPTABLE` → «Acorde · Condiciones óptimas»; `UNFAVORABLE` → «No acorde · Clima desfavorable»; `UNAVAILABLE` → «Sin datos disponibles». Sin nombre de proveedor.
+
+```
+Clima para <b>{title}</b> ({forecastFor}):
+
+{evaluationLabel}
+Lluvia: {rainProbability}% · Temp: {temperature}°C · Viento: {windSpeed}
+```
+
+**`/mis`** — vacío:
+
+```
+No organizás ni participás de ninguna actividad todavía. Buscá con /buscar.
+```
+
+**`/mis`** — ítem. `role`: `ORGANIZER` → «Organizo»; `PARTICIPANT` → «Participo». Si hay `openVotingExternalId`, agregar el link a la SPA (`{spaBaseUrl}/votings/{openVotingExternalId}`):
+
+```
+<b>{title}</b>
+📅 {scheduledAt} · {locationName}
+{roleLabel} · {status}
+```
+
+Con votación abierta, línea extra:
+
+```
+Hay una votación abierta. Votá en la web:
+{spaBaseUrl}/votings/{openVotingExternalId}
+```
+
+**`/ayuda`**: mismo cuerpo que `/start`, más:
+
+```
+No puedo crear actividades, cancelar ni votar desde acá. Eso es en la web.
+```
+
+**Notificaciones** (F-014 → `TelegramChannel`). Título = `title` de F-014. CTA: `VIEW_ACTIVITY` → link `{spaBaseUrl}/activities/{activityExternalId}`; `VOTE` → `{spaBaseUrl}/votings/{votingExternalId}`; `CANCELLED` sin botón.
+
+| type | Cuerpo recomendado |
+|------|--------------------|
+| `STARTING_SOON` | `<b>Actividad por empezar</b>\n«{title}» empieza pronto.` |
+| `UNFAVORABLE_WEATHER` | `<b>Clima desfavorable</b>\nEl clima no da para «{title}».` |
+| `VOTING_OPENED` | `<b>Votación abierta</b>\nHay que elegir fecha para «{title}».` |
+| `RESCHEDULED` | `<b>Actividad reprogramada</b>\n«{title}» cambió de fecha.` |
+| `MAINTAINED` | `<b>Fecha mantenida</b>\n«{title}» se mantiene en la fecha original.` |
+| `CANCELLED` | `<b>Actividad cancelada</b>\n«{title}» fue cancelada.` |
 
 ## Casos de uso (Given / When / Then)
 
@@ -285,6 +452,12 @@ Salida al usuario: `sendMessage` con `chat_id` = `Message.chat.id`. Errores de n
 - Conversación `/login`: estado efímero en memoria por `chat.id` (`AWAITING_EMAIL` → `AWAITING_PASSWORD`). Si el proceso reinicia a mitad de diálogo, el usuario vuelve a `/login`. El vínculo persistido sí sobrevive.
 - No usar la librería del tutorial oficial (`org.telegram:telegrambots` 6.x): está desactualizada respecto de Spring Boot 4.1 / Java 21. Cliente HTTP propio + DTO en infra.
 - Setup: `@BotFather` `/newbot`; copiar token a env; en cloud `setWebhook` con URL pública HTTPS y `secret_token`; en local `polling`.
+- **README (obligatorio al implementar):** en el `README.md` de este repo, sección de arranque local, documentar:
+  1. Crear el bot en Telegram: abrir `@BotFather` → `/newbot` → elegir nombre y username → copiar el token ([tutorial](https://core.telegram.org/bots/tutorial)).
+  2. Variables: `PLANCAST_TELEGRAM_BOT_TOKEN` (nunca en git); en `dev` `PLANCAST_TELEGRAM_UPDATE_MODE=polling` (default); en nube `webhook` + `PLANCAST_TELEGRAM_WEBHOOK_URL` (`https://<host>/api/telegram/webhook`) + `PLANCAST_TELEGRAM_WEBHOOK_SECRET`.
+  3. Sin token en `dev` el backend arranca igual y el bot queda deshabilitado (stub actual).
+  4. URL pública de la SPA para los links de votar / ver actividad (`plancast.public.spa-base-url` o env equivalente).
+  5. Cómo probar: `/start` en el chat del bot, `/login` con un usuario de la web, `/buscar`.
 - Tests sugeridos: `TelegramWebhookController` (401/400/200) + handler con `TelegramBotGateway` fake + repositorio en memoria; no pegarle a `api.telegram.org`.
 
 ## Trazabilidad
