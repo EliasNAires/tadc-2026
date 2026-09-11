@@ -106,6 +106,21 @@ public class User {
 		return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
 	}
 
+	/**
+	 * Username de display: parte del email anterior a la {@code @}. No es único ni identifica a nadie (ADR-039).
+	 */
+	public static String deriveUsername(String email) {
+		if (email == null) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		int at = email.indexOf('@');
+		String derived = at > 0 ? email.substring(0, at) : email;
+		if (derived.isBlank()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		return derived;
+	}
+
 	@Override
 	public boolean equals(Object o) {
 		if (this == o) {

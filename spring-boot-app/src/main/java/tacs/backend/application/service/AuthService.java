@@ -36,7 +36,7 @@ public class AuthService {
 			throw new DomainException("USER_ALREADY_EXISTS", "Este email ya está registrado.", 409);
 		}
 
-		User user = new User(email, deriveUsername(email), passwordHasher.hash(command.password()));
+		User user = new User(email, User.deriveUsername(email), passwordHasher.hash(command.password()));
 		user.setRole(Role.USER);
 		user.setCreatedAt(Instant.now());
 		User saved = userRepository.save(user);
@@ -52,19 +52,6 @@ public class AuthService {
 				401
 			));
 		return new AuthResult(tokenProvider.issueToken(user), user);
-	}
-
-	/**
-	 * Username = la parte del email anterior a la {@code @}. No se chequea unicidad ni colisiones:
-	 * es un valor de display, no identifica a nadie (ADR-039).
-	 */
-	private static String deriveUsername(String email) {
-		int at = email.indexOf('@');
-		String derived = at > 0 ? email.substring(0, at) : email;
-		if (derived.isBlank()) {
-			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
-		}
-		return derived;
 	}
 
 	private static void validatePassword(String password) {

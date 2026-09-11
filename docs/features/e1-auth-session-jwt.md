@@ -60,10 +60,10 @@ Al arrancar, un bootstrap crea (o promueve) el **primer** usuario `ADMIN` vía `
 - [x] JWT emitido **sin** claim `exp`; request con token antiguo de firma válida → 200 (no 401 por tiempo)
 - [x] Respuestas de API no incluyen `password` ni `passwordHash`
 - [x] Con el perfil `prod` y sin `PLANCAST_JWT_SECRET`, la aplicación no arranca; con un secreto de menos de 32 caracteres, tampoco
-- [ ] Con bootstrap habilitado y store sin ningún `ADMIN`, al arrancar existe el usuario configurado con `role: ADMIN` (memoria y MongoDB)
+- [ ] Con bootstrap habilitado y store sin el email configurado, al arrancar existe ese usuario con `role: ADMIN` (memoria y MongoDB)
 - [ ] Si ese email no existía, se crea con `passwordHash` (mismo hasher que signup), `username` derivado del email y `role: ADMIN`
-- [ ] Si ese email existía como `USER` y no hay ningún `ADMIN`, se promueve a `ADMIN` (no se duplica)
-- [ ] Si ya existe al menos un `ADMIN`, el bootstrap no crea ni cambia roles
+- [ ] Si ese email existía como `USER`, se promueve a `ADMIN` (no se duplica)
+- [ ] Si el email configurado ya tiene `role: ADMIN`, el bootstrap no crea otro usuario ni cambia el existente
 - [ ] `POST /api/auth/login` con el email/password de bootstrap → 200 y `user.role` `ADMIN`
 - [ ] Signup de cualquier otro email sigue creando solo `USER`
 - [ ] Con `plancast.bootstrap.admin.enabled=false` no se crea ni se promueve a nadie
@@ -116,11 +116,12 @@ No hay endpoint. Corre una vez al arranque si `plancast.bootstrap.admin.enabled=
 Algoritmo (idempotente):
 
 1. Si `enabled=false` → no-op.
-2. Si `UserRepository` ya tiene algún documento con `role: ADMIN` → no-op.
-3. Si existe el email configurado con `role: USER` → `setRole(ADMIN)` y `save`.
-4. Si no existe → crear usuario (mismas reglas que signup: email normalizado, `username` derivado, password longitud &gt; 2, `passwordHash`, `createdAt`) con `role: ADMIN`.
+2. `findByEmail` del email configurado (normalizado, igual que login/signup).
+3. Si existe con `role: ADMIN` → no-op.
+4. Si existe con `role: USER` → `setRole(ADMIN)` y `save`.
+5. Si no existe → crear usuario (mismas reglas que signup: email normalizado, `username` derivado, password longitud &gt; 2, `passwordHash`, `createdAt`) con `role: ADMIN`.
 
-En memoria el store arranca vacío: cada restart vuelve a crear ese admin. En MongoDB no se duplica ni se pisa a otros admins.
+En memoria el store arranca vacío: cada restart vuelve a crear ese admin. En MongoDB no se duplica el email.
 
 ## Casos de uso (Given / When / Then)
 
@@ -204,13 +205,13 @@ En memoria el store arranca vacío: cada restart vuelve a crear ese admin. En Mo
 
 ### BootstrapAdmin_idempotente — happy
 
-**Given** ya existe un `ADMIN` (el de bootstrap u otro)
+**Given** el email de bootstrap ya existe con `role: ADMIN`
 **When** arranca de nuevo
-**Then** no se crea un segundo usuario con ese email; no se cambian roles de nadie
+**Then** no se crea un segundo usuario con ese email; el `id` no cambia
 
 ### BootstrapAdmin_promueveExistente — happy
 
-**Given** el email de bootstrap existe con `role: USER` y no hay ningún `ADMIN`
+**Given** el email de bootstrap existe con `role: USER`
 **When** arranca la aplicación
 **Then** ese usuario queda `ADMIN`; no hay un segundo documento con el mismo email
 
@@ -252,7 +253,7 @@ Documento `users`: `_id` (UUID generado en el dominio, ADR-037), `username`, `pa
 - El `JwtAuthenticationFilter` está anotado `@Component`; Spring Boot registraría ese bean también en la cadena de servlets general, así que `SecurityConfig` declara un `FilterRegistrationBean` con `setEnabled(false)` para que no corra dos veces por request.
 - Secreto de firma (ADR-042): `plancast.jwt.secret` solo en `application-dev.properties` (≥ 32 caracteres) y en `application-prod.properties` como `${PLANCAST_JWT_SECRET}` sin default. HS256 exige 256 bits: un secreto más corto hace fallar el arranque, a propósito.
 - Primer admin: bootstrap al arranque (esta sección), no mongosh ni un endpoint de promoción. Los admins siguientes: F-019.
-- `UserRepository` necesita poder responder si ya existe un `ADMIN` (p. ej. `existsByRole(Role.ADMIN)`); la query vive en cada adaptador (memoria y Mongo).
+- El bootstrap usa `UserRepository.findByEmail` (el mismo lookup que login). No hace falta `existsByRole`.
 - Scripts `scripts/seed-demo-data.ps1` / `.sh`: dejar de promover por mongosh; hacer **login** de `admin@plancast.demo` (el bootstrap ya lo dejó `ADMIN`). `-SkipMongo` / `SKIP_MONGO` dejan de hacer falta para el rol.
 - Tests: runner con store vacío (memoria) + re-arranque idempotente; signup posterior sigue siendo `USER`.
 - Wireframes: `login.html`, `register.html` (FED-011) — la pantalla de alta pide solo email y contraseña.
