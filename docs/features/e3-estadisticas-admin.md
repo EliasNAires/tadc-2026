@@ -2,7 +2,7 @@
 
 - **ID:** F-017
 - **Entrega:** 3
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** `ObtenerEstadisticas` (HU-14)
 - **ADR relacionados:** ADR-006, ADR-014, ADR-028, ADR-038, ADR-040, ADR-041
 
@@ -16,7 +16,7 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 
 ### Incluye
 - `GET /api/admin/statistics` — JWT + authority `ROLE_ADMIN` (rol resuelto desde repositorio en cada request, ADR-041; no se confía en el claim `role` del token)
-- `AdminStatisticsQuery` / servicio de aplicación + DTO de respuesta camelCase
+- Servicio de aplicación + DTO de respuesta camelCase
 - Agregaciones read-only sobre `activities`, `users`, `notifications`, `weatherObservations`
 - En MongoDB: preferir **Aggregation Framework** (`$match`, `$group`, `$count`) en el adaptador (ADR-028)
 - En memoria: conteos equivalentes en los repositorios existentes (misma forma de respuesta)
@@ -32,18 +32,18 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 
 ## Criterios de aceptación
 
-- [ ] `GET /api/admin/statistics` sin JWT → 401 `AUTHENTICATION_REQUIRED`
-- [ ] JWT de usuario con `role: USER` en BD → 403 `ADMIN_REQUIRED`
-- [ ] JWT de usuario con `role: ADMIN` en BD → 200 con payload completo camelCase
-- [ ] `activitiesTotal` = total de documentos en `activities`
-- [ ] `byStatus` incluye las cinco claves `PROPUESTA`, `CONFIRMADA`, `REPROGRAMADA`, `CANCELADA`, `FINALIZADA` (valor `0` si no hay)
-- [ ] `activitiesActiveToday` = actividades con `scheduledAt` en el **día calendario UTC actual** y `status` ∉ `{ CANCELADA, FINALIZADA }`
-- [ ] `rescheduledLast7d` = actividades con `status: REPROGRAMADA` y `updatedAt` ≥ instante UTC de hace 7 días
-- [ ] `usersTotal`, `weatherObservationsTotal`, `notificationsTotal` = conteos de sus colecciones
-- [ ] Conteos coherentes con datos de prueba (`scripts/seed-demo-data.ps1` + promoción admin en Mongo)
-- [ ] OpenAPI documenta el endpoint, el schema de respuesta y 401/403
-- [ ] Ruta `/admin` renderiza métricas; usuario no admin no ve enlace Admin y recibe 403 si accede por URL directa
-- [ ] Estados loading y error en la UI (mensaje amigable, sin detalles técnicos — FED-018)
+- [x] `GET /api/admin/statistics` sin JWT → 401 `AUTHENTICATION_REQUIRED`
+- [x] JWT de usuario con `role: USER` en BD → 403 `ADMIN_REQUIRED`
+- [x] JWT de usuario con `role: ADMIN` en BD → 200 con payload completo camelCase
+- [x] `activitiesTotal` = total de documentos en `activities`
+- [x] `byStatus` incluye las cinco claves `PROPUESTA`, `CONFIRMADA`, `REPROGRAMADA`, `CANCELADA`, `FINALIZADA` (valor `0` si no hay)
+- [x] `activitiesActiveToday` = actividades con `scheduledAt` en el **día calendario UTC actual** y `status` ∉ `{ CANCELADA, FINALIZADA }`
+- [x] `rescheduledLast7d` = actividades con `status: REPROGRAMADA` y `updatedAt` ≥ instante UTC de hace 7 días
+- [x] `usersTotal`, `weatherObservationsTotal`, `notificationsTotal` = conteos de sus colecciones
+- [x] Conteos coherentes con datos de prueba (`scripts/seed-demo-data.ps1` + promoción admin en Mongo)
+- [x] OpenAPI documenta el endpoint, el schema de respuesta y 401/403
+- [x] Ruta `/admin` renderiza métricas; usuario no admin no ve enlace Admin y recibe 403 si accede por URL directa
+- [x] Estados loading y error en la UI (mensaje amigable, sin detalles técnicos — FED-018)
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -51,7 +51,7 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 |----------|---------|
 | Endpoints | `GET /api/admin/statistics` |
 | Auth | JWT obligatorio; `SecurityConfig`: `/api/admin/**` → `hasRole("ADMIN")` (authority desde `User.role` en BD, ADR-038, ADR-041) |
-| Capa | application (`GetAdminStatisticsQuery` / `AdminStatisticsService`), api (`AdminController` + `AdminStatisticsResponse`), infra (agregaciones Mongo o conteos en memoria) |
+| Capa | application (`AdminStatisticsService`), api (`AdminController` + `AdminStatisticsResponse`), infra (agregaciones Mongo o conteos en memoria) |
 | Puertos | `ActivityRepository`, `UserRepository`, `NotificationRepository`, `WeatherObservationRepository` — métodos de conteo/agregación de solo lectura |
 | Scheduler | no |
 | Colección(es) | `activities`, `users`, `notifications`, `weatherObservations` |

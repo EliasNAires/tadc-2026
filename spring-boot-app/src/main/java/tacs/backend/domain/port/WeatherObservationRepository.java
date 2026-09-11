@@ -12,4 +12,6 @@ public interface WeatherObservationRepository {
 	Optional<WeatherObservation> findById(String id);
 
 	List<WeatherObservation> findByActivityId(String activityId);
+
+	long count();
 }

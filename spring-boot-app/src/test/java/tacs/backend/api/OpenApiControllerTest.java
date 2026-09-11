@@ -32,6 +32,10 @@ class OpenApiControllerTest {
 			.andExpect(jsonPath("$.openapi").exists())
 			.andExpect(jsonPath("$.paths['/api/auth/signup']").exists())
 			.andExpect(jsonPath("$.paths['/api/auth/login']").exists())
+			.andExpect(jsonPath("$.paths['/api/admin/statistics']").exists())
+			.andExpect(jsonPath("$.paths['/api/admin/statistics'].get.responses['401']").exists())
+			.andExpect(jsonPath("$.paths['/api/admin/statistics'].get.responses['403']").exists())
+			.andExpect(jsonPath("$.components.schemas.AdminStatisticsResponse").exists())
 			.andExpect(jsonPath("$.components.schemas.SignupRequest.properties.role").doesNotExist());
 	}
 }

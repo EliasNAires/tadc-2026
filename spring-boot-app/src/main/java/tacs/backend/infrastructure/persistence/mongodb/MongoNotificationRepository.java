@@ -77,4 +77,9 @@ public class MongoNotificationRepository implements NotificationRepository {
 	) {
 		return springData.existsByUserIdAndActivityIdAndTypeAndVotingId(userId, activityId, type, votingId);
 	}
+
+	@Override
+	public long count() {
+		return springData.count();
+	}
 }

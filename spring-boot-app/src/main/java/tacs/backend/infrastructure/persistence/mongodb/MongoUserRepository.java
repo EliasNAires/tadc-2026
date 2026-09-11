@@ -39,4 +39,9 @@ public class MongoUserRepository implements UserRepository {
 	public boolean existsByEmail(String email) {
 		return springData.existsByEmailIgnoreCase(User.normalizeEmail(email));
 	}
+
+	@Override
+	public long count() {
+		return springData.count();
+	}
 }

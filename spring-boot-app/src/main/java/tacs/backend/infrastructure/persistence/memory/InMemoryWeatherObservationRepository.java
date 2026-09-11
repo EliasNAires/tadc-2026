@@ -38,4 +38,9 @@ public class InMemoryWeatherObservationRepository implements WeatherObservationR
 			.filter(observation -> activityId.equals(observation.getActivityId()))
 			.toList();
 	}
+
+	@Override
+	public long count() {
+		return byId.size();
+	}
 }

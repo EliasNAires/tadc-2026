@@ -3,6 +3,7 @@ package tacs.backend.domain.port;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,4 +47,14 @@ public interface ActivityRepository {
 	 * Usado para detectar conflictos horarios.
 	 */
 	List<Activity> findByOrganizerIdAndScheduledDate(UUID organizerId, LocalDate date);
+
+	long count();
+
+	Map<ActivityStatus, Long> countGroupedByStatus();
+
+	/** Actividades con `scheduledAt` en el día UTC dado y status ∉ {CANCELADA, FINALIZADA}. */
+	long countActiveOnUtcDay(LocalDate utcDay);
+
+	/** Actividades con status REPROGRAMADA y `updatedAt` ≥ {@code since}. */
+	long countRescheduledSince(Instant since);
 }

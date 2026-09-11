@@ -90,4 +90,9 @@ public class InMemoryNotificationRepository implements NotificationRepository {
 				&& Objects.equals(votingId, notification.getVotingId())
 		);
 	}
+
+	@Override
+	public long count() {
+		return byId.size();
+	}
 }

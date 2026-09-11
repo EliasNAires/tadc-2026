@@ -36,4 +36,9 @@ public class MongoWeatherObservationRepository implements WeatherObservationRepo
 			.map(DocumentMapper::toDomain)
 			.toList();
 	}
+
+	@Override
+	public long count() {
+		return springData.count();
+	}
 }

@@ -40,4 +40,9 @@ public class InMemoryUserRepository implements UserRepository {
 	public boolean existsByEmail(String email) {
 		return byEmail.containsKey(User.normalizeEmail(email));
 	}
+
+	@Override
+	public long count() {
+		return byId.size();
+	}
 }

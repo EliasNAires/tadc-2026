@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -13,6 +14,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
@@ -188,5 +190,45 @@ public class InMemoryActivityRepository implements ActivityRepository {
 				return date.equals(scheduledDay);
 			})
 			.toList();
+	}
+
+	@Override
+	public long count() {
+		return byId.size();
+	}
+
+	@Override
+	public Map<ActivityStatus, Long> countGroupedByStatus() {
+		return byId.values().stream()
+			.filter(activity -> activity.getStatus() != null)
+			.collect(Collectors.groupingBy(
+				Activity::getStatus,
+				() -> new EnumMap<>(ActivityStatus.class),
+				Collectors.counting()
+			));
+	}
+
+	@Override
+	public long countActiveOnUtcDay(LocalDate utcDay) {
+		if (utcDay == null) {
+			return 0;
+		}
+		return byId.values().stream()
+			.filter(activity -> activity.getScheduledAt() != null && activity.getStatus() != null)
+			.filter(activity -> activity.getStatus() != ActivityStatus.CANCELADA
+				&& activity.getStatus() != ActivityStatus.FINALIZADA)
+			.filter(activity -> utcDay.equals(activity.getScheduledAt().atZone(ZoneOffset.UTC).toLocalDate()))
+			.count();
+	}
+
+	@Override
+	public long countRescheduledSince(Instant since) {
+		if (since == null) {
+			return 0;
+		}
+		return byId.values().stream()
+			.filter(activity -> activity.getStatus() == ActivityStatus.REPROGRAMADA)
+			.filter(activity -> activity.getUpdatedAt() != null && !activity.getUpdatedAt().isBefore(since))
+			.count();
 	}
 }

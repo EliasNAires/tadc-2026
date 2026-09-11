@@ -1,0 +1,63 @@
+package tacs.backend.application.service;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+
+import tacs.backend.domain.model.ActivityStatus;
+import tacs.backend.domain.port.ActivityRepository;
+import tacs.backend.domain.port.NotificationRepository;
+import tacs.backend.domain.port.UserRepository;
+import tacs.backend.domain.port.WeatherObservationRepository;
+
+@Service
+public class AdminStatisticsService {
+
+	private final ActivityRepository activityRepository;
+	private final UserRepository userRepository;
+	private final NotificationRepository notificationRepository;
+	private final WeatherObservationRepository weatherObservationRepository;
+	private final Clock clock;
+
+	public AdminStatisticsService(
+		ActivityRepository activityRepository,
+		UserRepository userRepository,
+		NotificationRepository notificationRepository,
+		WeatherObservationRepository weatherObservationRepository,
+		Clock clock
+	) {
+		this.activityRepository = activityRepository;
+		this.userRepository = userRepository;
+		this.notificationRepository = notificationRepository;
+		this.weatherObservationRepository = weatherObservationRepository;
+		this.clock = clock;
+	}
+
+	public AdminStatistics get() {
+		Instant now = Instant.now(clock);
+		LocalDate todayUtc = now.atZone(ZoneOffset.UTC).toLocalDate();
+		Instant sevenDaysAgo = now.minus(7, ChronoUnit.DAYS);
+
+		Map<ActivityStatus, Long> grouped = activityRepository.countGroupedByStatus();
+		Map<ActivityStatus, Long> byStatus = new LinkedHashMap<>();
+		for (ActivityStatus status : ActivityStatus.values()) {
+			byStatus.put(status, grouped.getOrDefault(status, 0L));
+		}
+
+		return new AdminStatistics(
+			activityRepository.count(),
+			activityRepository.countActiveOnUtcDay(todayUtc),
+			userRepository.count(),
+			activityRepository.countRescheduledSince(sevenDaysAgo),
+			byStatus,
+			weatherObservationRepository.count(),
+			notificationRepository.count()
+		);
+	}
+}

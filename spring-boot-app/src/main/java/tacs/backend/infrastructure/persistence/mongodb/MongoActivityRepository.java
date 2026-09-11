@@ -3,17 +3,22 @@ package tacs.backend.infrastructure.persistence.mongodb;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
 
+import org.bson.Document;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
@@ -140,5 +145,56 @@ public class MongoActivityRepository implements ActivityRepository {
 		return mongoTemplate.find(query, ActivityDocument.class).stream()
 			.map(DocumentMapper::toDomain)
 			.toList();
+	}
+
+	@Override
+	public long count() {
+		return springData.count();
+	}
+
+	@Override
+	public Map<ActivityStatus, Long> countGroupedByStatus() {
+		Aggregation aggregation = Aggregation.newAggregation(
+			Aggregation.group("status").count().as("total")
+		);
+		AggregationResults<Document> results = mongoTemplate.aggregate(
+			aggregation,
+			mongoTemplate.getCollectionName(ActivityDocument.class),
+			Document.class
+		);
+		Map<ActivityStatus, Long> grouped = new EnumMap<>(ActivityStatus.class);
+		for (Document row : results) {
+			Object rawId = row.get("_id");
+			Number total = row.get("total", Number.class);
+			if (rawId == null || total == null) {
+				continue;
+			}
+			grouped.put(ActivityStatus.valueOf(rawId.toString()), total.longValue());
+		}
+		return grouped;
+	}
+
+	@Override
+	public long countActiveOnUtcDay(LocalDate utcDay) {
+		if (utcDay == null) {
+			return 0;
+		}
+		var start = utcDay.atStartOfDay(ZoneOffset.UTC).toInstant();
+		var end = utcDay.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+		Query query = new Query();
+		query.addCriteria(Criteria.where("scheduledAt").gte(start).lt(end));
+		query.addCriteria(Criteria.where("status").nin(ActivityStatus.CANCELADA, ActivityStatus.FINALIZADA));
+		return mongoTemplate.count(query, ActivityDocument.class);
+	}
+
+	@Override
+	public long countRescheduledSince(Instant since) {
+		if (since == null) {
+			return 0;
+		}
+		Query query = new Query();
+		query.addCriteria(Criteria.where("status").is(ActivityStatus.REPROGRAMADA));
+		query.addCriteria(Criteria.where("updatedAt").gte(since));
+		return mongoTemplate.count(query, ActivityDocument.class);
 	}
 }

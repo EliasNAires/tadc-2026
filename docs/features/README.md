@@ -66,7 +66,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Done | HU-13; UI + Telegram stub (ADR-033); badge unread (`unread-count`) |
 | F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Done | HU-12; `GET /api/users/me/activities` + listado |
 | F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Draft | Cloud + compose local; proveedor pendiente |
-| F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Ready | HU-14; wireframe listo; stub API + React `/admin` pendientes |
+| F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Done | HU-14; métricas admin + pantalla `/admin` |
 | F-018 | [e3-telegram.md](e3-telegram.md) | 3 | Draft | Bot API + canal notificaciones (ADR-006, ADR-033) |
 | F-019 | [e3-admin-usuarios.md](e3-admin-usuarios.md) | 3 | Ready | Asignar/quitar `ADMIN`; solo administradores; wireframe listo |
 

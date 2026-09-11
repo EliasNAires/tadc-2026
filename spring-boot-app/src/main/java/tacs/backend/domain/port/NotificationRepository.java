@@ -34,4 +34,6 @@ public interface NotificationRepository {
 		NotificationType type,
 		String votingId
 	);
+
+	long count();
 }
