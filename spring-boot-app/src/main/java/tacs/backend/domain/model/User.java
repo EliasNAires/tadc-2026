@@ -90,6 +90,14 @@ public class User {
 		return role;
 	}
 
+	public boolean hasId(UUID otherId) {
+		return Objects.equals(id, otherId);
+	}
+
+	public boolean hasRole(Role otherRole) {
+		return role == otherRole;
+	}
+
 	public void setRole(Role role) {
 		this.role = role;
 	}

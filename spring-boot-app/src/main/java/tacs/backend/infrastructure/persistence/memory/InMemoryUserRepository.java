@@ -1,5 +1,8 @@
 package tacs.backend.infrastructure.persistence.memory;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -7,7 +10,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.StringUtils;
 
+import tacs.backend.domain.model.PagedList;
+import tacs.backend.domain.model.Pagination;
+import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.port.UserRepository;
 
@@ -44,5 +51,21 @@ public class InMemoryUserRepository implements UserRepository {
 	@Override
 	public long count() {
 		return byId.size();
+	}
+
+	@Override
+	public PagedList<User> search(String q, Role role, Pagination pagination) {
+		String needle = StringUtils.hasText(q) ? q.trim().toLowerCase(Locale.ROOT) : "";
+		List<User> matching = byId.values().stream()
+			.filter(user -> role == null || user.getRole() == role)
+			.filter(user -> needle.isEmpty() || containsIgnoreCase(user.getEmail(), needle)
+				|| containsIgnoreCase(user.getUsername(), needle))
+			.sorted(Comparator.comparing(User::getUsername, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+			.toList();
+		return pagination.paginate(matching);
+	}
+
+	private static boolean containsIgnoreCase(String value, String needle) {
+		return value != null && value.toLowerCase(Locale.ROOT).contains(needle);
 	}
 }

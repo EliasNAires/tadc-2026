@@ -3,6 +3,9 @@ package tacs.backend.domain.port;
 import java.util.Optional;
 import java.util.UUID;
 
+import tacs.backend.domain.model.PagedList;
+import tacs.backend.domain.model.Pagination;
+import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
 
 /**
@@ -22,4 +25,10 @@ public interface UserRepository {
 	boolean existsByEmail(String email);
 
 	long count();
+
+	/**
+	 * Listado admin: substring case-insensitive de email o username, filtro opcional de role,
+	 * orden username ascendente. No es búsqueda de identidad (ADR-039).
+	 */
+	PagedList<User> search(String q, Role role, Pagination pagination);
 }

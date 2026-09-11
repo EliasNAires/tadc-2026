@@ -1,5 +1,7 @@
 package tacs.backend.domain.model;
 
+import tacs.backend.domain.DomainException;
+
 /**
  * Rol del usuario dentro del sistema (ADR-038).
  *
@@ -8,5 +10,16 @@ package tacs.backend.domain.model;
  */
 public enum Role {
 	USER,
-	ADMIN
+	ADMIN;
+
+	public static Role parse(String raw) {
+		if (raw == null || raw.isBlank()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		try {
+			return Role.valueOf(raw.trim());
+		} catch (IllegalArgumentException ex) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+	}
 }

@@ -2,7 +2,7 @@
 
 - **ID:** F-019
 - **Entrega:** 3
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** `ListarUsuariosAdmin`, `AsignarRolUsuario` (extensión de administración; sin HU de consigna)
 - **ADR relacionados:** ADR-038, ADR-039, ADR-040, ADR-041
 
@@ -31,23 +31,23 @@ El guard de `/api/admin/**` ya existe (F-002). El backend resuelve el rol desde 
 
 ## Criterios de aceptación
 
-- [ ] `GET /api/admin/users` y `PATCH /api/admin/users/{id}/role` sin JWT → 401 `AUTHENTICATION_REQUIRED`
-- [ ] JWT de usuario con `role: USER` en BD → 403 `ADMIN_REQUIRED`
-- [ ] JWT con claim `role: ADMIN` pero el usuario en BD tiene `role: USER` → 403 `ADMIN_REQUIRED` (ADR-041)
-- [ ] Admin autenticado → `GET /api/admin/users` 200 con `{ items, page, size, total }`; cada ítem es `{ id, username, email, role }`; nunca `password` ni `passwordHash`
-- [ ] `q` filtra por substring case-insensitive de `email` o `username`; sin matches → 200 `{ "items": [], "total": 0 }` (no 404)
-- [ ] `role=USER` o `role=ADMIN` filtra por ese valor; otro valor → 400 `INVALID_QUERY_PARAMETER`
-- [ ] `PATCH` con `{ "role": "ADMIN" }` sobre un `USER` existente → 200 y el documento queda `ADMIN`
-- [ ] `PATCH` con `{ "role": "USER" }` sobre otro `ADMIN` → 200 y el documento queda `USER`
-- [ ] `PATCH` al mismo `role` que ya tiene el usuario → 200 idempotente (sin error)
-- [ ] `PATCH` sobre el `id` del admin autenticado con un `role` distinto al actual → 409 `CANNOT_CHANGE_OWN_ROLE`
-- [ ] `PATCH` con `id` inexistente → 404 `USER_NOT_FOUND`
-- [ ] `PATCH` con `role` fuera de `USER` \| `ADMIN` → 400 `VALIDATION_ERROR`
-- [ ] Tras un `PATCH` a `USER`, ese usuario recibe 403 en `/api/admin/**` aunque su JWT aún lleve claim `ADMIN`
-- [ ] OpenAPI documenta ambos endpoints, schemas y 401/403/404/409
-- [ ] Ruta `/admin/users` lista usuarios y permite asignar/quitar administrador; no admin no ve el enlace Admin y recibe 403 si entra por URL
-- [ ] La fila del usuario autenticado no ofrece acción de cambio de rol (copy “Sos vos”)
-- [ ] Copy visible usa “Administrador” / “Usuario”; no muestra `role`, `ADMIN` crudo ni rutas HTTP (FED-018)
+- [x] `GET /api/admin/users` y `PATCH /api/admin/users/{id}/role` sin JWT → 401 `AUTHENTICATION_REQUIRED`
+- [x] JWT de usuario con `role: USER` en BD → 403 `ADMIN_REQUIRED`
+- [x] JWT con claim `role: ADMIN` pero el usuario en BD tiene `role: USER` → 403 `ADMIN_REQUIRED` (ADR-041)
+- [x] Admin autenticado → `GET /api/admin/users` 200 con `{ items, page, size, total }`; cada ítem es `{ id, username, email, role }`; nunca `password` ni `passwordHash`
+- [x] `q` filtra por substring case-insensitive de `email` o `username`; sin matches → 200 `{ "items": [], "total": 0 }` (no 404)
+- [x] `role=USER` o `role=ADMIN` filtra por ese valor; otro valor → 400 `INVALID_QUERY_PARAMETER`
+- [x] `PATCH` con `{ "role": "ADMIN" }` sobre un `USER` existente → 200 y el documento queda `ADMIN`
+- [x] `PATCH` con `{ "role": "USER" }` sobre otro `ADMIN` → 200 y el documento queda `USER`
+- [x] `PATCH` al mismo `role` que ya tiene el usuario → 200 idempotente (sin error)
+- [x] `PATCH` sobre el `id` del admin autenticado con un `role` distinto al actual → 409 `CANNOT_CHANGE_OWN_ROLE`
+- [x] `PATCH` con `id` inexistente → 404 `USER_NOT_FOUND`
+- [x] `PATCH` con `role` fuera de `USER` \| `ADMIN` → 400 `VALIDATION_ERROR`
+- [x] Tras un `PATCH` a `USER`, ese usuario recibe 403 en `/api/admin/**` aunque su JWT aún lleve claim `ADMIN`
+- [x] OpenAPI documenta ambos endpoints, schemas y 401/403/404/409
+- [x] Ruta `/admin/users` lista usuarios y permite asignar/quitar administrador; no admin no ve el enlace Admin y recibe 403 si entra por URL
+- [x] La fila del usuario autenticado no ofrece acción de cambio de rol (copy “Sos vos”)
+- [x] Copy visible usa “Administrador” / “Usuario”; no muestra `role`, `ADMIN` crudo ni rutas HTTP (FED-018)
 
 ## Backend (Java 21 / Spring Boot)
 
