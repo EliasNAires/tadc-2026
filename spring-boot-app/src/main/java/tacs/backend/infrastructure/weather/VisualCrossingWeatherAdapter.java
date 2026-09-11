@@ -14,6 +14,7 @@ import org.springframework.web.client.RestClientException;
 
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherProvider;
 
 public class VisualCrossingWeatherAdapter implements WeatherProvider {
@@ -66,7 +67,7 @@ public class VisualCrossingWeatherAdapter implements WeatherProvider {
 			if (temperature == null || windSpeed == null || rainProbability == null) {
 				throw new WeatherProviderException("Visual Crossing missing forecast values");
 			}
-			return new Forecast(hour, rainProbability, temperature, windSpeed);
+			return new Forecast(hour, rainProbability, temperature, windSpeed, WeatherSource.VISUALCROSSING);
 		}
 		catch (RestClientException ex) {
 			throw new WeatherProviderException("Visual Crossing request failed", ex);

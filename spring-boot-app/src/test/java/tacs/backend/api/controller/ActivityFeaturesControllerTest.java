@@ -28,6 +28,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.Voting;
 import tacs.backend.domain.model.VotingStatus;
@@ -439,7 +440,8 @@ class ActivityFeaturesControllerTest {
 				Instant.now().plus(2, ChronoUnit.DAYS),
 				BigDecimal.valueOf(10),
 				BigDecimal.valueOf(22),
-				BigDecimal.valueOf(5)
+				BigDecimal.valueOf(5),
+				WeatherSource.OPEN_METEO
 			));
 
 		mockMvc.perform(get("/api/activities/{id}/weather", externalId)

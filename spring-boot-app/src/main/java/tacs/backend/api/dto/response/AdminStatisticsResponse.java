@@ -4,6 +4,7 @@ import java.util.Map;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import tacs.backend.domain.model.ActivityStatus;
+import tacs.backend.domain.model.WeatherSource;
 
 @Schema(name = "AdminStatisticsResponse", description = "Metricas agregadas de uso de la plataforma")
 public record AdminStatisticsResponse(
@@ -22,8 +23,14 @@ public record AdminStatisticsResponse(
 	@Schema(description = "Conteo por cada valor de Activity.status; las cinco claves siempre presentes")
 	Map<ActivityStatus, Long> byStatus,
 
-	@Schema(description = "Total de observaciones de clima persistidas", example = "2847")
+	@Schema(description = "Total de observaciones de clima persistidas (bajo demanda + monitor)", example = "2847")
 	long weatherObservationsTotal,
+
+	@Schema(description = "Observaciones servidas desde cache: total menos las de proveedores", example = "780")
+	long weatherObservationsCached,
+
+	@Schema(description = "Conteo por proveedor que respondio; claves OPEN_METEO, OPENWEATHERMAP, VISUALCROSSING")
+	Map<WeatherSource, Long> weatherByProvider,
 
 	@Schema(description = "Total de notificaciones emitidas", example = "1203")
 	long notificationsTotal

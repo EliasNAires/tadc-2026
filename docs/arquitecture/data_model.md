@@ -199,6 +199,7 @@ En **opción B**, estos campos viven en `Activity.participants[]` (salvo `status
 | `temperature` | decimal | Temperatura normalizada. |
 | `windSpeed` | decimal | Velocidad de viento normalizada. |
 | `evaluationResult` | string | `ACCEPTABLE`, `UNFAVORABLE`, `UNKNOWN` (proveedor no disponible). |
+| `source` | enum | Origen de la consulta: `CACHE`, `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`. La métrica admin de caché es total − suma de proveedores. |
 
 ### Notification
 

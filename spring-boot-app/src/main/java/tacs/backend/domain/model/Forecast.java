@@ -7,6 +7,7 @@ public record Forecast(
 	Instant forecastFor,
 	BigDecimal rainProbability,
 	BigDecimal temperature,
-	BigDecimal windSpeed
+	BigDecimal windSpeed,
+	WeatherSource source
 ) {
 }

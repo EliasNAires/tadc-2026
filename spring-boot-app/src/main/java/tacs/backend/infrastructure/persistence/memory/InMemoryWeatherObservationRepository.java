@@ -9,6 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
 import tacs.backend.domain.model.WeatherObservation;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherObservationRepository;
 import tacs.backend.infrastructure.persistence.IdGenerator;
 
@@ -42,5 +43,12 @@ public class InMemoryWeatherObservationRepository implements WeatherObservationR
 	@Override
 	public long count() {
 		return byId.size();
+	}
+
+	@Override
+	public long countBySource(WeatherSource source) {
+		return byId.values().stream()
+			.filter(observation -> observation.getSource() == source)
+			.count();
 	}
 }

@@ -10,20 +10,21 @@ import org.junit.jupiter.api.Test;
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.WeatherEvaluationResult;
+import tacs.backend.domain.model.WeatherSource;
 
 class WeatherEvaluatorTest {
 
 	@Test
 	void evaluate_acceptable() {
 		Activity activity = rules(40, 10, 35, 40);
-		Forecast forecast = new Forecast(Instant.now(), BigDecimal.valueOf(20), BigDecimal.valueOf(22), BigDecimal.valueOf(10));
+		Forecast forecast = new Forecast(Instant.now(), BigDecimal.valueOf(20), BigDecimal.valueOf(22), BigDecimal.valueOf(10), WeatherSource.OPEN_METEO);
 		assertThat(WeatherEvaluator.evaluate(forecast, activity)).isEqualTo(WeatherEvaluationResult.ACCEPTABLE);
 	}
 
 	@Test
 	void evaluate_unfavorableRain() {
 		Activity activity = rules(40, 10, 35, 40);
-		Forecast forecast = new Forecast(Instant.now(), BigDecimal.valueOf(55), BigDecimal.valueOf(22), BigDecimal.valueOf(10));
+		Forecast forecast = new Forecast(Instant.now(), BigDecimal.valueOf(55), BigDecimal.valueOf(22), BigDecimal.valueOf(10), WeatherSource.OPEN_METEO);
 		assertThat(WeatherEvaluator.evaluate(forecast, activity)).isEqualTo(WeatherEvaluationResult.UNFAVORABLE);
 	}
 

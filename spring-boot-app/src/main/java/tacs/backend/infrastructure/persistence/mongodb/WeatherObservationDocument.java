@@ -8,6 +8,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import tacs.backend.domain.model.WeatherEvaluationResult;
+import tacs.backend.domain.model.WeatherSource;
 
 @Document(collection = "weatherObservations")
 public class WeatherObservationDocument {
@@ -21,6 +22,7 @@ public class WeatherObservationDocument {
 	private BigDecimal temperature;
 	private BigDecimal windSpeed;
 	private WeatherEvaluationResult evaluationResult;
+	private WeatherSource source;
 
 	public ObjectId getId() {
 		return id;
@@ -84,5 +86,13 @@ public class WeatherObservationDocument {
 
 	public void setEvaluationResult(WeatherEvaluationResult evaluationResult) {
 		this.evaluationResult = evaluationResult;
+	}
+
+	public WeatherSource getSource() {
+		return source;
+	}
+
+	public void setSource(WeatherSource source) {
+		this.source = source;
 	}
 }

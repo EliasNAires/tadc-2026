@@ -21,6 +21,7 @@ import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.model.WeatherEvaluationResult;
 import tacs.backend.domain.model.WeatherObservation;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.infrastructure.persistence.memory.InMemoryActivityRepository;
 import tacs.backend.infrastructure.persistence.memory.InMemoryNotificationRepository;
 import tacs.backend.infrastructure.persistence.memory.InMemoryUserRepository;
@@ -60,6 +61,10 @@ class AdminStatisticsServiceTest {
 		assertThat(stats.usersTotal()).isZero();
 		assertThat(stats.rescheduledLast7d()).isZero();
 		assertThat(stats.weatherObservationsTotal()).isZero();
+		assertThat(stats.weatherObservationsCached()).isZero();
+		assertThat(stats.weatherByProvider()).containsEntry(WeatherSource.OPEN_METEO, 0L);
+		assertThat(stats.weatherByProvider()).containsEntry(WeatherSource.OPENWEATHERMAP, 0L);
+		assertThat(stats.weatherByProvider()).containsEntry(WeatherSource.VISUALCROSSING, 0L);
 		assertThat(stats.notificationsTotal()).isZero();
 		assertThat(stats.byStatus()).containsOnlyKeys(ActivityStatus.values());
 		assertThat(stats.byStatus().values()).allMatch(count -> count == 0L);
@@ -78,8 +83,8 @@ class AdminStatisticsServiceTest {
 		persistActivity(ActivityStatus.REPROGRAMADA, NOW.plus(3, ChronoUnit.DAYS), NOW.minus(8, ChronoUnit.DAYS));
 
 		persistNotification(todayActive.getId());
-		persistObservation(todayActive.getId());
-		persistObservation(todayActive.getId());
+		persistObservation(todayActive.getId(), WeatherSource.OPEN_METEO);
+		persistObservation(todayActive.getId(), WeatherSource.CACHE);
 
 		AdminStatistics stats = service.get();
 
@@ -89,6 +94,10 @@ class AdminStatisticsServiceTest {
 		assertThat(stats.rescheduledLast7d()).isEqualTo(1);
 		assertThat(stats.notificationsTotal()).isEqualTo(1);
 		assertThat(stats.weatherObservationsTotal()).isEqualTo(2);
+		assertThat(stats.weatherObservationsCached()).isEqualTo(1);
+		assertThat(stats.weatherByProvider().get(WeatherSource.OPEN_METEO)).isEqualTo(1);
+		assertThat(stats.weatherByProvider().get(WeatherSource.OPENWEATHERMAP)).isZero();
+		assertThat(stats.weatherByProvider().get(WeatherSource.VISUALCROSSING)).isZero();
 		assertThat(stats.byStatus().get(ActivityStatus.PROPUESTA)).isEqualTo(1);
 		assertThat(stats.byStatus().get(ActivityStatus.CONFIRMADA)).isEqualTo(1);
 		assertThat(stats.byStatus().get(ActivityStatus.REPROGRAMADA)).isEqualTo(2);
@@ -126,7 +135,7 @@ class AdminStatisticsServiceTest {
 		notifications.save(notification);
 	}
 
-	private void persistObservation(String activityId) {
+	private void persistObservation(String activityId, WeatherSource source) {
 		WeatherObservation observation = new WeatherObservation();
 		observation.setActivityId(activityId);
 		observation.setForecastFor(NOW);
@@ -135,6 +144,7 @@ class AdminStatisticsServiceTest {
 		observation.setTemperature(BigDecimal.valueOf(20));
 		observation.setWindSpeed(BigDecimal.valueOf(5));
 		observation.setEvaluationResult(WeatherEvaluationResult.ACCEPTABLE);
+		observation.setSource(source);
 		observations.save(observation);
 	}
 }

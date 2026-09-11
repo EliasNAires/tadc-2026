@@ -6,11 +6,13 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
 import tacs.backend.domain.model.ActivityStatus;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.NotificationRepository;
 import tacs.backend.domain.port.UserRepository;
@@ -50,13 +52,28 @@ public class AdminStatisticsService {
 			byStatus.put(status, grouped.getOrDefault(status, 0L));
 		}
 
+		long weatherTotal = weatherObservationRepository.count();
+		Map<WeatherSource, Long> weatherByProvider = new LinkedHashMap<>();
+		long weatherFromProviders = 0;
+		for (WeatherSource source : List.of(
+			WeatherSource.OPEN_METEO,
+			WeatherSource.OPENWEATHERMAP,
+			WeatherSource.VISUALCROSSING
+		)) {
+			long count = weatherObservationRepository.countBySource(source);
+			weatherByProvider.put(source, count);
+			weatherFromProviders += count;
+		}
+
 		return new AdminStatistics(
 			activityRepository.count(),
 			activityRepository.countActiveOnUtcDay(todayUtc),
 			userRepository.count(),
 			activityRepository.countRescheduledSince(sevenDaysAgo),
 			byStatus,
-			weatherObservationRepository.count(),
+			weatherTotal,
+			Math.max(0, weatherTotal - weatherFromProviders),
+			weatherByProvider,
 			notificationRepository.count()
 		);
 	}

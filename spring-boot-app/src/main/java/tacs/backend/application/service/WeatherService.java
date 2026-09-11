@@ -85,6 +85,7 @@ public class WeatherService {
 		observation.setTemperature(forecast.temperature());
 		observation.setWindSpeed(forecast.windSpeed());
 		observation.setEvaluationResult(evaluation);
+		observation.setSource(forecast.source());
 		weatherObservationRepository.save(observation);
 	}
 

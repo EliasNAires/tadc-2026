@@ -20,6 +20,7 @@ import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
 import tacs.backend.domain.model.WeatherEvaluationResult;
 import tacs.backend.domain.model.WeatherObservation;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.VotingRepository;
 import tacs.backend.domain.port.WeatherObservationRepository;
@@ -94,6 +95,15 @@ public class WeatherMonitorJob {
 					forecast = weatherProvider.getForecast(location, activity.getScheduledAt());
 					forecastCache.put(cacheKey, forecast);
 				}
+				else {
+					forecast = new Forecast(
+						forecast.forecastFor(),
+						forecast.rainProbability(),
+						forecast.temperature(),
+						forecast.windSpeed(),
+						WeatherSource.CACHE
+					);
+				}
 
 				WeatherEvaluationResult evaluation = WeatherEvaluator.evaluate(forecast, activity);
 				persistObservation(activity, forecast, evaluation, now);
@@ -129,6 +139,7 @@ public class WeatherMonitorJob {
 		observation.setTemperature(forecast.temperature());
 		observation.setWindSpeed(forecast.windSpeed());
 		observation.setEvaluationResult(evaluation);
+		observation.setSource(forecast.source());
 		weatherObservationRepository.save(observation);
 	}
 }

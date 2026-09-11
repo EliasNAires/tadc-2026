@@ -38,6 +38,7 @@ import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.model.WeatherEvaluationResult;
 import tacs.backend.domain.model.WeatherObservation;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.NotificationRepository;
 import tacs.backend.domain.port.PasswordHasher;
@@ -107,6 +108,10 @@ class AdminStatisticsControllerTest {
 			.andExpect(jsonPath("$.usersTotal").isNumber())
 			.andExpect(jsonPath("$.rescheduledLast7d").isNumber())
 			.andExpect(jsonPath("$.weatherObservationsTotal").isNumber())
+			.andExpect(jsonPath("$.weatherObservationsCached").isNumber())
+			.andExpect(jsonPath("$.weatherByProvider.OPEN_METEO").isNumber())
+			.andExpect(jsonPath("$.weatherByProvider.OPENWEATHERMAP").isNumber())
+			.andExpect(jsonPath("$.weatherByProvider.VISUALCROSSING").isNumber())
 			.andExpect(jsonPath("$.notificationsTotal").isNumber())
 			.andExpect(jsonPath("$.byStatus.PROPUESTA").isNumber())
 			.andExpect(jsonPath("$.byStatus.CONFIRMADA").isNumber())
@@ -128,7 +133,14 @@ class AdminStatisticsControllerTest {
 		assertThat(body.get("activitiesActiveToday").asLong()).isGreaterThanOrEqualTo(0);
 		assertThat(body.get("usersTotal").asLong()).isGreaterThanOrEqualTo(0);
 		assertThat(body.get("rescheduledLast7d").asLong()).isGreaterThanOrEqualTo(0);
-		assertThat(body.get("weatherObservationsTotal").asLong()).isGreaterThanOrEqualTo(0);
+		long weatherTotal = body.get("weatherObservationsTotal").asLong();
+		long weatherCached = body.get("weatherObservationsCached").asLong();
+		long weatherFromProviders = body.get("weatherByProvider").get("OPEN_METEO").asLong()
+			+ body.get("weatherByProvider").get("OPENWEATHERMAP").asLong()
+			+ body.get("weatherByProvider").get("VISUALCROSSING").asLong();
+		assertThat(weatherTotal).isGreaterThanOrEqualTo(0);
+		assertThat(weatherCached).isGreaterThanOrEqualTo(0);
+		assertThat(weatherCached + weatherFromProviders).isEqualTo(weatherTotal);
 		assertThat(body.get("notificationsTotal").asLong()).isGreaterThanOrEqualTo(0);
 		assertThat(body.get("byStatus").get("PROPUESTA").asLong()).isGreaterThanOrEqualTo(1);
 		assertThat(body.get("activitiesActiveToday").asLong()).isGreaterThanOrEqualTo(1);
@@ -161,6 +173,8 @@ class AdminStatisticsControllerTest {
 		assertThat(activitiesTotal).isGreaterThanOrEqualTo(8);
 		assertThat(statusSum).isEqualTo(activitiesTotal);
 		assertThat(body.get("weatherObservationsTotal").asLong()).isGreaterThanOrEqualTo(0);
+		assertThat(body.get("weatherObservationsCached").asLong()).isGreaterThanOrEqualTo(0);
+		assertThat(body.get("weatherByProvider").get("OPEN_METEO").asLong()).isGreaterThanOrEqualTo(0);
 		assertThat(body.get("notificationsTotal").asLong()).isGreaterThanOrEqualTo(0);
 	}
 
@@ -243,6 +257,7 @@ class AdminStatisticsControllerTest {
 		observation.setTemperature(BigDecimal.TEN);
 		observation.setWindSpeed(BigDecimal.ONE);
 		observation.setEvaluationResult(WeatherEvaluationResult.ACCEPTABLE);
+		observation.setSource(WeatherSource.OPEN_METEO);
 		weatherObservationRepository.save(observation);
 	}
 

@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
 import tacs.backend.domain.model.WeatherObservation;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherObservationRepository;
 
 @Repository
@@ -40,5 +41,10 @@ public class MongoWeatherObservationRepository implements WeatherObservationRepo
 	@Override
 	public long count() {
 		return springData.count();
+	}
+
+	@Override
+	public long countBySource(WeatherSource source) {
+		return springData.countBySource(source);
 	}
 }

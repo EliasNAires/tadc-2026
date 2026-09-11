@@ -1361,6 +1361,35 @@ footer.site-footer {
   }
 }
 
+.admin-stats-split {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 960px) {
+  .admin-stats-split {
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+}
+
+.admin-stats-split > .card,
+.admin-stats-side > .card {
+  margin-bottom: 0;
+  height: 100%;
+}
+
+.admin-stats-side {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 960px) {
+  .admin-stats-side {
+    grid-template-rows: 1fr 2fr;
+  }
+}
+
 .capacity-bar {
   height: 0.75rem;
   border-radius: 999px;

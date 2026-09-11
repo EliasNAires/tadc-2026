@@ -14,6 +14,7 @@ import org.springframework.web.client.RestClientException;
 
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherProvider;
 
 public class OpenMeteoWeatherAdapter implements WeatherProvider {
@@ -61,7 +62,7 @@ public class OpenMeteoWeatherAdapter implements WeatherProvider {
 				throw new WeatherProviderException("Open-Meteo missing forecast values");
 			}
 
-			return new Forecast(hour, rainProbability, temperature, windSpeed);
+			return new Forecast(hour, rainProbability, temperature, windSpeed, WeatherSource.OPEN_METEO);
 		}
 		catch (RestClientException ex) {
 			throw new WeatherProviderException("Open-Meteo request failed", ex);

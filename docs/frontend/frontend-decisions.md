@@ -398,3 +398,15 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
   - Mis actividades muestra el mismo control; `GET /api/users/me/activities` hoy devuelve el listado completo.
 - **Trazabilidad:** F-006, F-010, F-015, F-019; FED-027; FED-028.
 - **Alternativas descartadas:** Números de página sueltos; paginación solo en Explorar.
+
+---
+
+## FED-030 — Desglose de clima en estadísticas admin
+
+- **Fecha:** 2026-09-11
+- **Estado:** aceptada
+- **Pantallas afectadas:** `admin-stats.html`
+- **Contexto:** El total de observaciones subía en cada visita al detalle; la caché evita llamar al proveedor, no deja de persistir la observación. Hacía falta ver en admin cuántas consultas fueron a cada servicio y cuántas salieron de caché.
+- **Decisión:** Debajo del resumen, grid de dos columnas: **Actividades por estado** a la izquierda (toda la altura). A la derecha, **Notificaciones** (1/3) y **Clima** (2/3). En Clima, el tile muestra el **total**; debajo, lista: **Desde caché** (= total − suma de proveedores), **Open-Meteo**, **OpenWeatherMap**, **Visual Crossing**.
+- **Trazabilidad:** F-017, F-008; ADR-020.
+- **Alternativas descartadas:** Un solo número de “consultas de clima”; ocultar nombres de proveedores en admin (sí se ocultan en el detalle de actividad).

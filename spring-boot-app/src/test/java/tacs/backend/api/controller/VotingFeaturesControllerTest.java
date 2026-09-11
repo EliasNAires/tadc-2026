@@ -33,6 +33,7 @@ import tacs.backend.application.service.VotingService;
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.model.Voting;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.WeatherProvider;
@@ -80,7 +81,8 @@ class VotingFeaturesControllerTest {
 				activity.getScheduledAt(),
 				new BigDecimal("90"),
 				new BigDecimal("20"),
-				new BigDecimal("10")
+				new BigDecimal("10"),
+				WeatherSource.OPEN_METEO
 			));
 
 		weatherMonitorJob.run();
@@ -121,7 +123,8 @@ class VotingFeaturesControllerTest {
 				Instant.now().plus(10, ChronoUnit.DAYS),
 				new BigDecimal("90"),
 				new BigDecimal("20"),
-				new BigDecimal("10")
+				new BigDecimal("10"),
+				WeatherSource.OPEN_METEO
 			));
 
 		weatherMonitorJob.run();
@@ -144,7 +147,8 @@ class VotingFeaturesControllerTest {
 				activity.getScheduledAt(),
 				new BigDecimal("10"),
 				new BigDecimal("20"),
-				new BigDecimal("10")
+				new BigDecimal("10"),
+				WeatherSource.OPEN_METEO
 			));
 
 		weatherMonitorJob.run();
@@ -184,7 +188,8 @@ class VotingFeaturesControllerTest {
 				activity.getScheduledAt(),
 				new BigDecimal("10"),
 				new BigDecimal("20"),
-				new BigDecimal("10")
+				new BigDecimal("10"),
+				WeatherSource.OPEN_METEO
 			));
 
 		weatherMonitorJob.run();
@@ -313,7 +318,8 @@ class VotingFeaturesControllerTest {
 				activity.getScheduledAt(),
 				new BigDecimal("95"),
 				new BigDecimal("5"),
-				new BigDecimal("50")
+				new BigDecimal("50"),
+				WeatherSource.OPEN_METEO
 			));
 		weatherMonitorJob.run();
 
@@ -361,7 +367,8 @@ class VotingFeaturesControllerTest {
 				activity.getScheduledAt(),
 				new BigDecimal("95"),
 				new BigDecimal("5"),
-				new BigDecimal("50")
+				new BigDecimal("50"),
+				WeatherSource.OPEN_METEO
 			));
 		weatherMonitorJob.run();
 		return votingService.getOpenByActivityExternalId(activityId);

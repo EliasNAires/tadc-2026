@@ -14,6 +14,7 @@ import org.springframework.web.client.RestClientException;
 
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherProvider;
 
 public class OpenWeatherMapWeatherAdapter implements WeatherProvider {
@@ -62,7 +63,7 @@ public class OpenWeatherMapWeatherAdapter implements WeatherProvider {
 				throw new WeatherProviderException("OpenWeatherMap missing forecast values");
 			}
 			BigDecimal rainProbability = pop.multiply(BigDecimal.valueOf(100)).setScale(2, RoundingMode.HALF_UP);
-			return new Forecast(hour, rainProbability, temperature, windSpeed);
+			return new Forecast(hour, rainProbability, temperature, windSpeed, WeatherSource.OPENWEATHERMAP);
 		}
 		catch (RestClientException ex) {
 			throw new WeatherProviderException("OpenWeatherMap request failed", ex);

@@ -68,7 +68,7 @@
       </div>
     </section>
 
-    <div class="detail-grid" style="margin-top: 1.5rem;">
+    <div class="admin-stats-split" style="margin-top: 1.5rem;">
       <section class="card form-group">
         <h2>Actividades por estado</h2>
         <p class="card-description">Desglose del total de actividades registradas</p>
@@ -96,22 +96,45 @@
         </ul>
       </section>
 
-      <section class="card form-group">
-        <h2>Servicios e integraciones</h2>
-        <p class="card-description">Uso de clima y notificaciones en el período acumulado</p>
-        <div class="deadline-tiles" style="margin-top: 0.75rem;">
-          <div class="deadline-tile">
-            <p class="deadline-tile-label">Consultas de clima</p>
-            <p class="deadline-tile-value">2.847</p>
-            <p class="hint" style="margin: 0.35rem 0 0;">Observaciones registradas</p>
-          </div>
-          <div class="deadline-tile">
+      <div class="admin-stats-side">
+        <section class="card form-group">
+          <h2>Notificaciones</h2>
+          <p class="card-description">Avisos en bandeja de usuarios</p>
+          <div class="deadline-tile" style="margin-top: 0.75rem;">
             <p class="deadline-tile-label">Notificaciones enviadas</p>
             <p class="deadline-tile-value">1.203</p>
             <p class="hint" style="margin: 0.35rem 0 0;">Avisos en bandeja de usuarios</p>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <section class="card form-group">
+          <h2>Clima</h2>
+          <p class="card-description">Total, caché (total menos proveedores) y cada servicio</p>
+          <div class="deadline-tile" style="margin-top: 0.75rem;">
+            <p class="deadline-tile-label">Consultas de clima</p>
+            <p class="deadline-tile-value">2.847</p>
+            <p class="hint" style="margin: 0.35rem 0 0;">Total de observaciones registradas</p>
+          </div>
+          <ul class="admin-status-list" style="margin-top: 1rem;">
+            <li class="admin-status-item">
+              <span>Desde caché</span>
+              <strong>780</strong>
+            </li>
+            <li class="admin-status-item">
+              <span>Open-Meteo</span>
+              <strong>1.900</strong>
+            </li>
+            <li class="admin-status-item">
+              <span>OpenWeatherMap</span>
+              <strong>120</strong>
+            </li>
+            <li class="admin-status-item">
+              <span>Visual Crossing</span>
+              <strong>47</strong>
+            </li>
+          </ul>
+        </section>
+      </div>
     </div>
   </main>
   <script src="scripts/user-menu.js"></script>

@@ -214,6 +214,7 @@ final class DocumentMapper {
 		doc.setTemperature(observation.getTemperature());
 		doc.setWindSpeed(observation.getWindSpeed());
 		doc.setEvaluationResult(observation.getEvaluationResult());
+		doc.setSource(observation.getSource());
 		return doc;
 	}
 
@@ -227,6 +228,7 @@ final class DocumentMapper {
 		observation.setTemperature(doc.getTemperature());
 		observation.setWindSpeed(doc.getWindSpeed());
 		observation.setEvaluationResult(doc.getEvaluationResult());
+		observation.setSource(doc.getSource());
 		return observation;
 	}
 

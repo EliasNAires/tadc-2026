@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
+import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherCache;
 import tacs.backend.domain.port.WeatherProvider;
 
@@ -30,7 +31,7 @@ class FailoverWeatherProviderTest {
 		WeatherProvider first = mock(WeatherProvider.class);
 		WeatherProvider second = mock(WeatherProvider.class);
 		when(first.getForecast(any(), any())).thenThrow(new WeatherProviderException("down"));
-		Forecast expected = new Forecast(when, BigDecimal.TEN, BigDecimal.valueOf(20), BigDecimal.valueOf(5));
+		Forecast expected = new Forecast(when, BigDecimal.TEN, BigDecimal.valueOf(20), BigDecimal.valueOf(5), WeatherSource.OPEN_METEO);
 		when(second.getForecast(any(), any())).thenReturn(expected);
 
 		FailoverWeatherProvider failover = new FailoverWeatherProvider(List.of(first, second));
@@ -58,14 +59,16 @@ class FailoverWeatherProviderTest {
 	@Test
 	void cache_skipsSecondCallWithinTtl() {
 		WeatherProvider delegate = mock(WeatherProvider.class);
-		Forecast forecast = new Forecast(when, BigDecimal.ONE, BigDecimal.TEN, BigDecimal.ONE);
+		Forecast forecast = new Forecast(when, BigDecimal.ONE, BigDecimal.TEN, BigDecimal.ONE, WeatherSource.OPEN_METEO);
 		when(delegate.getForecast(any(), any())).thenReturn(forecast);
 
 		WeatherCache cache = new InMemoryWeatherCache();
 		CachingWeatherProvider caching = new CachingWeatherProvider(delegate, cache);
 
 		assertThat(caching.getForecast(location, when)).isEqualTo(forecast);
-		assertThat(caching.getForecast(location, when)).isEqualTo(forecast);
+		Forecast cached = caching.getForecast(location, when);
+		assertThat(cached.rainProbability()).isEqualTo(forecast.rainProbability());
+		assertThat(cached.source()).isEqualTo(WeatherSource.CACHE);
 		verify(delegate, times(1)).getForecast(location, when);
 	}
 
@@ -78,7 +81,7 @@ class FailoverWeatherProviderTest {
 		};
 		WeatherProvider ok = (loc, instant) -> {
 			calls.incrementAndGet();
-			return new Forecast(instant, BigDecimal.ZERO, BigDecimal.valueOf(18), BigDecimal.valueOf(2));
+			return new Forecast(instant, BigDecimal.ZERO, BigDecimal.valueOf(18), BigDecimal.valueOf(2), WeatherSource.OPEN_METEO);
 		};
 
 		FailoverWeatherProvider failover = new FailoverWeatherProvider(List.of(failing, ok));

@@ -14,6 +14,7 @@ public class WeatherObservation {
 	private BigDecimal temperature;
 	private BigDecimal windSpeed;
 	private WeatherEvaluationResult evaluationResult;
+	private WeatherSource source;
 
 	public WeatherObservation() {
 	}
@@ -80,6 +81,14 @@ public class WeatherObservation {
 
 	public void setEvaluationResult(WeatherEvaluationResult evaluationResult) {
 		this.evaluationResult = evaluationResult;
+	}
+
+	public WeatherSource getSource() {
+		return source;
+	}
+
+	public void setSource(WeatherSource source) {
+		this.source = source;
 	}
 
 	@Override

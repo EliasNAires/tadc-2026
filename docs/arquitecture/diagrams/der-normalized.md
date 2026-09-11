@@ -123,6 +123,7 @@ erDiagram
         decimal temperature
         decimal windSpeed
         string evaluationResult
+        string source
     }
 
     NOTIFICATION {

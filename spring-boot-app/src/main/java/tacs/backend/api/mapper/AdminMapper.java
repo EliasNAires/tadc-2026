@@ -21,6 +21,8 @@ public final class AdminMapper {
 			statistics.rescheduledLast7d(),
 			statistics.byStatus(),
 			statistics.weatherObservationsTotal(),
+			statistics.weatherObservationsCached(),
+			statistics.weatherByProvider(),
 			statistics.notificationsTotal()
 		);
 	}

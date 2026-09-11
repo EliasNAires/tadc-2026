@@ -39,7 +39,7 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 - [x] `byStatus` incluye las cinco claves `PROPUESTA`, `CONFIRMADA`, `REPROGRAMADA`, `CANCELADA`, `FINALIZADA` (valor `0` si no hay)
 - [x] `activitiesActiveToday` = actividades con `scheduledAt` en el **día calendario UTC actual** y `status` ∉ `{ CANCELADA, FINALIZADA }`
 - [x] `rescheduledLast7d` = actividades con `status: REPROGRAMADA` y `updatedAt` ≥ instante UTC de hace 7 días
-- [x] `usersTotal`, `weatherObservationsTotal`, `notificationsTotal` = conteos de sus colecciones
+- [x] `usersTotal`, `weatherObservationsTotal`, `weatherObservationsCached`, `weatherByProvider`, `notificationsTotal` = conteos de sus colecciones (caché = total − suma de proveedores)
 - [x] Conteos coherentes con datos de prueba (`scripts/seed-demo-data.ps1` + promoción admin en Mongo)
 - [x] OpenAPI documenta el endpoint, el schema de respuesta y 401/403
 - [x] Ruta `/admin` renderiza métricas; usuario no admin no ve enlace Admin y recibe 403 si accede por URL directa
@@ -85,6 +85,12 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
     "FINALIZADA": 4
   },
   "weatherObservationsTotal": 2847,
+  "weatherObservationsCached": 780,
+  "weatherByProvider": {
+    "OPEN_METEO": 1900,
+    "OPENWEATHERMAP": 120,
+    "VISUALCROSSING": 47
+  },
   "notificationsTotal": 1203
 }
 ```
@@ -97,6 +103,8 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 | `rescheduledLast7d` | number | `status = REPROGRAMADA` y `updatedAt` en ventana móvil de 7 días UTC |
 | `byStatus` | object | Conteo por cada valor de `Activity.status` |
 | `weatherObservationsTotal` | number | `count(weatherObservations)` — consultas persistidas por monitor y bajo demanda (F-012, F-008) |
+| `weatherObservationsCached` | number | `weatherObservationsTotal − sum(weatherByProvider)` — hits de caché (y observaciones sin `source`) |
+| `weatherByProvider` | object | Conteos `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING` (siempre presentes; 0 si no hay) |
 | `notificationsTotal` | number | `count(notifications)` — avisos generados (F-014) |
 
 ## Casos de uso (Given / When / Then)
@@ -136,9 +144,9 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/admin` — registrar en `App.tsx` (ruta protegida; coherente con `Header.tsx`) |
-| Componentes | `AdminStatsPage`; `AdminSubnav` compartido con F-019 (Estadísticas \| Usuarios); cards de resumen (4 métricas); lista `byStatus` con `StatusBadge`; tiles clima + notificaciones |
+| Componentes | `AdminStatsPage`; `AdminSubnav` compartido con F-019 (Estadísticas \| Usuarios); cards de resumen (4 métricas); lista `byStatus` con `StatusBadge`; columna derecha: notificaciones (1/3) y clima (2/3: total, caché, por proveedor) |
 | API consumida | `GET /api/admin/statistics` — header `Authorization: Bearer` |
-| Wireframe | `admin-stats.html` (FED-008, FED-027) |
+| Wireframe | `admin-stats.html` (FED-008, FED-027, FED-030) |
 
 **Comportamiento UI:**
 
@@ -155,7 +163,7 @@ Solo lectura; no modifica documentos.
 |-----------|-----------------|
 | `activities` | `activitiesTotal`, `activitiesActiveToday`, `rescheduledLast7d`, `byStatus` (`status`, `scheduledAt`, `updatedAt`) |
 | `users` | `usersTotal`; acceso admin vía campo `role` (`USER` \| `ADMIN`) |
-| `weatherObservations` | `weatherObservationsTotal` |
+| `weatherObservations` | `weatherObservationsTotal`, `weatherObservationsCached`, `weatherByProvider` (`source`) |
 | `notifications` | `notificationsTotal` |
 
 El primer admin de un entorno vacío se crea por seed / `mongosh`. Los siguientes se asignan por F-019. No hay campo `admin` booleano (ADR-038).
@@ -171,7 +179,7 @@ El primer admin de un entorno vacío se crea por seed / `mongosh`. Los siguiente
 - Repositorios: agregar métodos `count*()` o puerto `StatisticsRepository` si evita inflar cada repo; mantener agregaciones en infra (ADR-028).
 - **Memoria vs Mongo:** misma forma de respuesta; en E3 local con `docker compose` usar Mongo.
 - Datos demo: `scripts/seed-demo-data.ps1` + promoción admin (`mongosh`); password por defecto `password123`.
-- Wireframe completado 2026-08-31; implementación React pendiente.
+- Wireframe y pantalla React alineados: clima total, caché y por proveedor (FED-030).
 
 ## Trazabilidad
 
