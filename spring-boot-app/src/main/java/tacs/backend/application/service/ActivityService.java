@@ -308,7 +308,7 @@ public class ActivityService {
 			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
 		}
 		if (!command.scheduledAt().isAfter(Instant.now(clock))) {
-			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+			throw new DomainException("VALIDATION_ERROR", "La fecha de la actividad tiene que ser posterior a ahora.", 400);
 		}
 		
 		// Validar actividad duplicada (mismo título y organizador) - comentado según spec actualizado
