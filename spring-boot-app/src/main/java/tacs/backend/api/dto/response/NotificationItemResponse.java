@@ -20,9 +20,11 @@ public record NotificationItemResponse(
 	UUID activityExternalId,
 	@Schema(description = "Identificador publico de la votacion", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
 	UUID votingExternalId,
-	@Schema(description = "Titulo de la actividad", example = "Asado en el parque")
+	@Schema(description = "Titulo descriptivo de la notificacion", example = "Actividad cancelada")
 	String title,
-	@Schema(description = "Accion sugerida para la notificacion", example = "VER_VOTACION")
+	@Schema(description = "Titulo de la actividad asociada", example = "Asado en el parque")
+	String activityTitle,
+	@Schema(description = "Accion sugerida para la notificacion", example = "VIEW_ACTIVITY", allowableValues = {"VIEW_ACTIVITY", "VOTE"})
 	String cta
 ) {
 }

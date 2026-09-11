@@ -102,4 +102,56 @@ class ActivityReminderJobTest {
 			.toList();
 		assertThat(user1NotifsAfterSecondRun).hasSize(1);
 	}
+
+	@Test
+	void run_emiteStartingSoonParaActividadReprogramada() {
+		Instant now = Instant.now(clock);
+		UUID user = UUID.randomUUID();
+
+		// 1. Actividad confirmada en T1 (a 45 min)
+		Activity activity = new Activity();
+		activity.setTitle("Futbol 5");
+		activity.setStatus(ActivityStatus.CONFIRMADA);
+		activity.setScheduledAt(now.plus(45, ChronoUnit.MINUTES));
+		activity.setOrganizerId(user);
+		activity.getParticipants().add(new ActivityParticipant(user, now));
+		Activity savedActivity = activityRepository.save(activity);
+		final String activityId = savedActivity.getId();
+
+		ActivityReminderJob job = new ActivityReminderJob(activityRepository, notificationService, clock);
+
+		// Ejecución 1 para fecha T1
+		job.run();
+
+		List<Notification> notifsT1 = notificationRepository.findByUserId(user).stream()
+			.filter(n -> n.getType() == NotificationType.STARTING_SOON && activityId.equals(n.getActivityId()))
+			.toList();
+		assertThat(notifsT1).hasSize(1);
+
+		// Ejecución repetida para T1 -> Idempotente
+		job.run();
+		assertThat(notificationRepository.findByUserId(user).stream()
+			.filter(n -> n.getType() == NotificationType.STARTING_SOON && activityId.equals(n.getActivityId()))
+			.toList()).hasSize(1);
+
+		// 2. La actividad se reprograma a una nueva fecha T2 (a 55 min)
+		savedActivity.setStatus(ActivityStatus.REPROGRAMADA);
+		savedActivity.setScheduledAt(now.plus(55, ChronoUnit.MINUTES));
+		activityRepository.save(savedActivity);
+
+		// Ejecución 2 para la nueva fecha T2
+		job.run();
+
+		// Debe haberse emitido el segundo recordatorio correspondiente a T2
+		List<Notification> allNotifs = notificationRepository.findByUserId(user).stream()
+			.filter(n -> n.getType() == NotificationType.STARTING_SOON && activityId.equals(n.getActivityId()))
+			.toList();
+		assertThat(allNotifs).hasSize(2);
+
+		// Ejecución repetida para T2 -> Idempotente
+		job.run();
+		assertThat(notificationRepository.findByUserId(user).stream()
+			.filter(n -> n.getType() == NotificationType.STARTING_SOON && activityId.equals(n.getActivityId()))
+			.toList()).hasSize(2);
+	}
 }
