@@ -9,5 +9,7 @@ interface SpringDataUserMongoRepository extends MongoRepository<UserDocument, UU
 
 	Optional<UserDocument> findByEmailIgnoreCase(String email);
 
+	Optional<UserDocument> findByTelegramChatId(Long telegramChatId);
+
 	boolean existsByEmailIgnoreCase(String email);
 }

@@ -20,6 +20,7 @@ public class UserDocument {
 	private String email;
 	private Role role;
 	private Instant createdAt;
+	private Long telegramChatId;
 
 	public UUID getId() {
 		return id;
@@ -75,5 +76,13 @@ public class UserDocument {
 
 	public void setCreatedAt(Instant createdAt) {
 		this.createdAt = createdAt;
+	}
+
+	public Long getTelegramChatId() {
+		return telegramChatId;
+	}
+
+	public void setTelegramChatId(Long telegramChatId) {
+		this.telegramChatId = telegramChatId;
 	}
 }

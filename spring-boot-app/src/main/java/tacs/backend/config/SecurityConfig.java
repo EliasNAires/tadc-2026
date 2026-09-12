@@ -44,6 +44,7 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> {
 				auth.requestMatchers("/actuator/health").permitAll();
 				auth.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/signup").permitAll();
+				auth.requestMatchers(HttpMethod.POST, "/api/telegram/webhook").permitAll();
 				auth.requestMatchers(HttpMethod.GET, "/api/activities/*/join").permitAll();
 				// /man/** público; en prod springdoc.enabled=false → 404 sin UI
 				auth.requestMatchers("/man/**").permitAll();

@@ -31,6 +31,74 @@ El backend se construye únicamente con Maven Wrapper desde `spring-boot-app/`. 
 
 En Linux/macOS, usar `./mvnw` en lugar de `.\mvnw.cmd`.
 
+## Bot de Telegram (F-018)
+
+Canal conversacional sobre [Telegram Bot API](https://core.telegram.org/bots/api). El backend es el bot: misma lógica que la API REST, sin duplicar reglas. **Solo hay un flujo: webhook.** Telegram llama `POST /api/telegram/webhook`; no hay polling (`getUpdates`).
+
+El bot queda **apagado** si las tres variables están vacías. Si hay token, URL o secreto a medias, **la aplicación no arranca**.
+
+### 1. Crear el bot
+
+1. Abrí Telegram y buscá [@BotFather](https://t.me/BotFather).
+2. Enviá `/newbot` y elegí nombre y username.
+3. Copiá el token ([tutorial](https://core.telegram.org/bots/tutorial)). **No lo subas a git.**
+
+### 2. Variables
+
+| Variable | Uso |
+|----------|-----|
+| `PLANCAST_TELEGRAM_BOT_TOKEN` | Token de `@BotFather` |
+| `PLANCAST_TELEGRAM_WEBHOOK_URL` | URL HTTPS pública del webhook: `https://<host>/api/telegram/webhook` |
+| `PLANCAST_TELEGRAM_WEBHOOK_SECRET` | 1–256 caracteres `[A-Za-z0-9_-]` (Telegram lo manda en `X-Telegram-Bot-Api-Secret-Token`) |
+| `PLANCAST_PUBLIC_SPA_BASE_URL` | URL pública de la SPA para links de votar / ver actividad (local: `http://localhost:5173`) |
+
+Telegram **exige HTTPS** para el webhook. En local hace falta un túnel.
+
+### 3. Local: túnel HTTPS
+
+1. Arrancá el backend en el puerto 8080 (`.\mvnw.cmd spring-boot:run` desde `spring-boot-app`).
+2. En otra terminal, exponé el puerto con [ngrok](https://ngrok.com/) (u otro túnel equivalente):
+
+```powershell
+ngrok http 8080
+```
+
+3. Copiá la URL `https://….ngrok-free.app` (o la que te dé el túnel).
+4. En `spring-boot-app` copiá el ejemplo de env y completá las tres variables:
+
+```powershell
+cd C:\Users\ezeil\Documents\utn\tadc-2026\spring-boot-app
+copy .env.example .env
+```
+
+En `.env` (gitignored):
+
+```
+PLANCAST_TELEGRAM_BOT_TOKEN=123456789:AA....
+PLANCAST_TELEGRAM_WEBHOOK_URL=https://xxxx.ngrok-free.app/api/telegram/webhook
+PLANCAST_TELEGRAM_WEBHOOK_SECRET=un-secreto-al-azar
+```
+
+5. **Reiniciá el backend** para que cargue el `.env` y registre el webhook. En el log debería aparecer algo como `Telegram webhook registered at https://….`.
+6. Cada vez que ngrok te dé **otra URL** (sesión nueva), actualizá `PLANCAST_TELEGRAM_WEBHOOK_URL` y volvé a arrancar el backend.
+
+También sirven variables de la sesión de PowerShell en lugar de `.env`.
+
+### 4. Nube
+
+Las mismas tres variables, con el dominio HTTPS real del backend. Si hay token, URL o secreto incompletos, **la aplicación no arranca**.
+
+### 5. Cómo probar
+
+1. Backend arriba + túnel + `.env` completo + reinicio.
+2. Abrí el chat del bot → `/start`.
+3. `/login` con un usuario registrado en la web.
+4. `/buscar`, `/join`, `/clima`, `/mis`.
+
+Votar y crear actividades sigue siendo en la SPA.
+
+---
+
 ## Estado actual
 
 Documentación de diseño y esqueleto inicial de Spring Boot versionados. La aplicación se implementa feature por feature siguiendo los estados SDD y el orden del backlog.

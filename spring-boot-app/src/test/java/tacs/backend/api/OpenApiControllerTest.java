@@ -45,6 +45,9 @@ class OpenApiControllerTest {
 			.andExpect(jsonPath("$.paths['/api/admin/statistics'].get.responses['401']").exists())
 			.andExpect(jsonPath("$.paths['/api/admin/statistics'].get.responses['403']").exists())
 			.andExpect(jsonPath("$.components.schemas.AdminStatisticsResponse").exists())
+			.andExpect(jsonPath("$.paths['/api/telegram/webhook']").exists())
+			.andExpect(jsonPath("$.paths['/api/telegram/webhook'].post.responses['400']").exists())
+			.andExpect(jsonPath("$.paths['/api/telegram/webhook'].post.responses['401']").exists())
 			.andExpect(jsonPath("$.components.schemas.SignupRequest.properties.role").doesNotExist());
 	}
 }

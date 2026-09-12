@@ -25,11 +25,16 @@ public class InMemoryUserRepository implements UserRepository {
 	private final Map<UUID, User> byId = new ConcurrentHashMap<>();
 	/** El email se indexa normalizado, igual que en el adaptador Mongo, para que la unicidad no dependa del casing. */
 	private final Map<String, UUID> byEmail = new ConcurrentHashMap<>();
+	private final Map<Long, UUID> byTelegramChatId = new ConcurrentHashMap<>();
 
 	@Override
 	public User save(User user) {
+		byTelegramChatId.entrySet().removeIf(entry -> user.getId().equals(entry.getValue()));
 		byId.put(user.getId(), user);
 		byEmail.put(User.normalizeEmail(user.getEmail()), user.getId());
+		if (user.getTelegramChatId() != null) {
+			byTelegramChatId.put(user.getTelegramChatId(), user.getId());
+		}
 		return user;
 	}
 
@@ -41,6 +46,11 @@ public class InMemoryUserRepository implements UserRepository {
 	@Override
 	public Optional<User> findByEmail(String email) {
 		return Optional.ofNullable(byEmail.get(User.normalizeEmail(email))).flatMap(this::findById);
+	}
+
+	@Override
+	public Optional<User> findByTelegramChatId(long telegramChatId) {
+		return Optional.ofNullable(byTelegramChatId.get(telegramChatId)).flatMap(this::findById);
 	}
 
 	@Override

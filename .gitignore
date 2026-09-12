@@ -19,3 +19,7 @@ AGENTS.md
 # Build
 target/
 **/target/
+
+# Secretos locales (token Telegram, etc.)
+.env
+**/.env

@@ -23,6 +23,8 @@ public class User {
 	private String email;
 	private Role role = Role.USER;
 	private Instant createdAt;
+	/** Chat.id de Telegram Bot API; null si el usuario no vinculó el bot. */
+	private Long telegramChatId;
 
 	public User() {
 	}
@@ -108,6 +110,14 @@ public class User {
 
 	public void setCreatedAt(Instant createdAt) {
 		this.createdAt = createdAt;
+	}
+
+	public Long getTelegramChatId() {
+		return telegramChatId;
+	}
+
+	public void setTelegramChatId(Long telegramChatId) {
+		this.telegramChatId = telegramChatId;
 	}
 
 	public static String normalizeEmail(String email) {

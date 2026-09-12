@@ -39,6 +39,7 @@ final class DocumentMapper {
 		doc.setEmail(user.getEmail());
 		doc.setRole(user.getRole());
 		doc.setCreatedAt(user.getCreatedAt());
+		doc.setTelegramChatId(user.getTelegramChatId());
 		return doc;
 	}
 
@@ -51,6 +52,7 @@ final class DocumentMapper {
 		user.setEmail(doc.getEmail());
 		user.setRole(doc.getRole());
 		user.setCreatedAt(doc.getCreatedAt());
+		user.setTelegramChatId(doc.getTelegramChatId());
 		return user;
 	}
 

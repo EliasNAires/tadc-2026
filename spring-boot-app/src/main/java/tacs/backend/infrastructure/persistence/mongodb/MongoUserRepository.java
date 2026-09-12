@@ -48,6 +48,11 @@ public class MongoUserRepository implements UserRepository {
 	}
 
 	@Override
+	public Optional<User> findByTelegramChatId(long telegramChatId) {
+		return springData.findByTelegramChatId(telegramChatId).map(DocumentMapper::toDomain);
+	}
+
+	@Override
 	public boolean existsByEmail(String email) {
 		return springData.existsByEmailIgnoreCase(User.normalizeEmail(email));
 	}

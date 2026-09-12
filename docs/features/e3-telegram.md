@@ -2,7 +2,7 @@
 
 - **ID:** F-018
 - **Entrega:** 3
-- **Estado:** Draft
+- **Estado:** Done
 - **Casos de uso:** `VincularSesionTelegram`, `BuscarActividades`, `SumarseAActividad`, `ConsultarPronosticoActividad`, `ObtenerMisActividades`, `NotificarEventoActividad` (HU-05, HU-06, HU-07, HU-12, HU-13)
 - **ADR relacionados:** ADR-001, ADR-006, ADR-011, ADR-014, ADR-023, ADR-029, ADR-033
 
@@ -18,9 +18,7 @@ API elegida: **Bot API** (HTTPS JSON a `https://api.telegram.org/bot<token>/<MET
 
 ### Incluye
 - Bot registrado en `@BotFather` (`/newbot`); token solo por env (`PLANCAST_TELEGRAM_BOT_TOKEN`)
-- Recepción de updates, mutuamente excluyente según Bot API:
-  - **Local (`dev`):** long polling `getUpdates` (`timeout` > 0; no usar short polling en runtime)
-  - **Cloud / `prod`:** webhook `setWebhook` → `POST /api/telegram/webhook` con `secret_token` y header `X-Telegram-Bot-Api-Secret-Token`
+- Recepción de updates **solo por webhook:** `setWebhook` → `POST /api/telegram/webhook` con `secret_token` y header `X-Telegram-Bot-Api-Secret-Token`. En local hace falta un túnel HTTPS (ngrok u equivalente) hacia el puerto del backend. No hay `getUpdates` / polling.
 - `allowed_updates`: `["message", "callback_query"]`
 - Comandos privados (`setMyCommands` al arrancar si el bot está habilitado): `/start`, `/login`, `/logout`, `/buscar`, `/join`, `/clima`, `/mis`, `/ayuda`
 - Vinculación: el usuario **ya tiene cuenta PlanCast** (signup web, F-002 / F-010). `/login` pide email y password en el chat privado y llama al caso de uso `LoginUser`; si las credenciales son válidas, persiste `telegramChatId` (= `Message.chat.id`, entero 64-bit)
@@ -34,7 +32,7 @@ API elegida: **Bot API** (HTTPS JSON a `https://api.telegram.org/bot<token>/<MET
 - `TelegramChannel` real: `sendMessage` al `telegramChatId` del destinatario; `parse_mode` HTML; texto a partir de `Notification.type` / `title` de F-014
 - Tras cada `callback_query`, llamar `answerCallbackQuery` (obligatorio en Bot API)
 - Tests sin red: fake de Bot API (mismo patrón que `FakeWeatherProvider`)
-- Documentar en el `README.md` del backend cómo obtener el token (`@BotFather`) y qué variables hay que configurar (local vs nube). El token **no** se commitea.
+- Documentar en el `README.md` del backend cómo obtener el token (`@BotFather`), configurar el webhook (URL HTTPS + secreto) y el túnel local. El token **no** se commitea.
 
 ### No incluye
 - TDLib, Telegram API (MTProto), Gateway API, Mini Apps, Payments, inline mode, grupos/canales (solo chat privado)
@@ -46,25 +44,25 @@ API elegida: **Bot API** (HTTPS JSON a `https://api.telegram.org/bot<token>/<MET
 
 ## Criterios de aceptación
 
-- [ ] Sin `PLANCAST_TELEGRAM_BOT_TOKEN` en `dev`, el bot queda deshabilitado: no polling, webhook 404 o desactivado, `TelegramChannel` no llama a la red (equivalente al stub actual)
-- [ ] En `prod`, si `plancast.telegram.enabled=true` y falta token o `secret_token` / URL de webhook → la aplicación **no arranca**
-- [ ] `POST /api/telegram/webhook` sin header `X-Telegram-Bot-Api-Secret-Token` o con valor distinto al configurado → 401 `INVALID_TELEGRAM_SECRET`
-- [ ] Webhook con secreto válido y `Update` JSON parseable → **2xx rápido** (Telegram reintenta si no es `2XY`); el comando se procesa después; fallos de negocio se responden con `sendMessage`, no con 5xx al webhook
-- [ ] `getUpdates` y webhook no coexisten: en `polling` se llama `deleteWebhook` al arrancar; en `webhook` se llama `setWebhook` y **no** se invoca `getUpdates`
-- [ ] `/start` en chat privado presenta los comandos; sin vínculo previo, `/buscar` / `/join` / `/clima` / `/mis` piden `/login`
-- [ ] `/login` con email + password válidos (mismo contrato que F-002) vincula `telegramChatId` y confirma en el chat
-- [ ] `/login` con credenciales inválidas → mensaje de error en el chat; **no** se persiste vínculo; no se distingue si falló el email o la password (misma regla que F-002)
-- [ ] Un `telegramChatId` no puede quedar asociado a dos usuarios; un segundo `/login` en el mismo chat reemplaza el vínculo de ese chat (el usuario anterior pierde el canal Telegram)
-- [ ] `/buscar` lista actividades con el mismo filtro default que `GET /api/activities` (F-006); resultado vacío → mensaje “no hay actividades”, no error
-- [ ] Join vía comando o botón inline aplica las mismas reglas que F-007 (cupo, plazos, duplicado, cancelada, votación abierta, conflicto de horario); el chat muestra el `message` del catálogo de errores
-- [ ] Pronóstico vía comando o botón muestra `evaluation` `ACCEPTABLE` | `UNFAVORABLE` | `UNAVAILABLE` (F-008); **sin** nombre de proveedor
-- [ ] Con vínculo activo, una notificación persistida por F-014 llega por `sendMessage` al `chat.id`; `Notification.sentAt` se completa como hoy
-- [ ] Usuario sin `telegramChatId`: `TelegramChannel.deliver` **no lanza** (skip); la entrega in-app de F-014 no falla por Telegram
-- [ ] Updates de grupos, `edited_message` u otros tipos fuera de `allowed_updates` se ignoran
-- [ ] Tras un callback, se invoca `answerCallbackQuery`
-- [ ] DTO JSON de Telegram (snake_case de Bot API) no sale de `infrastructure`; el dominio no importa tipos del vendor (ADR-029)
-- [ ] OpenAPI documenta `POST /api/telegram/webhook` (401 `INVALID_TELEGRAM_SECRET`, 400 `VALIDATION_ERROR`)
-- [ ] El `README.md` del backend explica cómo crear el bot en `@BotFather`, copiar el token y configurar env (`PLANCAST_TELEGRAM_BOT_TOKEN`, modo polling/webhook, URL y secreto de webhook, URL pública de la SPA para links). Sin token en `dev` el bot queda apagado; no hay secretos en git.
+- [x] Sin token, URL de webhook ni secreto, el bot queda deshabilitado: webhook 404, no se llama `setWebhook`, `TelegramChannel` no llama a la red
+- [x] Si hay token, URL o secreto a medias (o la URL no es `https://`) → la aplicación **no arranca**
+- [x] `POST /api/telegram/webhook` sin header `X-Telegram-Bot-Api-Secret-Token` o con valor distinto al configurado → 401 `INVALID_TELEGRAM_SECRET`
+- [x] Webhook con secreto válido y `Update` JSON parseable → **2xx rápido** (Telegram reintenta si no es `2XY`); el comando se procesa después; fallos de negocio se responden con `sendMessage`, no con 5xx al webhook
+- [x] Al arrancar con las tres variables, se llama `setWebhook` y `setMyCommands`; no hay `getUpdates`
+- [x] `/start` en chat privado presenta los comandos; sin vínculo previo, `/buscar` / `/join` / `/clima` / `/mis` piden `/login`
+- [x] `/login` con email + password válidos (mismo contrato que F-002) vincula `telegramChatId` y confirma en el chat
+- [x] `/login` con credenciales inválidas → mensaje de error en el chat; **no** se persiste vínculo; no se distingue si falló el email o la password (misma regla que F-002)
+- [x] Un `telegramChatId` no puede quedar asociado a dos usuarios; un segundo `/login` en el mismo chat reemplaza el vínculo de ese chat (el usuario anterior pierde el canal Telegram)
+- [x] `/buscar` lista actividades con el mismo filtro default que `GET /api/activities` (F-006); resultado vacío → mensaje “no hay actividades”, no error
+- [x] Join vía comando o botón inline aplica las mismas reglas que F-007 (cupo, plazos, duplicado, cancelada, votación abierta, conflicto de horario); el chat muestra el `message` del catálogo de errores
+- [x] Pronóstico vía comando o botón muestra `evaluation` `ACCEPTABLE` | `UNFAVORABLE` | `UNAVAILABLE` (F-008); **sin** nombre de proveedor
+- [x] Con vínculo activo, una notificación persistida por F-014 llega por `sendMessage` al `chat.id`; `Notification.sentAt` se completa como hoy
+- [x] Usuario sin `telegramChatId`: `TelegramChannel.deliver` **no lanza** (skip); la entrega in-app de F-014 no falla por Telegram
+- [x] Updates de grupos, `edited_message` u otros tipos fuera de `allowed_updates` se ignoran
+- [x] Tras un callback, se invoca `answerCallbackQuery`
+- [x] DTO JSON de Telegram (snake_case de Bot API) no sale de `infrastructure`; el dominio no importa tipos del vendor (ADR-029)
+- [x] OpenAPI documenta `POST /api/telegram/webhook` (401 `INVALID_TELEGRAM_SECRET`, 400 `VALIDATION_ERROR`)
+- [x] El `README.md` del backend explica cómo crear el bot en `@BotFather`, copiar el token, configurar URL HTTPS + secreto de webhook, y el túnel local (ngrok). Sin las tres variables el bot queda apagado; no hay secretos en git.
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -72,9 +70,9 @@ API elegida: **Bot API** (HTTPS JSON a `https://api.telegram.org/bot<token>/<MET
 |----------|---------|
 | Endpoints | `POST /api/telegram/webhook` — público respecto de JWT; autenticado con secreto de Telegram |
 | Auth | Webhook: header `X-Telegram-Bot-Api-Secret-Token`. Comandos de negocio: usuario resuelto por `telegramChatId` → `User.id` (mismo lookup que el filtro JWT usa por `sub`) |
-| Capa | api (`TelegramWebhookController`); application (`TelegramUpdateHandler` orquesta casos de uso existentes: `LoginUser`, `SearchActivitiesQuery`, `JoinActivity`, weather, `GetMyActivitiesQuery`); infra (`TelegramBotClient`, `TelegramPollingJob`, `TelegramWebhookRegistrar`, `TelegramChannel`) |
+| Capa | api (`TelegramWebhookController`); application (`TelegramUpdateHandler` despacha `TelegramCommand` + `JoinCallback` / `ClimaCallback`; mismos casos de uso REST); infra (`TelegramBotClient`, `TelegramWebhookInitializer`, `TelegramChannel`) |
 | Puertos | `TelegramBotGateway` (infra: HTTPS Bot API); `UserRepository` (leer/escribir `telegramChatId`); casos de uso ya existentes; `NotificationChannel` |
-| Scheduler | **sí** — solo en modo `polling`: loop `getUpdates` (`timeout` 30 s). **No** es un worker de negocio; el Notificador sigue siendo el de F-014 |
+| Scheduler | **no** para el bot. El Notificador sigue siendo el de F-014 |
 | Colección(es) | `users` (`telegramChatId`); `notifications` (`sentAt`, vía F-014) |
 
 **Estado actual (E2):** `TelegramChannel` es stub que solo loguea. F-018 lo reemplaza y agrega el bot.
@@ -83,14 +81,12 @@ API elegida: **Bot API** (HTTPS JSON a `https://api.telegram.org/bot<token>/<MET
 
 | Property | Env | Default |
 |----------|-----|---------|
-| `plancast.telegram.enabled` | — | `false` en `dev`; `true` en `prod` si hay token |
 | `plancast.telegram.bot-token` | `PLANCAST_TELEGRAM_BOT_TOKEN` | vacío |
-| `plancast.telegram.update-mode` | `PLANCAST_TELEGRAM_UPDATE_MODE` | `polling` (`dev`) / `webhook` (`prod`) |
-| `plancast.telegram.webhook-url` | `PLANCAST_TELEGRAM_WEBHOOK_URL` | p. ej. `https://<host>/api/telegram/webhook` |
+| `plancast.telegram.webhook-url` | `PLANCAST_TELEGRAM_WEBHOOK_URL` | p. ej. `https://<host>/api/telegram/webhook` (túnel local o dominio de nube) |
 | `plancast.telegram.webhook-secret` | `PLANCAST_TELEGRAM_WEBHOOK_SECRET` | — (1–256 chars `[A-Za-z0-9_-]`, Bot API `secret_token`) |
 | `plancast.public.spa-base-url` | `PLANCAST_PUBLIC_SPA_BASE_URL` | URL de la SPA para links de votar / ver actividad (p. ej. `http://localhost:5173` en local) |
 
-Cliente HTTP: `RestClient` a `https://api.telegram.org/bot{token}/` (mismo estilo que los adapters de clima). Métodos: `getMe`, `getUpdates`, `setWebhook`, `deleteWebhook`, `sendMessage`, `answerCallbackQuery`, `setMyCommands`.
+Cliente HTTP: `RestClient` a `https://api.telegram.org/bot{token}/` (mismo estilo que los adapters de clima). Métodos: `setWebhook`, `sendMessage`, `answerCallbackQuery`, `setMyCommands`.
 
 `SecurityConfig`: `POST /api/telegram/webhook` pública (como `/api/auth/**`). El controller valida el secreto **antes** de parsear lógica de negocio.
 
@@ -108,7 +104,7 @@ El bot **reutiliza** los contratos de F-002, F-006, F-007, F-008, F-014 y F-015 
 | **Response 200** | `{}` (Telegram exige 2xx; no hace falta body) |
 | **Errores** | 401 `INVALID_TELEGRAM_SECRET`; 400 `VALIDATION_ERROR` (JSON no parseable) |
 
-Webhook **no** está activo en modo `polling`. Si llega un POST con el bot en polling → 404 (ruta puede existir pero el modo la rechaza) o se deja de registrar `setWebhook`; en `dev` polling es el camino feliz.
+Si el bot está apagado (las tres variables vacías) un POST al webhook → 404. Telegram exige HTTPS: en local se usa un túnel (ngrok u equivalente) hacia el puerto del backend.
 
 **Ejemplo de `Update` (comando):**
 
@@ -254,7 +250,7 @@ Para volver a usarlo, /login.
 No hay actividades para mostrar ahora. Probá más tarde o creá una desde la web.
 ```
 
-**`/buscar`** — ítem (repetir hasta 10). Botones por ítem: `[Sumarme]` `[Clima]`:
+**`/buscar`** — ítem (repetir hasta 10). Botones por ítem: `[Sumarme a {title}]` `[Clima de {title}]` (si el título es largo, se trunca en el botón):
 
 ```
 <b>{title}</b>
@@ -273,6 +269,13 @@ O buscá con /buscar y tocá Sumarme.
 
 ```
 Listo, te sumaste a <b>{title}</b>. Ahora hay {participantsCount} personas.
+```
+
+**`/clima`** — sin `externalId` (menú del bot): lista actividades abiertas con botón `[Clima de {title}]`. Id inválido:
+
+```
+Pasame el id de la actividad: /clima <id>
+O buscá con /buscar y tocá Clima.
 ```
 
 **`/clima`** — etiquetas de `evaluation` iguales a la SPA: `ACCEPTABLE` → «Acorde · Condiciones óptimas»; `UNFAVORABLE` → «No acorde · Clima desfavorable»; `UNAVAILABLE` → «Sin datos disponibles». Sin nombre de proveedor.
@@ -326,7 +329,7 @@ No puedo crear actividades, cancelar ni votar desde acá. Eso es en la web.
 
 ### TelegramWebhook — happy
 
-**Given** `update-mode=webhook`, `webhook-secret` configurado y un `Update` con `message.text` `/start` en chat `private`  
+**Given** token, URL HTTPS de webhook y secreto configurados, y un `Update` con `message.text` `/start` en chat `private`  
 **When** `POST /api/telegram/webhook` con header `X-Telegram-Bot-Api-Secret-Token` correcto  
 **Then** 200 `{}`; el bot llama `sendMessage` a ese `chat.id` con la bienvenida
 
@@ -348,11 +351,11 @@ No puedo crear actividades, cancelar ni votar desde acá. Eso es en la web.
 **When** `POST /api/telegram/webhook`  
 **Then** 400 `VALIDATION_ERROR`
 
-### TelegramPolling_noConviveConWebhook — happy
+### TelegramWebhook_registraAlArrancar — happy
 
-**Given** `update-mode=polling` y token válido  
+**Given** las tres variables de Telegram configuradas  
 **When** arranca la aplicación  
-**Then** se llama `deleteWebhook`; un `@Scheduled` o loop ejecuta `getUpdates` con `offset` = último `update_id` + 1; no se registra webhook
+**Then** se llama `setMyCommands` y `setWebhook` con la URL HTTPS y el `secret_token`; no hay `getUpdates`
 
 ### VincularSesionTelegram — happy
 
@@ -376,7 +379,7 @@ No puedo crear actividades, cancelar ni votar desde acá. Eso es en la web.
 
 **Given** chat vinculado y actividades en `PROPUESTA` / `CONFIRMADA` / `REPROGRAMADA`  
 **When** `/buscar`  
-**Then** un `sendMessage` con el listado (título, fecha, lugar, `status`, cupos) e `InlineKeyboardMarkup` con botones Sumarme / Clima por ítem; mismo conjunto que F-006 sin filtros
+**Then** un `sendMessage` con el listado (título, fecha, lugar, `status`, cupos) e `InlineKeyboardMarkup` con botones `Sumarme a {title}` / `Clima de {title}` por ítem; mismo conjunto que F-006 sin filtros
 
 ### SumarseAActividad_telegram — happy
 
@@ -417,7 +420,7 @@ No puedo crear actividades, cancelar ni votar desde acá. Eso es en la web.
 ### TelegramIgnoraGrupo — happy
 
 **Given** `Update` con `message.chat.type` distinto de `private`  
-**When** webhook o polling lo recibe  
+**When** el webhook lo recibe  
 **Then** 200 (si webhook) y ningún caso de uso de negocio
 
 ## Frontend (React / Vite / shadcn)
@@ -441,24 +444,26 @@ No puedo crear actividades, cancelar ni votar desde acá. Eso es en la web.
 
 ## Dependencias
 
-- **Features:** F-002 (login), F-006 (buscar), F-007 (join), F-008 (clima), F-014 (puerto `NotificationChannel` + stub a reemplazar), F-015 (mis actividades), F-011 (Mongo). F-016 aporta URL HTTPS pública para webhook en cloud; el modo `polling` permite desarrollar F-018 en local sin F-016 cerrado.
+- **Features:** F-002 (login), F-006 (buscar), F-007 (join), F-008 (clima), F-014 (puerto `NotificationChannel` + stub a reemplazar), F-015 (mis actividades), F-011 (Mongo). F-016 aporta URL HTTPS pública para webhook en cloud; en local se usa un túnel HTTPS (ngrok) hacia el backend.
 - **Pendientes arquitectura:** persistir `telegramChatId` en el diccionario `User` / DER (ver Modelo de datos).
 
 ## Notas técnicas
 
-- Documentación Bot API usada: [Making requests](https://core.telegram.org/bots/api#making-requests), [Getting updates](https://core.telegram.org/bots/api#getting-updates) (`getUpdates` / `setWebhook` / `secret_token` / puertos 443, 80, 88, 8443), [sendMessage](https://core.telegram.org/bots/api#sendmessage), [InlineKeyboardButton.callback_data](https://core.telegram.org/bots/api#inlinekeyboardbutton), [answerCallbackQuery](https://core.telegram.org/bots/api#answercallbackquery), [setMyCommands](https://core.telegram.org/bots/api#setmycommands), [Update](https://core.telegram.org/bots/api#update). Tutorial `@BotFather` → token: [From BotFather to Hello World](https://core.telegram.org/bots/tutorial).
-- Idempotencia de updates: confirmar `getUpdates` con `offset = max(update_id)+1`; en webhook ignorar `update_id` ya procesado (Telegram reintenta si no hubo 2xx).
+- Documentación Bot API usada: [Making requests](https://core.telegram.org/bots/api#making-requests), [Getting updates](https://core.telegram.org/bots/api#getting-updates) (`setWebhook` / `secret_token` / puertos 443, 80, 88, 8443), [sendMessage](https://core.telegram.org/bots/api#sendmessage), [InlineKeyboardButton.callback_data](https://core.telegram.org/bots/api#inlinekeyboardbutton), [answerCallbackQuery](https://core.telegram.org/bots/api#answercallbackquery), [setMyCommands](https://core.telegram.org/bots/api#setmycommands), [Update](https://core.telegram.org/bots/api#update). Tutorial `@BotFather` → token: [From BotFather to Hello World](https://core.telegram.org/bots/tutorial).
+- Idempotencia de updates: en webhook Telegram reintenta si no hubo 2xx.
 - `TelegramChannel.deliver` **no debe lanzar** si no hay vínculo: hoy `NotificationService` marca **toda** la entrega `FAILED` si un canal tira `RuntimeException`.
 - Conversación `/login`: estado efímero en memoria por `chat.id` (`AWAITING_EMAIL` → `AWAITING_PASSWORD`). Si el proceso reinicia a mitad de diálogo, el usuario vuelve a `/login`. El vínculo persistido sí sobrevive.
 - No usar la librería del tutorial oficial (`org.telegram:telegrambots` 6.x): está desactualizada respecto de Spring Boot 4.1 / Java 21. Cliente HTTP propio + DTO en infra.
-- Setup: `@BotFather` `/newbot`; copiar token a env; en cloud `setWebhook` con URL pública HTTPS y `secret_token`; en local `polling`.
+- Setup: `@BotFather` `/newbot`; copiar token a env; `setWebhook` con URL pública HTTPS (túnel local o dominio de nube) y `secret_token`.
 - **README (obligatorio al implementar):** en el `README.md` de este repo, sección de arranque local, documentar:
   1. Crear el bot en Telegram: abrir `@BotFather` → `/newbot` → elegir nombre y username → copiar el token ([tutorial](https://core.telegram.org/bots/tutorial)).
-  2. Variables: `PLANCAST_TELEGRAM_BOT_TOKEN` (nunca en git); en `dev` `PLANCAST_TELEGRAM_UPDATE_MODE=polling` (default); en nube `webhook` + `PLANCAST_TELEGRAM_WEBHOOK_URL` (`https://<host>/api/telegram/webhook`) + `PLANCAST_TELEGRAM_WEBHOOK_SECRET`.
-  3. Sin token en `dev` el backend arranca igual y el bot queda deshabilitado (stub actual).
-  4. URL pública de la SPA para los links de votar / ver actividad (`plancast.public.spa-base-url` o env equivalente).
-  5. Cómo probar: `/start` en el chat del bot, `/login` con un usuario de la web, `/buscar`.
-- Tests sugeridos: `TelegramWebhookController` (401/400/200) + handler con `TelegramBotGateway` fake + repositorio en memoria; no pegarle a `api.telegram.org`.
+  2. Variables: `PLANCAST_TELEGRAM_BOT_TOKEN` (nunca en git), `PLANCAST_TELEGRAM_WEBHOOK_URL` (`https://<host>/api/telegram/webhook`) y `PLANCAST_TELEGRAM_WEBHOOK_SECRET`.
+  3. Local: túnel HTTPS (ngrok `http 8080`) hacia el backend; cada vez que cambie la URL del túnel, actualizar env y reiniciar.
+  4. Sin las tres variables el backend arranca igual y el bot queda deshabilitado. Si hay alguna y faltan las otras, no arranca.
+  5. URL pública de la SPA para los links de votar / ver actividad (`plancast.public.spa-base-url` o env equivalente).
+  6. Cómo probar: `/start` en el chat del bot, `/login` con un usuario de la web, `/buscar`.
+- Tests: `TelegramFeaturesControllerTest`, `TelegramLifecycleTest`, `TelegramWebhookDisabledTest`; Bot API mockeada (no se llama a `api.telegram.org`).
+- Implementación: `telegramChatId` en `User` (memoria + Mongo, índice unique sparse). Pendiente de `architecture-designer` incorporarlo al diccionario.
 
 ## Trazabilidad
 

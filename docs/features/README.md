@@ -67,7 +67,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Done | HU-12; `GET /api/users/me/activities` + listado |
 | F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Draft | Cloud + compose local; proveedor pendiente |
 | F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Done | HU-14; métricas admin + pantalla `/admin` |
-| F-018 | [e3-telegram.md](e3-telegram.md) | 3 | Draft | Bot API + canal notificaciones (ADR-006, ADR-033) |
+| F-018 | [e3-telegram.md](e3-telegram.md) | 3 | Done | Bot API + canal notificaciones (ADR-006, ADR-033) |
 | F-019 | [e3-admin-usuarios.md](e3-admin-usuarios.md) | 3 | Done | Asignar/quitar `ADMIN`; listado `/admin/users` |
 
 ## Orden de implementación
@@ -106,7 +106,7 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 | 16 | **F-016** Deploy | Compose + cloud con Mongo y SPA |
 | 17 | **F-017** Admin stats | JWT `admin`; métricas sobre datos E2 |
 | 18 | **F-019** Admin usuarios | Listar usuarios y asignar/quitar `ADMIN`; después de F-017 |
-| 19 | **F-018** Telegram | Bot API (webhook/polling) + `TelegramChannel`; mismos casos de uso que la API; después de F-014 |
+| 19 | **F-018** Telegram | Bot API (webhook) + `TelegramChannel`; mismos casos de uso que la API; después de F-014 |
 
 ```mermaid
 flowchart TB

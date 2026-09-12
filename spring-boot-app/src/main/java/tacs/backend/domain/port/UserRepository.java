@@ -22,6 +22,8 @@ public interface UserRepository {
 
 	Optional<User> findByEmail(String email);
 
+	Optional<User> findByTelegramChatId(long telegramChatId);
+
 	boolean existsByEmail(String email);
 
 	long count();
