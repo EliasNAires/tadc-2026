@@ -1,5 +1,6 @@
 package tacs.backend.api;
 
+import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -49,5 +50,35 @@ class OpenApiControllerTest {
 			.andExpect(jsonPath("$.paths['/api/telegram/webhook'].post.responses['400']").exists())
 			.andExpect(jsonPath("$.paths['/api/telegram/webhook'].post.responses['401']").exists())
 			.andExpect(jsonPath("$.components.schemas.SignupRequest.properties.role").doesNotExist());
+	}
+
+	@Test
+	void apiDocs_declaraSchemaApiError() throws Exception {
+		mockMvc.perform(get("/man/api-docs"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.components.schemas.ApiError").exists())
+			.andExpect(jsonPath("$.components.schemas.ApiError.properties.code").exists())
+			.andExpect(jsonPath("$.components.schemas.ApiError.properties.message").exists());
+	}
+
+	@Test
+	void apiDocs_erroresUsanApiError() throws Exception {
+		mockMvc.perform(get("/man/api-docs"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['401'].content['application/json'].schema['$ref']").value(endsWith("/ApiError")))
+			.andExpect(jsonPath("$.paths['/api/activities'].post.responses['403'].content['application/json'].schema['$ref']").value(endsWith("/ApiError")));
+	}
+
+	@Test
+	void apiDocs_declaraSummaryYRequisitoDeJwt() throws Exception {
+		mockMvc.perform(get("/man/api-docs"))
+			.andExpect(status().isOk())
+			// summary presente en endpoints publicos y protegidos
+			.andExpect(jsonPath("$.paths['/api/auth/login'].post.summary").isNotEmpty())
+			.andExpect(jsonPath("$.paths['/api/activities'].post.summary").isNotEmpty())
+			// login es publico: security vacia anula el requisito global de bearerAuth
+			.andExpect(jsonPath("$.paths['/api/auth/login'].post.security").isEmpty())
+			// crear actividad exige JWT
+			.andExpect(jsonPath("$.paths['/api/activities'].post.security[0].bearerAuth").exists());
 	}
 }
