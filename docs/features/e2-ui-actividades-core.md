@@ -14,13 +14,14 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 
 ### Incluye
 - `/login` — email + password → `POST /api/auth/login` (layout auth split; ADR-027)
-- `/signup` — email + password → `POST /api/auth/signup` (sin campo de rol; `role: USER`) — ADR-039
+- `/register` — email + password → `POST /api/auth/signup` (sin campo de rol; `role: USER`) — ADR-039
 - `/` — explorar + filtros tipo/ubicación/fecha → `GET /api/activities`
 - `/activities/new` — formulario: datos, ubicación/mapa Leaflet (click → Nominatim reverse → `locationName` + coords ocultas), clima, `warningAnticipation`, plazos `joinClosesHoursBefore`/`leaveClosesHoursBefore`, cierre votación y quórum → `POST /api/activities` (FED-015, FED-026, ADR-019, ADR-031)
 - `/activities/:externalId` — detalle, pronóstico, join/leave, cancelar (organizador), link invitar, banner votación si aplica
 - `/activities/:externalId/join` — landing invitación → login/register (FED-006)
 - Badges de estado (FED-004)
-- Navbar: Mis Actividades · Explorar · Notificaciones · Admin solo si JWT `admin === true`; username → popover Salir (FED-014)
+- Navbar: Mis Actividades · Explorar · Notificaciones · Admin solo si el JWT trae `role: ADMIN` (ADR-040); username → popover Salir (FED-014). El menú completo se oculta sin sesión.
+- Guarda de rutas (`RequireAuth`): las pantallas protegidas exigen sesión antes de renderizar y conservan el destino en `?redirect`. Pública: la landing de invitación.
 
 ### No incluye
 - Mis actividades / listado (F-015)
@@ -38,11 +39,27 @@ Implementar en React las pantallas core de actividades consumiendo API de E1: lo
 
 - [x] Flujo register/login → explorar → crear → detalle navegable con API E1
 - [x] Registro nunca envía ni muestra opción admin
-- [x] Header oculta enlace Admin si `admin` es false
+- [x] Header oculta enlace Admin si el `role` del JWT no es `ADMIN`
 - [x] Join desde link ofrece login y registro
 - [x] Crear actividad: ubicación solo por click en mapa Leaflet; reverse geocoding Nominatim para `locationName`; lat/lng no visibles (FED-026)
 - [x] Crear envía `votingClosesHoursBefore` y `requiredQuorum` (ADR-019)
 - [x] UI responsive mínimo (mobile-friendly)
+
+## Observaciones de la revisión
+
+Hallazgos de la revisión de F-010. Los tres primeros ya están corregidos en `tadc-2026-frontend`; los tres últimos quedan abiertos.
+
+**Corregido**
+
+- Las pantallas protegidas se renderizaban sin sesión; el rebote llegaba recién con el 401 de la API, vía `window.location`, perdiendo lo ya cargado (p. ej. el formulario de crear actividad). Se agregó `RequireAuth`.
+- El navbar mostraba Mis Actividades, Explorar y Notificaciones a visitantes sin cuenta, que sólo podían rebotar al login. El logo apuntaba siempre a `/me/activities`.
+- La landing de invitación mostraba copy técnico (`Join cierra Nh antes · Leave Nh antes`) en la primera pantalla que ve un invitado sin cuenta.
+
+**Abierto**
+
+- `/register` envía `phone`, pero `SignupRequest` sólo acepta `email` y `password`: el dato se descarta en silencio. El equipo decidió **no modificarlo en esta entrega**; revisar cuando exista endpoint de perfil.
+- El frontend **no tiene tests** (sin Vitest ni script `test`), contra el RNF de testabilidad de la consigna. Excede el alcance de F-010: definir con el equipo.
+- Existe `AdminUsersPage` bajo `/admin/users`, no contemplada en F-017 (sólo estadísticas). Confirmar alcance y documentarlo donde corresponda.
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -75,9 +92,15 @@ Reutiliza contratos de F-002 y F-005–F-008 (bodies camelCase).
 
 ### UiNavAdminOculto — happy
 
-**Given** JWT con `admin` false
+**Given** JWT con `role` distinto de `ADMIN`
 **When** se renderiza el header
 **Then** no se muestra el enlace Admin
+
+### UiRutaProtegidaSinSesion — error
+
+**Given** no hay sesión
+**When** se navega a una ruta protegida (p. ej. `/activities/new`)
+**Then** se redirige a `/login?redirect=…` **antes** de renderizar la pantalla; tras el login se vuelve al destino original
 
 ### UiJoinLink — happy
 
