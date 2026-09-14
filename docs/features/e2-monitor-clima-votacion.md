@@ -106,7 +106,7 @@ Workers `@Scheduled` **no** usan JWT.
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/activities/:externalId` — banner votación abierta |
-| Componentes | Card "Votación abierta" en `ActivityDetailPage`; **botón "Ver alternativas y votar" deshabilitado** (link a `/votings/:externalId`, pantalla de F-013 aún sin implementar en React — ver Notas técnicas) y formulario de alternativa manual (solo organizador) |
+| Componentes | Card "Votación abierta" en `ActivityDetailPage`, link a `/votings/:externalId` (pantalla real de F-013, `VotingPage`) y formulario de alternativa manual (solo organizador) |
 | API consumida | `GET /api/votings/open?activity=...`, `POST /api/activities/{externalId}/rescheduling-options` |
 
 ## Modelo de datos (desnormalizado)
@@ -124,7 +124,8 @@ Crea `votings` con `options[]` `{ externalId, proposedAt, source }` (`AUTOMATIC`
 - 2026-08-29: agregados tests que faltaban (`VotingFeaturesControllerTest`: clima favorable no abre, proveedor caído no abre ni rompe, observaciones persistidas; `AlternativesGeneratorTest` unitario: máx. 3 slots, `maxDaysAfter` chico, `allowedTo <= allowedFrom`).
 - ADR-003: monitor desacoplado lógicamente, mismo JVM (ADR-011).
 - 2026-08-29: implementado en React el banner de votación abierta y el bloque de alternativa manual del organizador en `ActivityDetailPage.tsx` (FED-025), consumiendo `GET /api/votings/open` y `POST .../rescheduling-options`. Wireframe: `activity-detail.html`.
-- **El botón "Ver alternativas y votar" está deshabilitado a propósito**: navega a `/votings/:externalId`, que es la pantalla de **F-013**, y esa pantalla no está implementada en React todavía (F-013 no tiene `VotingPage` real pese a figurar "Done" en su doc — ver nota en `e2-votaciones.md`). Reactivar el botón cuando F-013 tenga su UI real.
+- 2026-08-31: `VotingPage` ya se implementó en React (F-013, commit `31a91a9`) — el botón "Ver alternativas y votar" es un link funcional a `/votings/:externalId`, ya no está deshabilitado. (Esta nota se había corregido antes y un merge la volvió a pisar con la versión vieja — si la ves desactualizada de nuevo, revisá `git log` de este archivo.)
+- 2026-09-14 (revisión): repasado contra todo lo que cambió el resto del equipo desde entonces (refactor de auth, `WeatherSource`/caché en `WeatherObservation`, Telegram, admin stats). Nada de eso tocó la lógica de F-012 — `WeatherMonitorJob`, `AlternativesGenerator` y los contratos de `/api/votings/open` y `/rescheduling-options` siguen igual. 45 tests relacionados (`ActivityFeaturesControllerTest`, `VotingFeaturesControllerTest`, `AlternativesGeneratorTest`) en verde.
 - El bloque de alternativa manual muestra el rango exacto de reprogramación (`scheduledAt` a `scheduledAt + maxDaysAfter` días, horario `allowedFrom`–`allowedTo`) calculado en el cliente, sin cambios de contrato backend — antes no se explicitaba en ningún lado de la UI.
 - **§10 defaults E2 (implementación):** máx. 3 slots `AUTOMATIC`, granularidad horaria dentro de `[allowedFrom, allowedTo]`, acotados por `maxDaysAfter` (ver `AlternativesGenerator`).
 

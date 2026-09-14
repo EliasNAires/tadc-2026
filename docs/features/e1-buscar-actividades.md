@@ -30,6 +30,7 @@ Listado paginado y autenticado de actividades disponibles con filtros opcionales
 - [x] Filtro por ubicación compara `locationName` por coincidencia parcial sin distinguir mayúsculas/minúsculas
 - [x] Cada ítem expone `externalId` y badge-compatible `status`
 - [x] Respuesta vacía → 200 con array vacío, no 404
+- [ ] `ActivitySummaryResponse` expone `activityType` y `organizerUsername` (hoy no vienen; `ActivityCard` ya tiene las props listas pero quedan sin mostrar) — **coordinar con F-015**, que tiene el mismo hueco en `MyActivityItemResponse`; resolver los dos listados juntos para no dejarlos inconsistentes entre sí
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -86,11 +87,11 @@ Orden default: `scheduledAt` ascendente.
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/` |
-| Componentes | Filtros + lista (`ActivityList`, badges estado); botón Buscar; paginación Anterior / Siguiente (FED-029) |
+| Componentes | Filtros por pills de tipo + ubicación/fecha (`ExplorePage`), lista de `ActivityCard`, paginación Anterior / Siguiente (FED-029); botón Buscar |
 | API consumida | `GET /api/activities?...` |
 
-### Pendiente UI (wireframe)
-- Estado vacío / sin resultados *(el mock ya muestra empty al filtrar sin matches)*
+### Pendiente UI (React)
+- Estado vacío / sin resultados: resuelto, tanto en el mock como en `ExplorePage.tsx` (`"No hay actividades para esos filtros."`).
 
 ## Modelo de datos (desnormalizado)
 
@@ -100,6 +101,7 @@ Lectura de `activities`; conteo `participants.length` para cupo.
 
 - **Features:** F-005, F-004
 - **Pendientes arquitectura:** —
+- **Pendiente cross-feature:** agregar `activityType`/`organizerUsername` a `ActivitySummaryResponse` (F-006) y a `MyActivityItemResponse` (F-015) — a coordinar con quien tenga F-015, ver CA y Notas técnicas
 
 ## Notas técnicas
 
@@ -109,6 +111,8 @@ Lectura de `activities`; conteo `participants.length` para cupo.
 - En MongoDB E2: índices en `activityType`, `scheduledAt`, `locationName`.
 - `type` filtra sobre el catálogo cerrado de `activityType` (`AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036). Un valor fuera del catálogo no es un error de esta feature (F-006 es solo lectura/filtro): simplemente no matchea ninguna actividad y devuelve `items: []`, igual que cualquier otro filtro sin resultados — la validación del catálogo vive en la creación (F-005).
 - 2026-08-29: agregados tests de `ActivityFeaturesControllerTest` que faltaban para los CA ya tildados: filtro `location`, filtro `date`, paginación real (`page`/`size`) y 400 por query inválida.
+- 2026-09-14: implementada la paginación real en `ExplorePage.tsx` (FED-029) — botones Anterior/Siguiente cableados a `page`/`size`, ocultos si el resultado entra en una sola página, mismo patrón ya usado en Admin usuarios.
+- 2026-09-14 (revisión): `ActivitySummaryResponse` no incluye `activityType` ni `organizerUsername` — `ActivityCard` (componente compartido con F-015) ya tiene las props listas para mostrarlos (pill de tipo, "Organizado por…") pero nunca los recibe en Explorar; no rompe nada, solo quedan sin mostrarse. `MyActivityItemResponse` (F-015) tiene el mismo hueco — quedó como CA sin tildar arriba, a resolver coordinado entre F-006 y F-015 (mismo mapper/criterio en los dos DTOs para no dejarlos inconsistentes).
 
 ## Trazabilidad
 
