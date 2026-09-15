@@ -1,48 +1,48 @@
 package tacs.backend.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.UUID;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.ActivityStatus;
-import tacs.backend.domain.model.Notification;
-import tacs.backend.domain.model.NotificationDeliveryStatus;
-import tacs.backend.domain.model.NotificationType;
-import tacs.backend.domain.model.Role;
-import tacs.backend.domain.model.User;
-import tacs.backend.domain.model.WeatherEvaluationResult;
-import tacs.backend.domain.model.WeatherObservation;
 import tacs.backend.domain.model.WeatherSource;
-import tacs.backend.infrastructure.persistence.memory.InMemoryActivityRepository;
-import tacs.backend.infrastructure.persistence.memory.InMemoryNotificationRepository;
-import tacs.backend.infrastructure.persistence.memory.InMemoryUserRepository;
-import tacs.backend.infrastructure.persistence.memory.InMemoryWeatherObservationRepository;
+import tacs.backend.domain.port.ActivityRepository;
+import tacs.backend.domain.port.NotificationRepository;
+import tacs.backend.domain.port.UserRepository;
+import tacs.backend.domain.port.WeatherObservationRepository;
 
+@ExtendWith(MockitoExtension.class)
 class AdminStatisticsServiceTest {
 
 	private static final Instant NOW = Instant.parse("2026-09-10T15:00:00Z");
+	private static final LocalDate TODAY = LocalDate.parse("2026-09-10");
 
-	private InMemoryActivityRepository activities;
-	private InMemoryUserRepository users;
-	private InMemoryNotificationRepository notifications;
-	private InMemoryWeatherObservationRepository observations;
+	@Mock
+	private ActivityRepository activities;
+	@Mock
+	private UserRepository users;
+	@Mock
+	private NotificationRepository notifications;
+	@Mock
+	private WeatherObservationRepository observations;
+
 	private AdminStatisticsService service;
 
 	@BeforeEach
 	void setUp() {
-		activities = new InMemoryActivityRepository();
-		users = new InMemoryUserRepository();
-		notifications = new InMemoryNotificationRepository();
-		observations = new InMemoryWeatherObservationRepository();
 		service = new AdminStatisticsService(
 			activities,
 			users,
@@ -54,6 +54,15 @@ class AdminStatisticsServiceTest {
 
 	@Test
 	void emptyStoreReturnsZerosForEveryStatus() {
+		when(activities.countGroupedByStatus()).thenReturn(Map.of());
+		when(activities.count()).thenReturn(0L);
+		when(activities.countActiveOnUtcDay(TODAY)).thenReturn(0L);
+		when(activities.countRescheduledSince(NOW.minus(7, ChronoUnit.DAYS))).thenReturn(0L);
+		when(users.count()).thenReturn(0L);
+		when(notifications.count()).thenReturn(0L);
+		when(observations.count()).thenReturn(0L);
+		when(observations.countBySource(any())).thenReturn(0L);
+
 		AdminStatistics stats = service.get();
 
 		assertThat(stats.activitiesTotal()).isZero();
@@ -72,19 +81,22 @@ class AdminStatisticsServiceTest {
 
 	@Test
 	void aggregatesCountsAndActiveTodayAndRescheduledWindow() {
-		persistUser("ana@example.com");
-		persistUser("bob@example.com");
-
-		Activity todayActive = persistActivity(ActivityStatus.CONFIRMADA, NOW, NOW);
-		persistActivity(ActivityStatus.CANCELADA, NOW, NOW);
-		persistActivity(ActivityStatus.FINALIZADA, NOW, NOW);
-		persistActivity(ActivityStatus.PROPUESTA, NOW.minus(1, ChronoUnit.DAYS), NOW);
-		persistActivity(ActivityStatus.REPROGRAMADA, NOW.plus(2, ChronoUnit.DAYS), NOW.minus(1, ChronoUnit.DAYS));
-		persistActivity(ActivityStatus.REPROGRAMADA, NOW.plus(3, ChronoUnit.DAYS), NOW.minus(8, ChronoUnit.DAYS));
-
-		persistNotification(todayActive.getId());
-		persistObservation(todayActive.getId(), WeatherSource.OPEN_METEO);
-		persistObservation(todayActive.getId(), WeatherSource.CACHE);
+		when(activities.countGroupedByStatus()).thenReturn(Map.of(
+			ActivityStatus.PROPUESTA, 1L,
+			ActivityStatus.CONFIRMADA, 1L,
+			ActivityStatus.REPROGRAMADA, 2L,
+			ActivityStatus.CANCELADA, 1L,
+			ActivityStatus.FINALIZADA, 1L
+		));
+		when(activities.count()).thenReturn(6L);
+		when(activities.countActiveOnUtcDay(TODAY)).thenReturn(1L);
+		when(activities.countRescheduledSince(NOW.minus(7, ChronoUnit.DAYS))).thenReturn(1L);
+		when(users.count()).thenReturn(2L);
+		when(notifications.count()).thenReturn(1L);
+		when(observations.count()).thenReturn(2L);
+		when(observations.countBySource(WeatherSource.OPEN_METEO)).thenReturn(1L);
+		when(observations.countBySource(WeatherSource.OPENWEATHERMAP)).thenReturn(0L);
+		when(observations.countBySource(WeatherSource.VISUALCROSSING)).thenReturn(0L);
 
 		AdminStatistics stats = service.get();
 
@@ -105,46 +117,5 @@ class AdminStatisticsServiceTest {
 		assertThat(stats.byStatus().get(ActivityStatus.FINALIZADA)).isEqualTo(1);
 		long statusSum = stats.byStatus().values().stream().mapToLong(Long::longValue).sum();
 		assertThat(statusSum).isEqualTo(stats.activitiesTotal());
-	}
-
-	private void persistUser(String email) {
-		User user = new User(email, email.substring(0, email.indexOf('@')), "hash");
-		user.setRole(Role.USER);
-		user.setCreatedAt(NOW);
-		users.save(user);
-	}
-
-	private Activity persistActivity(ActivityStatus status, Instant scheduledAt, Instant updatedAt) {
-		Activity activity = new Activity();
-		activity.setTitle("Actividad " + UUID.randomUUID());
-		activity.setOrganizerId(UUID.randomUUID());
-		activity.setStatus(status);
-		activity.setScheduledAt(scheduledAt);
-		activity.setUpdatedAt(updatedAt);
-		activity.setCreatedAt(NOW);
-		return activities.save(activity);
-	}
-
-	private void persistNotification(String activityId) {
-		Notification notification = new Notification();
-		notification.setUserId(UUID.randomUUID());
-		notification.setActivityId(activityId);
-		notification.setType(NotificationType.STARTING_SOON);
-		notification.setStatus(NotificationDeliveryStatus.SENT);
-		notification.setCreatedAt(NOW);
-		notifications.save(notification);
-	}
-
-	private void persistObservation(String activityId, WeatherSource source) {
-		WeatherObservation observation = new WeatherObservation();
-		observation.setActivityId(activityId);
-		observation.setForecastFor(NOW);
-		observation.setFetchedAt(NOW);
-		observation.setRainProbability(BigDecimal.TEN);
-		observation.setTemperature(BigDecimal.valueOf(20));
-		observation.setWindSpeed(BigDecimal.valueOf(5));
-		observation.setEvaluationResult(WeatherEvaluationResult.ACCEPTABLE);
-		observation.setSource(source);
-		observations.save(observation);
 	}
 }

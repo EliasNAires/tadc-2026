@@ -18,7 +18,7 @@ Los usernames se derivan del email (`admin`, `user1`, …) según ADR-039.
 ### Requisitos
 
 1. API levantada en `http://localhost:8080` (o pasar otra URL).
-2. Para **rol administrador**: MongoDB accesible y `mongosh` instalado. Con persistencia **en memoria** los usuarios y actividades se crean, pero `admin` queda como USER (sin panel Admin).
+2. Para **rol administrador**: MongoDB accesible y `mongosh` instalado.
 
 ### Uso (Windows / PowerShell)
 

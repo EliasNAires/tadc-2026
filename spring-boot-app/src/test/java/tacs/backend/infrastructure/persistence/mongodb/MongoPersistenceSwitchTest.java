@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -13,12 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.EnabledIfDockerAvailable;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mongodb.MongoDBContainer;
 
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.ActivityParticipant;
@@ -29,23 +24,9 @@ import tacs.backend.domain.port.UserRepository;
 import tacs.backend.domain.port.VoteRepository;
 import tacs.backend.domain.port.VotingRepository;
 import tacs.backend.domain.port.WeatherObservationRepository;
-import tacs.backend.infrastructure.persistence.memory.InMemoryActivityRepository;
-import tacs.backend.infrastructure.persistence.memory.InMemoryUserRepository;
 
-@EnabledIfDockerAvailable
-@Testcontainers
-@SpringBootTest(properties = "plancast.persistence=mongodb")
+@SpringBootTest
 class MongoPersistenceSwitchTest {
-
-	@Container
-	static final MongoDBContainer MONGO = new MongoDBContainer("mongo:7.0");
-
-	@DynamicPropertySource
-	static void mongoProperties(DynamicPropertyRegistry registry) {
-		registry.add("spring.mongodb.uri", MONGO::getConnectionString);
-		registry.add("spring.mongodb.database", () -> "plancast");
-		registry.add("spring.mongodb.representation.uuid", () -> "standard");
-	}
 
 	@Autowired
 	private ApplicationContext context;
@@ -54,7 +35,7 @@ class MongoPersistenceSwitchTest {
 	private ActivityRepository activityRepository;
 
 	@Test
-	void persistenceSwitch_mongodb_oneBeanPerPort() {
+	void persistence_oneMongoBeanPerPort() {
 		assertThat(context.getBeansOfType(UserRepository.class)).hasSize(1);
 		assertThat(context.getBeansOfType(ActivityRepository.class)).hasSize(1);
 		assertThat(context.getBeansOfType(VotingRepository.class)).hasSize(1);
@@ -64,8 +45,6 @@ class MongoPersistenceSwitchTest {
 
 		assertThat(context.getBean(UserRepository.class)).isInstanceOf(MongoUserRepository.class);
 		assertThat(context.getBean(ActivityRepository.class)).isInstanceOf(MongoActivityRepository.class);
-		assertThat(context.getBeansOfType(InMemoryUserRepository.class)).isEmpty();
-		assertThat(context.getBeansOfType(InMemoryActivityRepository.class)).isEmpty();
 	}
 
 	@Test
@@ -98,6 +77,34 @@ class MongoPersistenceSwitchTest {
 		assertThat(found).extracting(Activity::getExternalId).containsExactly(matching.getExternalId());
 	}
 
+	@Test
+	void findByCriteria_filtersActiveStatusesAndType() {
+		String type = "FILTER_" + UUID.randomUUID().toString().substring(0, 8);
+		Activity propuesta = newActivity("A", ActivityStatus.PROPUESTA, type);
+		propuesta.setScheduledAt(Instant.parse("2026-09-01T10:00:00Z"));
+		propuesta.setLocationName("Parque Norte");
+		Activity cancelada = newActivity("B", ActivityStatus.CANCELADA, type);
+		cancelada.setScheduledAt(Instant.parse("2026-09-02T10:00:00Z"));
+		cancelada.setLocationName("Parque Sur");
+		Activity social = newActivity("C", ActivityStatus.CONFIRMADA, "SOCIAL_" + type);
+		social.setScheduledAt(Instant.parse("2026-09-03T10:00:00Z"));
+		social.setLocationName("Quincho");
+
+		activityRepository.save(propuesta);
+		activityRepository.save(cancelada);
+		activityRepository.save(social);
+
+		assertThat(activityRepository.findByCriteria(type, null, null))
+			.extracting(Activity::getTitle)
+			.containsExactly("A");
+		assertThat(activityRepository.findByCriteria(null, "parque norte", null))
+			.extracting(Activity::getTitle)
+			.contains("A");
+		assertThat(activityRepository.findByCriteria(null, null, LocalDate.parse("2026-09-03")))
+			.extracting(Activity::getTitle)
+			.contains("C");
+	}
+
 	private static Activity newActivity(String title, UUID participantUserId) {
 		Activity activity = new Activity();
 		activity.setExternalId(UUID.randomUUID());
@@ -127,6 +134,13 @@ class MongoPersistenceSwitchTest {
 		activity.setParticipants(List.of(new ActivityParticipant(participantUserId, Instant.parse("2030-01-01T12:00:00Z"))));
 		activity.setCreatedAt(Instant.parse("2030-01-01T10:00:00Z"));
 		activity.setUpdatedAt(Instant.parse("2030-01-01T10:00:00Z"));
+		return activity;
+	}
+
+	private static Activity newActivity(String title, ActivityStatus status, String type) {
+		Activity activity = newActivity(title, UUID.randomUUID());
+		activity.setStatus(status);
+		activity.setActivityType(type);
 		return activity;
 	}
 }

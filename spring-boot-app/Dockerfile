@@ -9,6 +9,7 @@ RUN chmod +x mvnw && ./mvnw -q -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
+RUN apk add --no-cache wget
 COPY --from=build /workspace/target/backend-0.0.1-SNAPSHOT.jar app.jar
 EXPOSE 8080
 ENV SERVER_PORT=8080

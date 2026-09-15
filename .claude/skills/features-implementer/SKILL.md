@@ -52,7 +52,7 @@ No rellenar huecos con “lo típico”. Una pregunta concreta > una suposición
 - Respetar **Incluye / No incluye**. No refactorizar ni “mejorar” fuera de la feature.
 - Contratos API: path, JWT, request y response **tal cual** la sección Contratos API. camelCase en JSON y persistencia (ADR-021). Errores `{ code, message }`. No exponer `id` interno.
 - Capas ADR-001: dominio sin Spring Web / driver Mongo / HTTP de clima. Objetos por capa ADR-029 (DTO → Command → agregado; mapper persistencia obligatorio).
-- Persistencia: puertos; `plancast.persistence` = `memory` \| `mongodb` (F-003 / F-011).
+- Persistencia: puertos; única implementación MongoDB (F-011).
 - Clima: puerto `WeatherProvider`; failover de 3 adapters (F-008).
 - Auth: username + password, hash, JWT claims; sin recovery/update user.
 - UI: wireframes `docs/frontend/design/` + FEDs; no HU/endpoints en copy visible.

@@ -427,7 +427,7 @@ class JwtPayload {
 
 ### 5.1 Adaptadores de persistencia
 
-Cada perfil implementa los mismos puertos. En E1 se usa memoria y desde E2 se usa MongoDB.
+Cada perfil implementa los mismos puertos. La implementación vigente es MongoDB.
 
 ```mermaid
 classDiagram
@@ -436,12 +436,8 @@ direction LR
 class PersistencePort {
     <<repository interface>>
 }
-class InMemoryRepositoryAdapter {
-    <<memory profile>>
-    -ConcurrentHashMap storage
-}
 class MongoRepositoryAdapter {
-    <<mongodb profile>>
+    <<mongodb>>
     -SpringDataRepository delegate
     -DocumentMapper mapper
 }
@@ -450,12 +446,11 @@ class MongoDocumentMapper {
     +toDocument(Aggregate) Document
 }
 
-InMemoryRepositoryAdapter ..|> PersistencePort
 MongoRepositoryAdapter ..|> PersistencePort
 MongoRepositoryAdapter --> MongoDocumentMapper
 ```
 
-`InMemoryRepositoryAdapter` y `MongoRepositoryAdapter` representan una implementación concreta por agregado: usuario, actividad, votación, voto, notificación y observación meteorológica.
+`MongoRepositoryAdapter` representa una implementación concreta por agregado: usuario, actividad, votación, voto, notificación y observación meteorológica.
 
 ### 5.2 Integraciones, seguridad y schedulers
 
@@ -564,4 +559,3 @@ NotificationDeliveryJob --> NotificationService
 
 - Cantidad / granularidad de alternativas automáticas de reprogramación.
 - Comportamiento de negocio si el clima falla cerca del horario tras failover.
-- Proveedor cloud concreto (F-016).

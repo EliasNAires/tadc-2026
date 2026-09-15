@@ -444,15 +444,6 @@ P3D    = 3 días
 ```json
 {
   "baseUrl": "http://localhost:8080",
-  "persistenceMode": "memory"
-}
-```
-
-### Local con MongoDB
-```json
-{
-  "baseUrl": "http://localhost:8080",
-  "persistenceMode": "mongodb",
   "mongoUri": "mongodb://localhost:27017/plancast"
 }
 ```

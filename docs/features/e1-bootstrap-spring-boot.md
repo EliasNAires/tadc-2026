@@ -100,9 +100,9 @@ Sin persistencia en esta feature; preparar interfaces de puertos para `users` (i
 - Maven Wrapper es el único mecanismo oficial de build; no se usa Gradle ni el Maven global.
 - Secret JWT vía variable de entorno, nunca en repo.
 - JSON y persistencia: camelCase (Jackson / Spring Data Mongo default); **no** `SNAKE_CASE` global (ADR-021).
-- `src/main/resources/application.properties`: configuración general (server, actuator, `plancast.persistence=memory`, JWT secret vía env).
-- `src/main/resources/application-dev.properties`: overrides de desarrollo local; no commitear secretos.
-- `src/main/resources/application-prod.properties`: overrides de producción (vacío hasta F-016); no commitear secretos. Persistencia se cambia con `plancast.persistence`, no con otro perfil Spring (F-003 / F-011).
+- `src/main/resources/application.properties`: configuración general (server, actuator, MongoDB URI, JWT secret vía env).
+- `src/main/resources/application-dev.properties`: overrides de desarrollo local; no commitear secretos. En dev, Spring Boot levanta Mongo vía `compose.mongo.yaml`.
+- `src/main/resources/application-prod.properties`: overrides de producción (vacío hasta F-016); no commitear secretos. Persistencia siempre MongoDB (F-011).
 - Tests: contexto Spring carga sin errores (`@SpringBootTest` smoke).
 
 ## Trazabilidad

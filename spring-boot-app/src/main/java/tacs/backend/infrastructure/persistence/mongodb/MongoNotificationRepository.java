@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 
@@ -16,7 +15,6 @@ import tacs.backend.domain.port.NotificationRepository;
 import tacs.backend.infrastructure.persistence.IdGenerator;
 
 @Repository
-@ConditionalOnProperty(name = "plancast.persistence", havingValue = "mongodb")
 public class MongoNotificationRepository implements NotificationRepository {
 
 	private final SpringDataNotificationMongoRepository springData;

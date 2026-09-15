@@ -8,12 +8,14 @@
 
 ## Descripción
 
-Adaptador **MongoDB** de los mismos puertos que F-003. No borra la memoria: E2+ corre con Mongo; memoria queda para tests/E1. Colecciones según DER desnormalizado; índice multikey obligatorio en `activities.participants.userId`.
+Adaptador **MongoDB** de los mismos puertos que F-003. Colecciones según DER desnormalizado; índice multikey obligatorio en `activities.participants.userId`.
+
+**Estado actual:** MongoDB es la **única** persistencia. No hay switch `plancast.persistence` ni adaptadores in-memory.
 
 ## Alcance
 
 ### Incluye
-- Adaptadores `@ConditionalOnProperty(name = "plancast.persistence", havingValue = "mongodb")`; URI `MONGODB_URI` / `spring.data.mongodb`
+- Adaptadores MongoDB siempre activos; URI `MONGODB_URI` / `spring.mongodb.uri`
 - Mappers documento ↔ dominio para las 6 colecciones
 - Índices: UK `externalId`, UK `phone`/`username`/`email` en `users`, multikey `participants.userId`
 - Migración docker-compose: servicio `mongo` + variables de entorno
@@ -25,12 +27,11 @@ Adaptador **MongoDB** de los mismos puertos que F-003. No borra la memoria: E2+ 
 
 ## Criterios de aceptación
 
-- [ ] Mismos tests de aplicación pasan con `plancast.persistence=mongodb`
+- [x] Tests de aplicación e integración corren contra MongoDB (Testcontainers)
 - [x] `findActivitiesByParticipantUserId` usa índice multikey
 - [x] Documentos `activities` incluyen arrays embebidos sin colecciones hijas
-- [x] Switch memoria ↔ Mongo **solo** por `plancast.persistence` (un bean por puerto; fallar el arranque si hay 0 o 2)
+- [x] Un bean Mongo por puerto de persistencia
 - [ ] Datos sobreviven reinicio del contenedor Mongo
-- [x] Adaptadores in-memory siguen compilando y usables en tests / `persistence=memory`
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -51,7 +52,7 @@ Sin endpoints HTTP. Mismos puertos que F-003.
 
 ### SaveFind_mongodb — happy
 
-**Given** `plancast.persistence=mongodb` y Testcontainers
+**Given** Testcontainers Mongo
 **When** save + `findByExternalId` de una actividad con `participants[]`
 **Then** el documento sobrevive; campos camelCase; un bean por puerto
 
@@ -61,11 +62,11 @@ Sin endpoints HTTP. Mismos puertos que F-003.
 **When** `findActivitiesByParticipantUserId`
 **Then** resultados correctos (índice `participants.userId`)
 
-### Switch_unBean — error
+### UnBeanPorPuerto — happy
 
-**Given** 0 o 2 adaptadores activos para el mismo puerto
-**When** arranca el contexto
-**Then** falla el arranque
+**Given** el contexto de Spring
+**When** arranca la aplicación
+**Then** hay exactamente un adaptador Mongo por puerto
 
 ## Frontend (React / Vite / shadcn)
 
@@ -86,7 +87,7 @@ Implementación literal de [`der-denormalized.md`](../arquitecture/diagrams/der-
 
 ## Notas técnicas
 
-- **Switch:** mismo patrón que F-003 (`plancast.persistence`). E2 compose / prod: `mongodb`. Tests rápidos: `memory`.
+- Persistencia: solo MongoDB (F-011). Tests de integración con Testcontainers.
 - No acoplar dominio al driver Mongo; mappers en infraestructura.
 - Validar tamaño documento `participants[]` acotado por `maxParticipants`.
 - `id` interno: `ObjectId`; API sigue usando `externalId` UUID.

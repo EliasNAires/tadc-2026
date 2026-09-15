@@ -103,9 +103,6 @@ db.users.updateOne(
   { email: "admin@example.com" },
   { $set: { role: "ADMIN" } }
 )
-
-// Memoria (solo para E1)
-// Modificar directamente el mapa en InMemoryUserRepository
 ```
 
 Luego hacé login con ese usuario y guardá el token en `{{adminToken}}`.

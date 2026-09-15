@@ -8,7 +8,6 @@ services:
       SERVER_PORT: 8080
       SPRING_PROFILES_ACTIVE: prod
       PLANCAST_JWT_SECRET: ${PLANCAST_JWT_SECRET:-change-me-in-dev-only}
-      PLANCAST_PERSISTENCE: mongodb
       # Boot 4: spring.mongodb.uri (ex spring.data.mongodb.uri)
       SPRING_MONGODB_URI: mongodb://mongo:27017/plancast
     depends_on:

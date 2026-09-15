@@ -40,9 +40,9 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 | **Backend** | Java 21 (LTS) + Spring Boot 4.1.1 |
 | **Build** | Maven exclusivamente (wrapper `mvnw` versionado en el repo) | API REST, dominio, puertos/adaptadores, `@Scheduled` workers, **Spring Security + JWT** |
 | **Frontend** | React + Vite + shadcn/ui | SPA; consume API REST |
-| **Servidor web** | Nginx | Estáticos del frontend + reverse proxy a la API |
-| **Persistencia** | En memoria (entrega 1) → **MongoDB 7.0** (entrega 2+) | Adaptador intercambiable (ADR-002, ADR-017, ADR-025); en dev/test se levanta vía `spring-boot-docker-compose` (ADR-026) |
-| **Despliegue backend** | **Servicio único** | Monitor, notificador y API en el mismo proceso JVM |
+| **Servidor web** | Nginx | Estáticos del frontend + reverse proxy `/api` + TLS; misma VM que la API (ADR-043) |
+| **Persistencia** | **MongoDB 7.0** | Única implementación de los puertos (ADR-002, ADR-017, ADR-025); en dev se levanta vía `spring-boot-docker-compose` (ADR-026); tests con Testcontainers; nube: Atlas (ADR-043) |
+| **Despliegue** | Oracle Always Free (Ampere) + Compose | Servicio único always-on (ADR-011, ADR-043); Nginx+API en la VM; sin PaaS que duerma el JVM |
 
 Los workers de segundo plano (**Monitor**, cierre de votaciones, **Notificador**) no son procesos separados: son componentes Spring ejecutados por el scheduler del mismo servicio.
 
@@ -218,7 +218,7 @@ flowchart TB
         CHANNELS[Canales de notificación]
     end
 
-    DB[(MongoDB)]
+    DB[(MongoDB Atlas en nube / mongo:7.0 en local)]
     CACHE[(Caché meteorológica)]
 
     U --> UI
@@ -272,7 +272,7 @@ flowchart TB
 | Componente                   | Capa                 | Responsabilidad                                          | Interfaces expuestas                 |
 | ---------------------------- | -------------------- | -------------------------------------------------------- | ------------------------------------ |
 | Interfaz de usuario          | Presentación         | SPA React + Vite + shadcn; flujos usuario y admin        | API REST                             |
-| Nginx                        | Presentación         | Estáticos del frontend; reverse proxy `/api` → backend   | Spring Boot                          |
+| Nginx                        | Presentación         | Estáticos; reverse proxy `/api`; TLS; **colocado con la API** (ADR-043) | Spring Boot                          |
 | Canal Telegram               | Presentación         | Mismos casos de uso por canal conversacional             | API REST                             |
 | Orquestador API              | Aplicación           | Coordina casos de uso; valida JWT y extrae claims          | REST (contratos orientativos)        |
 | Gestión de actividades       | Aplicación           | CRUD actividad, transiciones de estado                   | Repositorio actividades, dominio     |
@@ -288,7 +288,7 @@ flowchart TB
 | Notificador                  | Worker `@Scheduled`  | Entrega notificaciones pendientes                        | Puerto notificaciones                |
 | Puerto de clima              | Infraestructura      | Adapta proveedor externo, caché, límites, errores        | Modelo interno de pronóstico         |
 | Puerto de notificaciones     | Infraestructura      | Entrega por canal configurado                            | Eventos de dominio                   |
-| Puertos de persistencia      | Infraestructura      | Almacenamiento intercambiable (memoria → MongoDB)        | Contratos por agregado               |
+| Puertos de persistencia      | Infraestructura      | MongoDB: Atlas en nube, `mongo:7.0` en compose local (ADR-043) | Contratos por agregado               |
 
 
 ---
@@ -494,7 +494,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | **Idempotencia**              | No duplicar votaciones/notificaciones/resoluciones por mismo evento                            |
 | **Concurrencia**              | Capacidad, votos simultáneos, cierre vs voto, monitor concurrente                              |
 | **Seguridad**                 | JWT en endpoints; secreto por perfil, sin default en prod (ADR-042); validación de entrada; admin por `Role.ADMIN` resuelto desde base en cada request (ADR-038, ADR-041); esquema de auth deliberadamente simple, sin CSRF ni confirmación de email (ADR-027) |
-| **Portabilidad**              | Contenedor + composición local reproducible; despliegue nube sin perder local; dev/test levanta MongoDB vía `spring-boot-docker-compose` (ADR-026) |
+| **Portabilidad**              | Contenedor + composición local reproducible (`deploy/compose.local.yml`); nube Oracle Always Free (`deploy/compose.prod.yml`) sin perder el local; Mongo Atlas en prod (ADR-043); dev levanta MongoDB vía `spring-boot-docker-compose` (ADR-026); tests con Testcontainers |
 | **API documentada**           | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna)                               |
 | **Usabilidad / promoción**    | Frontend + integración Telegram (condición promoción, PDF)                                     |
 | **Load test**                 | Arquitectura medible (latencia, concurrencia, monitor)                                         |
@@ -689,9 +689,9 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 - ~~Canales~~ → UI in-app + Telegram (ADR-033); sin email/push.
 - Confirmación: `sentAt` en documento `Notification` (canal externo); in-app al persistir.
 
-### Despliegue (pendiente)
+### Despliegue
 
-- Proveedor cloud concreto (F-016) — aún no definido.
+- ~~Proveedor cloud concreto (F-016)~~ → Oracle Always Free (Nginx + API always-on) + MongoDB Atlas; compose local con `mongo:7.0` (ADR-043).
 
 ### Decisiones cerradas (referencia ADR)
 
@@ -703,7 +703,8 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 | Workers | `@Scheduled` en el mismo servicio: Monitor, Notificador (ADR-011) |
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |
 | DER | Desnormalizado — opción B (ADR-013) |
-| Persistencia E2+ | **MongoDB 7.0** (ADR-017, ADR-025); dev/test vía `spring-boot-docker-compose` (ADR-026) |
+| Persistencia | **MongoDB 7.0** (ADR-017, ADR-025); dev vía `spring-boot-docker-compose` (ADR-026); tests con Testcontainers; nube **Atlas** (ADR-043) |
+| Despliegue E3 | VM Oracle Always Free Ampere; Nginx+API en el mismo host (TLS); no PaaS con scale-to-zero (ADR-043) |
 | Votaciones | Quórum absoluto, acotado entre `minParticipants` y `maxParticipants` (ADR-019, ADR-035); un voto con cambio; cierre X h antes; reprogramar / mantener / cancelar (ADR-019); empate con quórum → cancelar (ADR-030) |
 | Actividad | Plazos `joinClosesHoursBefore` / `leaveClosesHoursBefore`; cancelación manual antes del leave (ADR-031); lat/lng obligatorias (ADR-034) |
 | Clima / monitor | Caché geohash 5 + TTL 1 h; worker cada 10 min (ADR-020); ventana por `warningAnticipation` (ADR-032) |

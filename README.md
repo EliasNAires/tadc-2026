@@ -2,7 +2,7 @@
 
 Repositorio del **backend** de **PlanCast** (TP TACS 2026-C2, consigna *404 Sol not found*): API y lógica de dominio para organizar actividades colaborativas con evaluación climática, reprogramación y votaciones.
 
-El código de aplicación irá acá (entregas: esqueleto + API en memoria → **MongoDB** → despliegue en nube). La planificación vive en `docs/` y se mantiene con skills en `.claude/skills/`. La implementación de cada feature la hace `/features-implementer`.
+El código de aplicación irá acá (entregas: esqueleto + API → **MongoDB** → despliegue en nube). La planificación vive en `docs/` y se mantiene con skills en `.claude/skills/`. La implementación de cada feature la hace `/features-implementer`.
 
 ## Stack previsto
 
@@ -11,8 +11,7 @@ El código de aplicación irá acá (entregas: esqueleto + API en memoria → **
 | Backend | Java 21 (LTS) + Spring Boot 4.1.1 |
 | Build | Maven exclusivamente, mediante el wrapper versionado (`mvnw` / `mvnw.cmd`) |
 | Workers | Spring `@Scheduled` |
-| Persistencia E1 | En memoria (`plancast.persistence=memory`) |
-| Persistencia E2+ | MongoDB (`plancast.persistence=mongodb`) |
+| Persistencia | MongoDB 7.0 |
 | Frontend (E2) | React + Vite + shadcn; Nginx reverse proxy `/api` |
 | Clima | Puerto `WeatherProvider` + 3 adapters con failover (F-008) |
 | API docs (dev) | springdoc — `/man/swagger` |
@@ -30,6 +29,12 @@ El backend se construye únicamente con Maven Wrapper desde `spring-boot-app/`. 
 ```
 
 En Linux/macOS, usar `./mvnw` en lugar de `.\mvnw.cmd`.
+
+La persistencia es **solo MongoDB**. En perfil `dev`, `spring-boot:run` levanta Mongo con `compose.mongo.yaml` (hace falta Docker). Los tests de integración usan Testcontainers (también Docker). El stack completo API + Mongo sigue siendo `docker compose up` sobre `compose.yaml`. No hace falta (ni existe) `plancast.persistence`.
+
+## Despliegue (F-016)
+
+Compose producción-like (Nginx + API + Mongo local) y guía Oracle Always Free + Atlas: [`deploy/README.md`](deploy/README.md).
 
 ## Bot de Telegram (F-018)
 

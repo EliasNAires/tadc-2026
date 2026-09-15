@@ -1,7 +1,7 @@
 # Modelo de datos conceptual (DER)
 
 > Documento vivo mantenido por la skill `architecture-designer`.  
-> Modelo conceptual alineado a documentos. Persistencia E2+: **MongoDB 7.0** (ADR-017, ADR-025); en dev/test se levanta vía `spring-boot-docker-compose` (ADR-026). El DER describe agregados; el mapeo a colecciones Mongo está en [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md). Consultas que combinan o agregan datos de varias colecciones (p. ej. estadísticas de administración) se resuelven con el Aggregation Framework de Mongo, no en la aplicación (ADR-028).
+> Modelo conceptual alineado a documentos. Persistencia: **MongoDB 7.0** (ADR-017, ADR-025); en dev se levanta vía `spring-boot-docker-compose` (ADR-026); tests con Testcontainers. El DER describe agregados; el mapeo a colecciones Mongo está en [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md). Consultas que combinan o agregan datos de varias colecciones (p. ej. estadísticas de administración) se resuelven con el Aggregation Framework de Mongo, no en la aplicación (ADR-028).
 
 ---
 

@@ -1,4 +1,4 @@
 /**
- * MongoDB persistence adapters (F-011). Active when {@code plancast.persistence=mongodb}.
+ * MongoDB persistence adapters (F-011). Unique implementation of the domain ports.
  */
 package tacs.backend.infrastructure.persistence.mongodb;

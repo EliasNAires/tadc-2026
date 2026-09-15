@@ -1,0 +1,144 @@
+# Despliegue PlanCast (F-016)
+
+Paso a paso canónico: [`docs/features/e3-despliegue-nube.md`](../docs/features/e3-despliegue-nube.md) (§ Despliegue paso a paso). Este README resume comandos.
+
+Stack producción-like: **Nginx + API** en el mismo host; **MongoDB** en local (compose) o **Atlas** en nube. Los workers `@Scheduled` viven en el contenedor `api` (ADR-011): el proceso no puede dormirse.
+
+## Topología
+
+| Entorno | Nginx + API | MongoDB |
+|---------|-------------|---------|
+| Local (`compose.local.yml`) | este directorio | `mongo:7.0` en Compose |
+| Oracle Always Free (`compose.prod.yml`) | VM Ampere A1 | **Atlas M0** (no hay servicio `mongo`) |
+
+SPA y API son **mismo origen**: el build de Nginx usa `VITE_API_BASE_URL` vacío y proxea `/api` a `api:8080`.
+
+## Requisitos
+
+- Docker + Compose v2
+- Repo frontend **hermano** `tadc-2026-frontend` (o `FRONTEND_CONTEXT` apuntando a ese repo)
+- Secretos en `deploy/.env` (copiar `.env.example`; el archivo `.env` no se sube a git)
+
+## Local
+
+```powershell
+cd deploy
+copy .env.example .env
+# Editar PLANCAST_JWT_SECRET (≥ 32 caracteres). MONGODB_URI local lo fija el compose.
+docker compose -f compose.local.yml --env-file .env up -d --build
+```
+
+- SPA: `http://localhost/`
+- Health vía Nginx: `GET http://localhost/actuator/health` → 200 `{ "status": "UP" }`
+- API directa no se publica; el browser habla con Nginx.
+
+Parar: `docker compose -f compose.local.yml --env-file .env down`.
+
+El `spring-boot:run` de todos los días **no** usa este compose (sigue ADR-026 / `compose.mongo.yaml` en `spring-boot-app`).
+
+## Oracle Cloud Always Free
+
+Objetivo: VM **always-on** para que el monitor (cada 10 min) y el webhook de Telegram no se duerman. No usar Render/Koyeb free.
+
+### 1. VM
+
+1. Tenancy Always Free, **home region**.
+2. Compute → instancia **Always Free Eligible**: shape `VM.Standard.A1.Flex` (Ampere), hasta **2 OCPU / 12 GB**. Las micros AMD (1 GB) no alcanzan.
+3. Imagen Ubuntu o Oracle Linux **aarch64**. Si no hay cupo Ampere, reintentar otro availability domain.
+4. VCN: ingress **22**, **80**, **443**. Asignar IP pública.
+5. SSH, instalar Docker Engine + plugin Compose.
+
+Oracle puede reclamar instancias Always Free idle varios días. El scheduler y el tráfico real ayudan a no verse abandonada.
+
+### 2. Atlas M0 (MongoDB 7.0)
+
+1. Cluster **M0**, versión **7.0**.
+2. **Misma región (o la más cercana)** que la home region de OCI. Si OCI es `sa-saopaulo-1`, Atlas en São Paulo. Virginia↔São Paulo suma RTT al monitor.
+3. Database user + connection string → `MONGODB_URI` en `.env`.
+4. Network Access: **solo la IPv4 pública de la VM**. Evitar `0.0.0.0/0` salvo que se acepte el riesgo (IP de Ampere puede cambiar si se recrea la VM).
+
+### 3. Código en la VM
+
+Estructura esperada (repos hermanos):
+
+```
+~/plancast/tadc-2026/          # este repo
+~/plancast/tadc-2026-frontend/
+```
+
+Buildear **en la VM** (`linux/arm64`). Las imágenes `eclipse-temurin`, `nginx` y `node` publican arm64.
+
+### 4. TLS (Nginx termina HTTPS)
+
+Let's Encrypt. Ejemplo con certbot standalone (bajar Compose para liberar el 80):
+
+```bash
+sudo certbot certonly --standalone -d TU_DOMINIO
+sudo cp /etc/letsencrypt/live/TU_DOMINIO/fullchain.pem ~/plancast/tadc-2026/deploy/certs/fullchain.pem
+sudo cp /etc/letsencrypt/live/TU_DOMINIO/privkey.pem ~/plancast/tadc-2026/deploy/certs/privkey.pem
+sudo chown "$USER":"$USER" ~/plancast/tadc-2026/deploy/certs/*.pem
+```
+
+En Oracle, el build del frontend pasa `NGINX_CONF=nginx.prod.conf` (TLS). En local, `NGINX_CONF=nginx.local.conf` (HTTP). Los tres archivos viven en `tadc-2026-frontend/nginx/`. El proxy `/api` está en `nginx.common.conf`. El compose del backend solo monta certificados y `certbot-www`.
+
+DNS: A record del dominio → IP pública de la VM.
+
+### 5. Arranque nube
+
+En `deploy/.env`:
+
+```
+PLANCAST_JWT_SECRET=...          # ≥ 32 chars, no el dummy local
+MONGODB_URI=mongodb+srv://...
+PLANCAST_PUBLIC_SPA_BASE_URL=https://TU_DOMINIO
+PLANCAST_TELEGRAM_WEBHOOK_URL=https://TU_DOMINIO/api/telegram/webhook
+# + token y secret de Telegram, o las tres vacías
+```
+
+```bash
+cd ~/plancast/tadc-2026/deploy
+docker compose -f compose.prod.yml --env-file .env up -d --build
+```
+
+Comprobar: `https://TU_DOMINIO/` (SPA), `https://TU_DOMINIO/actuator/health`. Login contra `/api` en el mismo host.
+
+Este compose **no** define servicio `mongo`.
+
+### 6. Telegram
+
+Si hay token, URL y secreto: al arrancar la API registra el webhook. URL pública HTTPS: `https://TU_DOMINIO/api/telegram/webhook`.
+
+## Rollback
+
+Tras un build bueno, etiquetar:
+
+```bash
+docker tag plancast-api:local plancast-api:20260914-1
+docker tag plancast-nginx:local plancast-nginx:20260914-1
+```
+
+Volver atrás (sin `--build`):
+
+```bash
+# en .env
+API_IMAGE_TAG=20260914-1
+NGINX_IMAGE_TAG=20260914-1
+
+docker compose -f compose.prod.yml --env-file .env up -d
+```
+
+Health 200 antes de borrar el tag anterior.
+
+## Load test (consigna)
+
+Con [k6](https://k6.io/) contra el host desplegado:
+
+```bash
+k6 run -e BASE_URL=https://TU_DOMINIO deploy/k6/health.js
+```
+
+Local: `k6 run -e BASE_URL=http://localhost deploy/k6/health.js`.
+
+## Variables
+
+Ver tabla en `docs/features/e3-despliegue-nube.md`. Perfil `prod`: sin `PLANCAST_JWT_SECRET` la API no arranca; `spring.docker.compose.enabled=false`.

@@ -1,2 +1,0 @@
-org.springframework.boot.EnvironmentPostProcessor=\
-tacs.backend.config.PersistenceEnvironmentPostProcessor

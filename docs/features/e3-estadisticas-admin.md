@@ -19,7 +19,6 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 - Servicio de aplicación + DTO de respuesta camelCase
 - Agregaciones read-only sobre `activities`, `users`, `notifications`, `weatherObservations`
 - En MongoDB: preferir **Aggregation Framework** (`$match`, `$group`, `$count`) en el adaptador (ADR-028)
-- En memoria: conteos equivalentes en los repositorios existentes (misma forma de respuesta)
 - Pantalla React **`/admin`** — enlace **Admin** en navbar solo si `user.role === 'ADMIN'` (ya en `Header.tsx`; falta ruta y página)
 - Wireframe de referencia: `docs/frontend/design/admin-stats.html` — resumen, desglose por estado, clima y notificaciones
 
@@ -51,7 +50,7 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 |----------|---------|
 | Endpoints | `GET /api/admin/statistics` |
 | Auth | JWT obligatorio; `SecurityConfig`: `/api/admin/**` → `hasRole("ADMIN")` (authority desde `User.role` en BD, ADR-038, ADR-041) |
-| Capa | application (`AdminStatisticsService`), api (`AdminController` + `AdminStatisticsResponse`), infra (agregaciones Mongo o conteos en memoria) |
+| Capa | application (`AdminStatisticsService`), api (`AdminController` + `AdminStatisticsResponse`), infra (agregaciones Mongo) |
 | Puertos | `ActivityRepository`, `UserRepository`, `NotificationRepository`, `WeatherObservationRepository` — métodos de conteo/agregación de solo lectura |
 | Scheduler | no |
 | Colección(es) | `activities`, `users`, `notifications`, `weatherObservations` |
@@ -177,7 +176,7 @@ El primer admin de un entorno vacío se crea por seed / `mongosh`. Los siguiente
 
 - Tests: extender `AuthControllerTest` (guard admin) + test de integración con datos seed y assert de conteos.
 - Repositorios: agregar métodos `count*()` o puerto `StatisticsRepository` si evita inflar cada repo; mantener agregaciones en infra (ADR-028).
-- **Memoria vs Mongo:** misma forma de respuesta; en E3 local con `docker compose` usar Mongo.
+- **Persistencia:** agregaciones Mongo (ADR-028); misma forma de respuesta en la API.
 - Datos demo: `scripts/seed-demo-data.ps1` + promoción admin (`mongosh`); password por defecto `password123`.
 - Wireframe y pantalla React alineados: clima total, caché y por proveedor (FED-030).
 

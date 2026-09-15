@@ -302,9 +302,6 @@ db.users.updateOne(
 )
 ```
 
-**En Memoria (E1):**
-Modificar directamente el código o el repositorio en memoria.
-
 ### Paso 3: Login con Usuario Admin
 **Colección**: `01-Auth`  
 **Request**: `Login`

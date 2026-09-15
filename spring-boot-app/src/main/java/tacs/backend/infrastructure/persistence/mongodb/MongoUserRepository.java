@@ -5,7 +5,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -20,7 +19,6 @@ import tacs.backend.domain.model.User;
 import tacs.backend.domain.port.UserRepository;
 
 @Repository
-@ConditionalOnProperty(name = "plancast.persistence", havingValue = "mongodb")
 public class MongoUserRepository implements UserRepository {
 
 	private final SpringDataUserMongoRepository springData;

@@ -10,6 +10,8 @@
 
 Implementar adaptadores en memoria para todas las colecciones del DER desnormalizado, detrás de puertos de dominio/aplicación intercambiables. Misma interfaz que usará el adaptador MongoDB en E2.
 
+**Estado actual:** los adaptadores in-memory se eliminaron. Los puertos de esta feature siguen vigentes; la única implementación es MongoDB (F-011).
+
 ## Alcance
 
 ### Incluye
@@ -87,9 +89,7 @@ Según [`der-denormalized.md`](../arquitecture/diagrams/der-denormalized.md): re
 
 ## Notas técnicas
 
-- **Switch persistencia:** puertos/adaptadores (ADR-001) + Strategy. Un puerto (`ActivityRepository`, etc.); dos implementaciones. Spring inyecta **un** bean según `plancast.persistence` (`memory` | `mongodb`).
-- No usar `@Profile("memory")` para esto: el perfil `dev` (F-001) es de entorno y debe poder combinarse con Mongo.
-- `application.properties`: `plancast.persistence=memory` (E1).
+- **Switch persistencia (histórico E1):** los puertos siguen; el adaptador in-memory se eliminó. La única implementación es MongoDB (F-011).
 - Preparar mappers dominio ↔ documento desde E1 para facilitar F-011.
 - Tests de concurrencia básica en join activity (optimistic o lock en application layer).
 

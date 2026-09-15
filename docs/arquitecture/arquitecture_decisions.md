@@ -574,3 +574,24 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - Se elimina el relleno con ceros: HS256 exige una clave de 256 bits (≥ 32 caracteres ASCII), y un secreto más corto debe hacer fallar el arranque.
 - **Consecuencias:** Un error de configuración del secreto es ruidoso y temprano en lugar de silencioso. Los tests declaran su propio secreto de ≥ 32 caracteres.
 - **Alternativas descartadas:** Mantener el default general — permite desplegar con un secreto público; conservar el padding — tapa el error de configuración que se quiere ver.
+
+---
+
+## ADR-043 — Nube: Oracle Always Free (Nginx + API) y MongoDB Atlas
+
+- **Fecha:** 2026-09-15
+- **Estado:** aceptada
+- **Contexto:** La consigna exige ejecución local reproducible y publicación en la nube (entrega 3). Los workers `@Scheduled` (monitor cada 10 min, cierre de votaciones, notificador) corren en el mismo proceso que la API (ADR-011). Un PaaS gratuito que se duerme (Render / Koyeb free) apaga el JVM y el monitor deja de correr. Había que fijar proveedor, dónde vive Nginx y dónde vive Mongo (ADR-017 dejaba el SaaS de E3 abierto).
+- **Decisión:**
+  - **Compute always-on:** VM Oracle Cloud Always Free Ampere A1 (`VM.Standard.A1.Flex`, hasta 2 OCPU / 12 GB) en la home region. Docker Compose en la VM. No es el proveedor primario un PaaS con scale-to-zero.
+  - **Nginx junto a la API** en esa VM: estáticos de la SPA, reverse proxy `/api` y **terminación TLS** (ADR-010). Mismo origen; `VITE_API_BASE_URL` vacío. No se publica la SPA en Pages/Netlify/Vercel.
+  - **MongoDB en nube: Atlas M0** compatible con 7.0 (ADR-025), región alineada a OCI. En local, `mongo:7.0` en Compose (`deploy/compose.local.yml`). El compose de producción **no** incluye servicio `mongo` (`deploy/compose.prod.yml`). Perfil `prod`: `spring.docker.compose.enabled=false` (ADR-026).
+- **Consecuencias:** El proceso Java permanece encendido: workers y webhook Telegram (`https://<host>/api/telegram/webhook`) no dependen de tráfico HTTP de entrada. Atlas evita perder datos si Oracle reclama o se recrea la VM; hay RTT (elegir región cercana). Build en la VM Ampere es `linux/arm64`. Secretos (`PLANCAST_JWT_SECRET`, `MONGODB_URI`) solo por env. Guía y rollback en `deploy/README.md`.
+- **Alternativas descartadas:**
+  - **Render / Koyeb / Cloud Run free** — se duermen; 512 MB justos para Java 21; el monitor no cumple ADR-020.
+  - **Fly.io / Railway / Heroku** — sin free permanente usable para always-on.
+  - **Nginx en CDN aparte** — no ahorra recursos materiales y obliga CORS + dos orígenes.
+  - **Mongo en la VM de producción** — cabe en 12 GB, pero se pierde al recrear/reclamar la instancia; contradice el SaaS previsto en ADR-017 para E3.
+  - **Workers en otro contenedor** — ADR-011.
+
+---

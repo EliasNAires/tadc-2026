@@ -23,3 +23,6 @@ target/
 # Secretos locales (token Telegram, etc.)
 .env
 **/.env
+
+# TLS Let's Encrypt copiado a la VM (F-016); no versionar PEM
+deploy/certs/*.pem

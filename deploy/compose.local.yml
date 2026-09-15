@@ -1,0 +1,72 @@
+# Stack local producción-like (F-016): Nginx + API + Mongo 7.0
+# Uso (desde este directorio): docker compose -f compose.local.yml --env-file .env up -d --build
+#
+# El frontend se buildea desde el repo hermano tadc-2026-frontend.
+# Override: FRONTEND_CONTEXT=/ruta/a/tadc-2026-frontend
+
+name: plancast
+
+services:
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    image: plancast-api:${API_IMAGE_TAG:-local}
+    build:
+      context: ../spring-boot-app
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: "8080"
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      MONGODB_URI: mongodb://mongo:27017/plancast
+      PLANCAST_JWT_SECRET: ${PLANCAST_JWT_SECRET:?set PLANCAST_JWT_SECRET in deploy/.env}
+      PLANCAST_BOOTSTRAP_ADMIN_ENABLED: ${PLANCAST_BOOTSTRAP_ADMIN_ENABLED:-true}
+      PLANCAST_BOOTSTRAP_ADMIN_PASSWORD: ${PLANCAST_BOOTSTRAP_ADMIN_PASSWORD:-}
+      PLANCAST_TELEGRAM_BOT_TOKEN: ${PLANCAST_TELEGRAM_BOT_TOKEN:-}
+      PLANCAST_TELEGRAM_WEBHOOK_URL: ${PLANCAST_TELEGRAM_WEBHOOK_URL:-}
+      PLANCAST_TELEGRAM_WEBHOOK_SECRET: ${PLANCAST_TELEGRAM_WEBHOOK_SECRET:-}
+      PLANCAST_PUBLIC_SPA_BASE_URL: ${PLANCAST_PUBLIC_SPA_BASE_URL:-http://localhost}
+      OPENWEATHERMAP_API_KEY: ${OPENWEATHERMAP_API_KEY:-}
+      VISUALCROSSING_API_KEY: ${VISUALCROSSING_API_KEY:-}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+
+  nginx:
+    image: plancast-nginx:${NGINX_IMAGE_TAG:-local}
+    build:
+      context: ${FRONTEND_CONTEXT:-../../tadc-2026-frontend}
+      args:
+        VITE_API_BASE_URL: ""
+        NGINX_CONF: nginx.local.conf
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 10s
+
+volumes:
+  mongo_data:

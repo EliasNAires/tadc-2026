@@ -14,7 +14,6 @@ import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
 
 import org.bson.Document;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
@@ -30,7 +29,6 @@ import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.infrastructure.persistence.IdGenerator;
 
 @Repository
-@ConditionalOnProperty(name = "plancast.persistence", havingValue = "mongodb")
 public class MongoActivityRepository implements ActivityRepository {
 
 	private static final Set<ActivityStatus> SEARCHABLE_STATUSES = EnumSet.of(

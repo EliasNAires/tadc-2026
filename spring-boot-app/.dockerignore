@@ -1,0 +1,8 @@
+.env
+**/.env
+.git
+.gitignore
+target/
+.mvn/wrapper/maven-wrapper.jar
+*.md
+docs/

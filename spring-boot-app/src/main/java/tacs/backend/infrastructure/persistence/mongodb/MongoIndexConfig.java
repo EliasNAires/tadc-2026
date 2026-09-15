@@ -1,6 +1,5 @@
 package tacs.backend.infrastructure.persistence.mongodb;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
@@ -10,7 +9,6 @@ import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.index.IndexOperations;
 
 @Configuration
-@ConditionalOnProperty(name = "plancast.persistence", havingValue = "mongodb")
 public class MongoIndexConfig {
 
 	private final MongoTemplate mongoTemplate;

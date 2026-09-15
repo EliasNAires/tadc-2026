@@ -93,7 +93,7 @@ Sin endpoints HTTP propios. CORS en backend para el origen del SPA. El cliente l
 
 ## Notas técnicas
 
-- Implementación en repo `tadc-2026-frontend`: Vite + React + Tailwind (componentes shadcn-like), `nginx.conf`, `Dockerfile`, `compose.yaml`.
+- Implementación en repo `tadc-2026-frontend`: Vite + React + Tailwind (componentes shadcn-like), `nginx/nginx.common.conf` + `nginx.local.conf` / `nginx.prod.conf`, `Dockerfile`, `compose.yaml`.
 - Migrar wireframes HTML a componentes; no duplicar CSS global innecesariamente — usar shadcn tokens.
 - Rutas sugeridas en `design/README.md`.
 

@@ -1,0 +1,7 @@
+# Solo Mongo para spring-boot:run en perfil dev (ADR-026).
+# El stack completo (API + Mongo) sigue en compose.yaml.
+services:
+  mongo:
+    image: mongo:7.0
+    ports:
+      - "27017:27017"

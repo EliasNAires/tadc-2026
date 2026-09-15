@@ -18,7 +18,7 @@ El guard de `/api/admin/**` ya existe (F-002). El backend resuelve el rol desde 
 - `GET /api/admin/users` — JWT + authority `ROLE_ADMIN`; listado paginado con búsqueda y filtro de rol
 - `PATCH /api/admin/users/{id}/role` — JWT + authority `ROLE_ADMIN`; body `{ "role": "ADMIN" | "USER" }`
 - Servicio de aplicación + DTOs camelCase; no se expone `passwordHash`, `phone` ni identificadores internos ajenos a `User.id`
-- En MongoDB y en memoria: mismos filtros y misma forma de respuesta
+- En MongoDB: mismos filtros y misma forma de respuesta
 - Pantalla React **`/admin/users`** — subnav del panel admin (Estadísticas | Usuarios)
 - Wireframe de referencia: `docs/frontend/design/admin-users.html` (FED-028)
 

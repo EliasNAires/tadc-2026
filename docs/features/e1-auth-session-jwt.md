@@ -12,7 +12,7 @@ Implementar `POST /api/auth/signup` y `POST /api/auth/login` (públicos). El alt
 
 En el resto de los endpoints, un filtro de Spring Security lee el `Authorization: Bearer`, valida la firma y **carga el usuario desde el repositorio** por el `sub`. Ese lookup por request es el mecanismo de revocación que compensa que el token no expire. El filtro nunca corta la cadena: solo puebla el `SecurityContext`, y la autorización la decide la `SecurityFilterChain`.
 
-Al arrancar, un bootstrap crea (o promueve) el **primer** usuario `ADMIN` vía `UserRepository`, para que exista tanto con persistencia en memoria como con MongoDB. El signup público nunca asigna ese rol.
+Al arrancar, un bootstrap crea (o promueve) el **primer** usuario `ADMIN` vía `UserRepository`. El signup público nunca asigna ese rol.
 
 ## Alcance
 
@@ -26,7 +26,7 @@ Al arrancar, un bootstrap crea (o promueve) el **primer** usuario `ADMIN` vía `
 - `UserPrincipal` (envoltorio de `User` como `UserDetails`) y `CustomUserDetailsService` que resuelve el `sub` contra el repositorio
 - Filtro que puebla el contexto de seguridad sin cortar la cadena; `FilterRegistrationBean` deshabilitado para evitar la doble ejecución
 - Guard admin: endpoints `/api/admin/**` exigen la authority `ROLE_ADMIN`
-- Bootstrap del primer `ADMIN` al arranque (`ApplicationRunner`) — mismo puerto `UserRepository` en memoria y MongoDB
+- Bootstrap del primer `ADMIN` al arranque (`ApplicationRunner`) — puerto `UserRepository`
 - Secreto de firma por perfil, sin default en producción y de al menos 32 caracteres
 - Respuestas 401/403/409/400 coherentes con el catálogo de errores
 
