@@ -10,6 +10,7 @@ Stack producción-like: **Nginx + API** en el mismo host; **MongoDB** en local (
 |---------|-------------|---------|
 | Local (`compose.local.yml`) | este directorio | `mongo:7.0` en Compose |
 | Oracle Always Free (`compose.prod.yml`) | VM Ampere A1 | **Atlas M0** (no hay servicio `mongo`) |
+| AWS EC2 (`compose.prod.yml`) | `t4g.small` Graviton 2 GB | **Atlas M0** (mismo compose) |
 
 SPA y API son **mismo origen**: el build de Nginx usa `VITE_API_BASE_URL` vacío y proxea `/api` a `api:8080`.
 
@@ -48,7 +49,11 @@ Objetivo: VM **always-on** para que el monitor (cada 10 min) y el webhook de Tel
 4. VCN: ingress **22**, **80**, **443**. Asignar IP pública.
 5. SSH, instalar Docker Engine + plugin Compose.
 
-Oracle puede reclamar instancias Always Free idle varios días. El scheduler y el tráfico real ayudan a no verse abandonada.
+Oracle puede reclamar instancias Always Free idle varios días. El scheduler y el tráfico real ayudan a no verse abandonada. Si Ampere no tiene cupo: **AWS EC2** (paso a paso en la feature, § C).
+
+## AWS EC2 (`t4g.small`)
+
+Mismo `compose.prod.yml`. Consola: región **`us-east-1`**, AMI Ubuntu 24.04 **ARM**, tipo **`t4g.small`**, security group 22/80/443, **Elastic IP**, Docker en la VM, Atlas whitelist esa IP (cluster cerca de Virginia). No `t3.micro`. Detalle de cada pantalla: feature § C.
 
 ### 2. Atlas M0 (MongoDB 7.0)
 

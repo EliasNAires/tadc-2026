@@ -13,14 +13,14 @@ Publicar PlanCast con URL HTTPS, el mismo JAR/contenedor que en local (ADR-011) 
 Topología de nube:
 
 ```
-Oracle Cloud Always Free (VM Ampere A1, always-on)
+VM always-on (Oracle Ampere A1  o  AWS EC2 t4g.small)
   ├─ Nginx  → SPA estática + reverse proxy `/api` + TLS
   └─ API    → Spring Boot (REST + webhook Telegram + workers)
 
 MongoDB Atlas M0 (SaaS, MongoDB 7.0 — ADR-025)
 ```
 
-Nginx queda **junto a la API** en la VM (mismo origen; ADR-010). Mongo de producción **no** corre en esa VM: va a **Atlas** (ADR-017: en nube, instancia/SaaS). Separar Nginx a Pages/Netlify no ahorra recursos y rompe el proxy `/api`. Atlas no hace el sistema más rápido (hay RTT); evita perder datos si Oracle reclama o se recrea la VM.
+Nginx queda **junto a la API** en la VM (mismo origen; ADR-010). `compose.prod.yml` es el mismo en Oracle y en EC2. Mongo de producción **no** corre en esa VM: va a **Atlas** (ADR-017: en nube, instancia/SaaS). Separar Nginx a Pages/Netlify no ahorra recursos y rompe el proxy `/api`. Atlas no hace el sistema más rápido (hay RTT); evita perder datos si se recrea la VM. Oracle es el camino Always Free (ADR-043); EC2 es el fallback si Ampere no tiene cupo (p. ej. `sa-saopaulo-1`).
 
 En local, `docker compose -f compose.local.yml` levanta Nginx + API + `mongo:7.0` (máquina limpia, sin Atlas). El perfil `prod` de Spring **no** usa `spring-boot-docker-compose` (ADR-026).
 
@@ -30,12 +30,12 @@ En local, `docker compose -f compose.local.yml` levanta Nginx + API + `mongo:7.0
 - Imágenes Docker versionadas: API (`spring-boot-app/Dockerfile`, Java 21) y Nginx+SPA (Dockerfile del frontend)
 - `deploy/compose.local.yml` **local:** servicios `nginx`, `api`, `mongo` (`mongo:7.0`)
 - `deploy/compose.prod.yml` **nube:** solo `nginx` + `api`; `MONGODB_URI` apunta a Atlas
-- VM **Oracle Cloud Always Free** Ampere A1 (`VM.Standard.A1.Flex`, hasta 2 OCPU / 12 GB, home region); Docker Compose en la VM
-- Cluster **MongoDB Atlas M0**, compatible MongoDB 7.0 (ADR-025); misma región (o la más cercana) que la home region de OCI
+- VM **Oracle Cloud Always Free** Ampere A1 (`VM.Standard.A1.Flex`, hasta 2 OCPU / 12 GB, home region) **o** **AWS EC2** `t4g.small` (2 vCPU / 2 GB, Graviton/ARM, `us-east-1`); Docker Compose en la VM
+- Cluster **MongoDB Atlas M0**, compatible MongoDB 7.0 (ADR-025); misma región (o la más cercana) que la VM (OCI home o AWS)
 - TLS en Nginx (ADR-010: Nginx termina TLS y enruta `/api`); Let's Encrypt
 - Health checks (`GET /actuator/health`) y `restart: unless-stopped`
 - Secretos y URLs solo por env (JWT, Atlas, Telegram, admin bootstrap)
-- Documentación de deploy, rollback (retag/re-pull de imagen anterior) y nota ARM64 (Ampere)
+- Documentación de deploy, rollback (retag/re-pull de imagen anterior) y nota ARM64 (Ampere / Graviton)
 - `PLANCAST_TELEGRAM_WEBHOOK_URL` / `PLANCAST_PUBLIC_SPA_BASE_URL` con el host HTTPS público (F-018)
 
 ### No incluye
@@ -52,14 +52,14 @@ En local, `docker compose -f compose.local.yml` levanta Nginx + API + `mongo:7.0
 
 - [x] En máquina limpia con Docker, `docker compose up` levanta Nginx + API + Mongo; `GET /actuator/health` (directo o vía Nginx) responde 200; login SPA funciona contra `/api`
 - [x] Compose de nube **no** define servicio `mongo`; la API usa `MONGODB_URI` de Atlas
-- [ ] Despliegue Oracle accesible por URL pública **HTTPS** *(apply en la tenancy del grupo; paso a paso en esta feature)*
+- [ ] Despliegue nube accesible por URL pública **HTTPS** *(Oracle § B o EC2 § C; apply en la cuenta del grupo)*
 - [x] SPA y API mismo origen: el browser llama `/api` vía Nginx; `VITE_API_BASE_URL` vacío en el build de prod
-- [ ] Tras ≥ 15 minutos **sin** tráfico HTTP, el monitor `@Scheduled` sigue ejecutándose en el siguiente tick (la VM no scale-to-zero) *(verificar en la VM Oracle)*
+- [ ] Tras ≥ 15 minutos **sin** tráfico HTTP, el monitor `@Scheduled` sigue ejecutándose en el siguiente tick (la VM no scale-to-zero) *(verificar en la VM Oracle o EC2)*
 - [x] `PLANCAST_JWT_SECRET` y `MONGODB_URI` solo por env; no hay secretos en git ni en la imagen
 - [x] Perfil `prod`: sin `PLANCAST_JWT_SECRET` la API no arranca; `spring.docker.compose.enabled=false`
-- [x] Atlas en región alineada a la home region de OCI (documentado en el README de deploy)
+- [x] Atlas en región alineada a la VM (OCI home o AWS; documentado en esta feature)
 - [x] Rollback documentado: volver a tag de imagen anterior y recrear contenedores
-- [x] Imágenes corren en `linux/arm64` (Ampere) o se buildean en la VM
+- [x] Imágenes corren en `linux/arm64` (Ampere / Graviton) o se buildean en la VM
 - [x] Webhook Telegram (si las tres vars están seteadas): `https://<host>/api/telegram/webhook`
 
 ## Backend (Java 21 / Spring Boot)
@@ -73,7 +73,7 @@ En local, `docker compose -f compose.local.yml` levanta Nginx + API + `mongo:7.0
 | Scheduler | **sí** — Monitor, Notificador y cierre de votaciones en el **mismo** contenedor `api`; la VM debe permanecer encendida |
 | Colección(es) | todas en Atlas (prod) / `mongo:7.0` (compose local) |
 
-### Variables de entorno (prod / Oracle)
+### Variables de entorno (prod / nube)
 
 | Variable | Uso |
 |----------|-----|
@@ -122,7 +122,7 @@ docker compose -f compose.local.yml --env-file .env up -d --build
 
 ### B. Nube (Oracle Always Free + Atlas + HTTPS)
 
-Objetivo: JVM **always-on** (workers cada 10 min + webhook Telegram). No usar Render/Koyeb free.
+Objetivo: JVM **always-on** (workers cada 10 min + webhook Telegram). No usar Render/Koyeb free. `compose.prod.yml` es el mismo que en EC2 (§ C). Si Ampere no tiene cupo en la home region, ir a **§ C**.
 
 #### B.1 VM Oracle
 
@@ -169,7 +169,7 @@ Oracle puede reclamar VMs Always Free idle varios días.
 #### B.2 MongoDB Atlas M0
 
 1. Cluster **M0**, versión **7.0**.
-2. Región **igual o la más cercana** a la home region de OCI (si OCI es `sa-saopaulo-1`, Atlas en São Paulo).
+2. Región **igual o la más cercana** a la VM: OCI home (si OCI es `sa-saopaulo-1`, Atlas en São Paulo) o AWS (`us-east-1` → Atlas Virginia / `us-east-1`).
 3. Usuario de base + connection string → `MONGODB_URI` en `.env`.
 4. Network Access: **solo la IPv4 pública de la VM**. Evitar `0.0.0.0/0` salvo aceptar el riesgo (la IP puede cambiar si se recrea la VM).
 
@@ -250,6 +250,69 @@ k6 run -e BASE_URL=https://TU_DOMINIO deploy/k6/health.js
 
 Local: `k6 run -e BASE_URL=http://localhost deploy/k6/health.js`.
 
+### C. Nube (AWS EC2 `t4g.small` + Atlas + HTTPS)
+
+Mismo stack que Oracle: Nginx + API en la VM, Mongo en Atlas, `compose.prod.yml`. Fallback si Always Free Ampere no tiene hosts (p. ej. São Paulo, un solo AD).
+
+API en Docker (medido en compose local, idle): **~360 MiB RSS** (pico ~445 MiB). `t4g.small` (2 GB) entra con Docker + Nginx. `t2.micro` / `t3.micro` (1 GB) **no**.
+
+#### C.1 Cuenta y región
+
+1. Cuenta AWS del grupo (un email; la cuenta es **global**). No es un dominio DNS.
+2. Consola en región **`us-east-1` (N. Virginia)**: más cupo, precio más bajo, trial de `t4g.small`.
+3. No usar `sa-east-1` salvo querer estar al lado de Atlas São Paulo (sale más caro).
+4. Activar **alerta de billing** (p. ej. $5 y $10). En el plan Free nuevo (cuentas desde jul 2025) hay créditos `$100`–`$200` y el plan Free puede **cerrar la cuenta a los 6 meses**; para always-on conviene plan **Paid** y que los créditos descuenten.
+
+No crear otra cuenta Oracle para “cambiar home region”: una Free Tier por persona. Otro compañero sí puede abrir tenancy en Ashburn (§ B.1).
+
+#### C.2 Launch instance
+
+EC2 → **Launch instance**.
+
+1. **Name:** p. ej. `plancast`.
+2. **Application and OS Images (AMI):** Ubuntu Server **24.04 LTS**. Arquitectura **64-bit (Arm)** — obligatorio para `t4g`. No x86.
+3. **Instance type:** **`t4g.small`** (2 vCPU / 2 GB, Graviton2). No marques “Free tier eligible” si te empuja a `t3.micro`.
+4. **Key pair:** **Create new key pair** (tipo `ed25519` o RSA). **Download `.pem`** ahora (no se vuelve a mostrar). Guardar fuera del repo. Si ya hay `.pub` local: **Create** pegando esa pública, o usar un key pair existente.
+5. **Network settings:**
+   - VPC default; subnet **pública**.
+   - **Auto-assign public IP:** Enable.
+   - **Firewall:** Create security group.
+   - Inbound: **SSH 22** (My IP; después el grupo), **HTTP 80** y **HTTPS 443** (`0.0.0.0/0`).
+6. **Configure storage:** **30 GiB gp3**. Sin KMS propio. No agregar volúmenes extra.
+7. **Advanced details:** dejar defaults. No Spot (te la pueden quitar). No hibernate.
+8. **Summary / costo:** el cómputo de `t4g.small` tiene trial **750 h/mes hasta el 31 dic 2026** (una VM 24/7). Disco EBS + IPv4 pública (`~$0.005/h` ≈ `$3.6/mes`) **sí pueden facturarse**. Launch.
+
+#### C.3 Elastic IP
+
+Tras Running: VPC → **Elastic IPs** → Allocate (Amazon pool) → Associate a la instancia.
+
+DNS, SSH, whitelist de Atlas y Let’s Encrypt usan **esta** IPv4. Sin Elastic IP, un stop/start cambia la pública.
+
+#### C.4 SSH y Docker
+
+Usuario: `ubuntu`.
+
+```powershell
+ssh -i ruta\a\la-clave.pem ubuntu@ELASTIC_IP
+```
+
+Si Windows rechaza el `.pem`: `icacls ruta\a\la-clave.pem /inheritance:r /grant:r "$env:USERNAME:(R)"`.
+
+En la VM: Docker Engine + plugin Compose (docs oficiales Ubuntu). Luego clonar repos, TLS y compose: **§ B.3–B.8** (misma estructura `~/plancast/`, mismo `compose.prod.yml`, mismo certbot).
+
+Build en la VM: **`linux/arm64`** (Graviton = ARM, como Ampere).
+
+#### C.5 Atlas, `.env` y DNS
+
+1. Atlas M0 cerca del EC2: si la VM es `us-east-1`, cluster en **Virginia / `us-east-1`**. Network Access: **solo la Elastic IP**.
+2. DNS: registro **A** del dominio → Elastic IP (Cloudflare naranja opcional; Nginx sigue terminando TLS o Full SSL).
+3. `.env` igual que § B.5 (`PLANCAST_PUBLIC_SPA_BASE_URL=https://TU_DOMINIO`, etc.).
+4. Arranque: `docker compose -f compose.prod.yml --env-file .env up -d --build`.
+
+Comprobar: `https://TU_DOMINIO/`, `GET https://TU_DOMINIO/actuator/health` 200, login contra `/api`.
+
+SPA en Netlify + `api.` en Cloudflare **no** es este camino: CORS y dos orígenes (descartado en alcance). Nginx en el EC2 mantiene mismo origen.
+
 ## Contratos API
 
 Sin endpoints HTTP nuevos. Health: F-001. API detrás de Nginx (F-009). Webhook: F-018.
@@ -296,9 +359,15 @@ El browser de la SPA no llama orígenes cruzados: `location /api/` en Nginx hace
 **When** se abre `https://<host>/`
 **Then** SPA carga; login contra `/api` funciona; `GET https://<host>/actuator/health` 200
 
+### DeployEc2Https — happy
+
+**Given** EC2 `t4g.small` (Ubuntu ARM, `us-east-1`) con Nginx+API, Elastic IP, TLS válido, Atlas alcanzable
+**When** se abre `https://<host>/`
+**Then** SPA carga; login contra `/api` funciona; `GET https://<host>/actuator/health` 200
+
 ### WorkersAlwaysOn — happy
 
-**Given** API en la VM Oracle sin requests HTTP durante más de 15 minutos y al menos una actividad que el monitor deba evaluar
+**Given** API en la VM (Oracle o EC2) sin requests HTTP durante más de 15 minutos y al menos una actividad que el monitor deba evaluar
 **When** llega el tick `@Scheduled` del monitor (intervalo ADR-020)
 **Then** el job corre (log y/o efecto en persistencia/notificaciones); el proceso Java no estaba dormido
 
@@ -312,12 +381,12 @@ El browser de la SPA no llama orígenes cruzados: `location /api/` en Nginx hace
 
 **Given** el paso a paso de esta feature (Atlas)
 **When** se crea el cluster M0
-**Then** la región documentada coincide (o es la más cercana) con la home region de la tenancy OCI; whitelist incluye la IP pública de la VM (no usar `0.0.0.0/0` salvo nota explícita de riesgo)
+**Then** la región documentada coincide (o es la más cercana) con la VM (home OCI o región AWS); whitelist incluye la IP pública de la VM (Elastic IP en EC2; no usar `0.0.0.0/0` salvo nota explícita de riesgo)
 
 ### TelegramWebhookNube — happy
 
 **Given** las tres variables Telegram seteadas con `PLANCAST_TELEGRAM_WEBHOOK_URL=https://<host>/api/telegram/webhook`
-**When** arranca la API en Oracle
+**When** arranca la API en la VM de nube
 **Then** registra el webhook; `POST /api/telegram/webhook` con secreto válido es alcanzable desde Telegram (HTTPS)
 
 ### RollbackImagen — happy
@@ -345,16 +414,17 @@ Sin cambios de esquema. Colecciones DER-B en **Atlas** (prod) o en `mongo:7.0` (
 
 ## Notas técnicas
 
-- **Por qué no Render/Koyeb free:** scale-to-zero (15 min / 1 h). El JVM se apaga y `@Scheduled` no dispara. 512 MB es justo para Java 21. Oracle Always Free es always-on y tiene RAM para Nginx + API.
-- **Por qué Mongo no está en la VM:** no es un ahorro de CPU relevante (12 GB alcanzan para los tres). Atlas cubre persistencia si la instancia Always Free se reclama por idle o se recrea. Latencia: cluster Atlas cerca de OCI (p. ej. ambos São Paulo si la home region es `sa-saopaulo-1`).
-- **Por qué Nginx no se va a otro host:** ~20 MB; el `nginx.conf` ya proxea `/api` y `/actuator`. Partirlo implica CORS y dos URLs.
-- **ARM64:** buildear en la VM Ampere o `docker build --platform linux/arm64`. Imágenes base actuales (`eclipse-temurin`, `nginx`, `node`) publican `arm64`.
-- **OCI:** security list / NSG con ingress 80 y 443; SSH; capacidad Ampere a veces falta (reintentar AD). Micros AMD E2.1 (1 GB) **no** sirven para este stack. Oracle puede reclamar VMs Always Free idle varios días: el scheduler y el tráfico real ayudan a no verse abandonada.
+- **Por qué no Render/Koyeb free:** scale-to-zero (15 min / 1 h). El JVM se apaga y `@Scheduled` no dispara. 512 MB es justo para Java 21. Oracle Ampere o EC2 `t4g.small` (2 GB) son always-on y tienen RAM para Nginx + API (API Docker ~360 MiB RSS idle).
+- **Por qué Mongo no está en la VM:** no es un ahorro de CPU relevante. Atlas cubre persistencia si se recrea la VM. Latencia: cluster Atlas cerca de la VM (São Paulo con OCI GRU; Virginia con EC2 `us-east-1`).
+- **Por qué Nginx no se va a otro host:** ~20 MB; el `nginx.conf` ya proxea `/api` y `/actuator`. Partirlo implica CORS y dos URLs (Netlify + `api.` Cloudflare descartado).
+- **ARM64:** buildear en la VM (Ampere o Graviton `t4g`) o `docker build --platform linux/arm64`. Imágenes base actuales (`eclipse-temurin`, `nginx`, `node`) publican `arm64`.
+- **OCI:** security list / NSG con ingress 80 y 443; SSH; capacidad Ampere a veces falta (reintentar AD; São Paulo tiene un solo AD). Micros AMD E2.1 (1 GB) **no** sirven para este stack. Oracle puede reclamar VMs Always Free idle varios días. Una segunda cuenta Free Tier de la misma persona está prohibida; otro compañero puede abrir tenancy en Ashburn.
+- **AWS EC2:** `t4g.small` + Ubuntu ARM + Elastic IP; security group 22/80/443. Trial cómputo 750 h/mes hasta 31 dic 2026; EBS e IPv4 pública pueden costar. No `t3.micro`. Paso a paso en § C.
 - **Atlas M0:** ~512 MB storage, shared CPU. Whitelist la IPv4 pública de la VM. URI en `MONGODB_URI` → `spring.mongodb.uri`.
 - Mismo JAR local y cloud (ADR-011). Config: `application-prod.properties` + env. No YAML de Spring.
 - Load test consigna: `deploy/k6/health.js` (comando en § Despliegue paso a paso).
 - Dev diario sigue siendo F-011/ADR-026: `./mvnw spring-boot:run` + Mongo compose del módulo. Este F-016 es el stack **producción-like** y la VM.
-- **Implementación:** compose en `deploy/`; persistencia ya es solo Mongo (no hay switch `plancast.persistence`). Compose local verificado (health 200 + `/api` vía Nginx). URL HTTPS en Oracle y el tick del monitor tras 15 min sin HTTP quedan al apply en la tenancy.
+- **Implementación:** compose en `deploy/`; persistencia ya es solo Mongo (no hay switch `plancast.persistence`). Compose local verificado (health 200 + `/api` vía Nginx). URL HTTPS y el tick del monitor tras 15 min sin HTTP quedan al apply (Oracle § B o EC2 § C).
 
 ## Trazabilidad
 

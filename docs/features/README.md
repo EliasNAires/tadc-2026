@@ -64,7 +64,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | Done | HU-10–11; empate → cancelar (ADR-030); pendiente UI KEEP |
 | F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Done | HU-13; UI + Telegram stub (ADR-033); badge unread (`unread-count`) |
 | F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Done | HU-12; `GET /api/users/me/activities` + listado |
-| F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Done | Oracle Always Free (Nginx+API always-on) + Atlas; compose local con Mongo |
+| F-016 | [e3-despliegue-nube.md](e3-despliegue-nube.md) | 3 | Done | Oracle Always Free o EC2 t4g.small (Nginx+API always-on) + Atlas; compose local con Mongo |
 | F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Done | HU-14; métricas admin + pantalla `/admin` |
 | F-018 | [e3-telegram.md](e3-telegram.md) | 3 | Done | Bot API + canal notificaciones (ADR-006, ADR-033) |
 | F-019 | [e3-admin-usuarios.md](e3-admin-usuarios.md) | 3 | Done | Asignar/quitar `ADMIN`; listado `/admin/users` |
@@ -102,7 +102,7 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 
 | # | ID | Por qué va acá |
 |---|-----|----------------|
-| 16 | **F-016** Deploy | Oracle VM (Nginx+API) + Atlas; compose local Nginx+API+Mongo |
+| 16 | **F-016** Deploy | Oracle o EC2 (Nginx+API) + Atlas; compose local Nginx+API+Mongo |
 | 17 | **F-017** Admin stats | JWT `admin`; métricas sobre datos E2 |
 | 18 | **F-019** Admin usuarios | Listar usuarios y asignar/quitar `ADMIN`; después de F-017 |
 | 19 | **F-018** Telegram | Bot API (webhook) + `TelegramChannel`; mismos casos de uso que la API; después de F-014 |

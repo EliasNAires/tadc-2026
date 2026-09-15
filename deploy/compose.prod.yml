@@ -1,5 +1,5 @@
-# Stack nube Oracle Always Free (F-016): solo Nginx + API. Mongo está en Atlas.
-# No define servicio mongo. Uso:
+# Stack nube (F-016): solo Nginx + API. Mongo está en Atlas.
+# Oracle Ampere o AWS EC2 t4g.small. No define servicio mongo. Uso:
 #   docker compose -f compose.prod.yml --env-file .env up -d --build
 #
 # Certs Let's Encrypt en ./certs/fullchain.pem y ./certs/privkey.pem (ver README.md).
