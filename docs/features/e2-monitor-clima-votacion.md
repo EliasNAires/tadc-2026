@@ -4,7 +4,7 @@
 - **Entrega:** 2
 - **Estado:** Done
 - **Casos de uso:** `NotificarClimaDesfavorable`, `AbrirVotacion`, `AgregarAlternativaManual` (HU-08–09)
-- **ADR relacionados:** ADR-003, ADR-004, ADR-011, ADR-019, ADR-020, ADR-032
+- **ADR relacionados:** ADR-003, ADR-004, ADR-011, ADR-019, ADR-020, ADR-032, ADR-044
 
 ## Descripción
 
@@ -39,6 +39,7 @@ Worker `@Scheduled` cada 10 min (ADR-020). Solo considera actividades `CONFIRMAD
 - [x] Observaciones append en `weatherObservations`
 - [x] Proveedor caído: failover F-008; si fallan los tres, no abre votación ni corrompe estado (log + reintento en el próximo ciclo)
 - [x] Detalle muestra alert de votación abierta con enlace a `/votings/:id`
+- [x] `WeatherMonitorJob` no se bloquea ni bloquea a otros `@Scheduled` (`VotingCloserJob`, `NotificationDeliveryJob`, `ActivityReminderJob`) aunque uno de ellos cuelgue (pool dedicado, ADR-044)
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -117,6 +118,7 @@ Crea `votings` con `options[]` `{ externalId, proposedAt, source }` (`AUTOMATIC`
 
 - **Features:** F-008, F-005, F-011, F-014
 - **Pendientes arquitectura:** cantidad / granularidad de alternativas automáticas (§10).
+- **Pendiente cross-feature:** `SchedulingConfig` pasa a tener un pool explícito de 4 hilos (ADR-044) — infraestructura compartida por los 4 `@Scheduled` del proyecto, no solo por `WeatherMonitorJob`. `VotingCloserJob` (F-013) y `NotificationDeliveryJob`/`ActivityReminderJob` (F-014) dejan de compartir hilo único como efecto colateral de este cambio; quien tenga esas features puede sumar una línea corta en su propio archivo referenciando ADR-044, sin que F-012 les edite el documento.
 
 ## Notas técnicas
 
@@ -128,6 +130,7 @@ Crea `votings` con `options[]` `{ externalId, proposedAt, source }` (`AUTOMATIC`
 - 2026-09-14 (revisión): repasado contra todo lo que cambió el resto del equipo desde entonces (refactor de auth, `WeatherSource`/caché en `WeatherObservation`, Telegram, admin stats). Nada de eso tocó la lógica de F-012 — `WeatherMonitorJob`, `AlternativesGenerator` y los contratos de `/api/votings/open` y `/rescheduling-options` siguen igual. 45 tests relacionados (`ActivityFeaturesControllerTest`, `VotingFeaturesControllerTest`, `AlternativesGeneratorTest`) en verde.
 - El bloque de alternativa manual muestra el rango exacto de reprogramación (`scheduledAt` a `scheduledAt + maxDaysAfter` días, horario `allowedFrom`–`allowedTo`) calculado en el cliente, sin cambios de contrato backend — antes no se explicitaba en ningún lado de la UI.
 - **§10 defaults E2 (implementación):** máx. 3 slots `AUTOMATIC`, granularidad horaria dentro de `[allowedFrom, allowedTo]`, acotados por `maxDaysAfter` (ver `AlternativesGenerator`).
+- 2026-09-20 (ADR-044): `SchedulingConfig` pasa de hilo único (default de Spring Scheduling cuando no se declara un `TaskScheduler`) a un `ThreadPoolTaskScheduler` con **pool size = 4**, uno por cada `@Scheduled` existente (`WeatherMonitorJob`, `VotingCloserJob`, `NotificationDeliveryJob`, `ActivityReminderJob`). Motivo: dos de esos jobs corren cada 60 s, el solapamiento es frecuente, y si `WeatherMonitorJob` se cuelga esperando a un `WeatherProvider` sin timeout (F-008) bloqueaba también el cierre de votaciones y el envío de notificaciones/recordatorios. No cambia contratos, dominio ni modelo de datos — es config de infraestructura (`SchedulingConfig`). No resuelve la falta de timeouts en los adapters de clima (F-008), solo evita que un cuelgue se propague a los otros workers. Implementado; tests en `SchedulingConfigTest` (pool size y ejecución en paralelo sin bloqueo) — 164 tests del proyecto en verde tras el cambio.
 
 ## Trazabilidad
 

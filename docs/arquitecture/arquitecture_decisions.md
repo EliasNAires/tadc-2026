@@ -595,3 +595,14 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Workers en otro contenedor** — ADR-011.
 
 ---
+
+## ADR-044 — Pool de 4 hilos para el Planificador (`@Scheduled`)
+
+- **Fecha:** 2026-09-20
+- **Estado:** aceptada
+- **Contexto:** Devolución de Entrega 1: Spring Scheduling usa por default un único hilo compartido para todas las tareas `@Scheduled` cuando no se configura un `TaskScheduler` explícito. Hoy corren 4 workers en ese único hilo — `WeatherMonitorJob` (F-012, cada 10 min), `VotingCloserJob` (F-013, cada 60 s), `NotificationDeliveryJob` (F-014, cada 60 s) y `ActivityReminderJob` (F-014, cada 5 min) — dos de ellos con el mismo período de 60 s, por lo que el solapamiento es frecuente, no un caso límite. Si cualquiera de los cuatro se cuelga (p. ej. `WeatherMonitorJob` esperando a un `WeatherProvider` sin timeout, F-008), bloquea a los otros tres: las votaciones no cierran, las notificaciones no se entregan y los recordatorios no salen. ADR-011 exige un solo despliegue/JVM pero no fija un único hilo dentro de ese proceso; la sección 9 (NFR) de `arquitecture.md` ya lista "monitor concurrente" dentro de **Concurrencia**, así que separar los workers en hilos propios refina esa NFR en vez de introducir un requisito nuevo.
+- **Decisión:** Configurar explícitamente un `ThreadPoolTaskScheduler` (o `TaskSchedulerBuilder`) con **pool size = 4** — uno por cada `@Scheduled` existente — de forma que ningún worker pueda bloquear a otro sin importar cómo se solapen sus disparos. Vive en `SchedulingConfig` (infraestructura), no cambia contratos ni el modelo de datos.
+- **Consecuencias:** Los 4 workers dejan de competir por un único hilo del proceso descrito en ADR-011; sigue siendo un solo despliegue/JVM, no se contradice esa decisión. Costo de memoria insignificante en la VM de ADR-043 (2 OCPU / 12 GB Ampere A1). Si se agrega un 5º `@Scheduled` en el futuro, el pool queda subdimensionado otra vez y hay que revisar esta ADR (no se sobre-provisiona hoy para ese caso hipotético). No resuelve la causa raíz de que `WeatherMonitorJob` pueda colgarse (falta de timeouts en los adapters de clima, F-008) — solo evita que ese cuelgue se propague a los otros tres workers.
+- **Alternativas descartadas:**
+  - **Pool size = 2** (uno por el par de jobs mencionado en la devolución) — deja a `NotificationDeliveryJob` y `ActivityReminderJob` compitiendo entre sí y con los otros dos; no cierra el problema de fondo, solo el caso puntual que se reportó.
+  - **Pool size = 6** (headroom para jobs futuros) — sin beneficio con los 4 workers actuales; agregar uno nuevo es cambiar una constante, no amerita sobre-provisionar de antemano.

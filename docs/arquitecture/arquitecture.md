@@ -284,7 +284,7 @@ flowchart TB
 | Orquestación notificaciones  | Aplicación           | Decide qué notificar; delega entrega                     | Puerto notificaciones                |
 | Estadísticas                 | Aplicación           | Métricas admin (creadas, reprogramadas, consultas clima); resueltas con agregación en MongoDB (ADR-028) | Repositorios, observaciones clima    |
 | Monitor de actividades       | Worker `@Scheduled`  | Ciclo: evaluar clima → votación → notificar              | Repositorios, clima, votaciones      |
-| Planificador                 | Worker `@Scheduled`  | Dispara monitor y cierre de votaciones                     | Monitor, Votaciones                  |
+| Planificador                 | Worker `@Scheduled`  | Dispara Monitor, cierre de votaciones, notificador y recordatorios; pool de 4 hilos, uno por worker (ADR-044) | Monitor, Votaciones, Notificador     |
 | Notificador                  | Worker `@Scheduled`  | Entrega notificaciones pendientes                        | Puerto notificaciones                |
 | Puerto de clima              | Infraestructura      | Adapta proveedor externo, caché, límites, errores        | Modelo interno de pronóstico         |
 | Puerto de notificaciones     | Infraestructura      | Entrega por canal configurado                            | Eventos de dominio                   |
@@ -492,7 +492,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | **Escalabilidad**             | Monitor stateless o con locks; caché clima; sin colas manuales (consigna); servidor stateless y liviano, consultas compuestas resueltas por agregación en MongoDB en vez de en la app (ADR-028) |
 | **Resiliencia clima**         | Caché, reintentos, distinguir "desfavorable" vs "no consultable"; app usable sin clima         |
 | **Idempotencia**              | No duplicar votaciones/notificaciones/resoluciones por mismo evento                            |
-| **Concurrencia**              | Capacidad, votos simultáneos, cierre vs voto, monitor concurrente                              |
+| **Concurrencia**              | Capacidad, votos simultáneos, cierre vs voto, monitor concurrente; workers `@Scheduled` en hilos independientes para que ninguno bloquee a otro (ADR-044) |
 | **Seguridad**                 | JWT en endpoints; secreto por perfil, sin default en prod (ADR-042); validación de entrada; admin por `Role.ADMIN` resuelto desde base en cada request (ADR-038, ADR-041); esquema de auth deliberadamente simple, sin CSRF ni confirmación de email (ADR-027) |
 | **Portabilidad**              | Contenedor + composición local reproducible (`deploy/compose.local.yml`); nube Oracle Always Free (`deploy/compose.prod.yml`) sin perder el local; Mongo Atlas en prod (ADR-043); dev levanta MongoDB vía `spring-boot-docker-compose` (ADR-026); tests con Testcontainers |
 | **API documentada**           | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna)                               |
