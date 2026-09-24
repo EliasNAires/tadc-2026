@@ -12,6 +12,7 @@ import java.util.UUID;
 public class Activity {
 
 	private String id;
+	private Long version;
 	private UUID externalId;
 	private UUID organizerId;
 	private String title;
@@ -53,6 +54,14 @@ public class Activity {
 
 	public void setId(String id) {
 		this.id = id;
+	}
+
+	public Long getVersion() {
+		return version;
+	}
+
+	public void setVersion(Long version) {
+		this.version = version;
 	}
 
 	public UUID getExternalId() {

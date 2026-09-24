@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 import tacs.backend.application.command.CreateActivityCommand;
@@ -38,6 +39,7 @@ public class ActivityService {
 
 	/** Catálogo cerrado de activityType (ADR-036, consigna §3.1); whitelist ampliable sin migración. */
 	private static final Set<String> ACTIVITY_TYPES = Set.of("AIRE_LIBRE", "TECHADA", "MIXTA");
+	private static final int MAX_RETRIES = 1;
 
 	private final ActivityRepository activityRepository;
 	private final UserRepository userRepository;
@@ -114,6 +116,23 @@ public class ActivityService {
 	}
 
 	public Activity join(UUID externalId, UUID userId) {
+		for (int attempt = 0; ; attempt++) {
+			try {
+				return doJoin(externalId, userId);
+			}
+			catch (OptimisticLockingFailureException ex) {
+				if (attempt >= MAX_RETRIES) {
+					throw new DomainException(
+						"CONCURRENT_MODIFICATION",
+						"La actividad fue modificada por otro usuario. Intentá de nuevo.",
+						409
+					);
+				}
+			}
+		}
+	}
+
+	private Activity doJoin(UUID externalId, UUID userId) {
 		Activity activity = getByExternalId(externalId);
 		Instant now = Instant.now(clock);
 
@@ -152,6 +171,24 @@ public class ActivityService {
 	}
 
 	public void leave(UUID externalId, UUID userId) {
+		for (int attempt = 0; ; attempt++) {
+			try {
+				doLeave(externalId, userId);
+				return;
+			}
+			catch (OptimisticLockingFailureException ex) {
+				if (attempt >= MAX_RETRIES) {
+					throw new DomainException(
+						"CONCURRENT_MODIFICATION",
+						"La actividad fue modificada por otro usuario. Intentá de nuevo.",
+						409
+					);
+				}
+			}
+		}
+	}
+
+	private void doLeave(UUID externalId, UUID userId) {
 		Activity activity = getByExternalId(externalId);
 		Instant now = Instant.now(clock);
 

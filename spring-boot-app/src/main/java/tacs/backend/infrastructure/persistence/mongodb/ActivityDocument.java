@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import tacs.backend.domain.model.ActivityStatus;
@@ -19,6 +20,8 @@ public class ActivityDocument {
 
 	@Id
 	private ObjectId id;
+	@Version
+	private Long version;
 	private UUID externalId;
 	private UUID organizerId;
 	private String title;
@@ -269,5 +272,13 @@ public class ActivityDocument {
 
 	public void setUpdatedAt(Instant updatedAt) {
 		this.updatedAt = updatedAt;
+	}
+
+	public Long getVersion() {
+		return version;
+	}
+
+	public void setVersion(Long version) {
+		this.version = version;
 	}
 }

@@ -86,12 +86,14 @@ final class DocumentMapper {
 		doc.setParticipants(toParticipantDocuments(activity.getParticipants()));
 		doc.setCreatedAt(activity.getCreatedAt());
 		doc.setUpdatedAt(activity.getUpdatedAt());
+		doc.setVersion(activity.getVersion());
 		return doc;
 	}
 
 	static Activity toDomain(ActivityDocument doc) {
 		Activity activity = new Activity();
 		activity.setId(toDomainId(doc.getId()));
+		activity.setVersion(doc.getVersion());
 		activity.setExternalId(doc.getExternalId());
 		activity.setOrganizerId(doc.getOrganizerId());
 		activity.setTitle(doc.getTitle());
