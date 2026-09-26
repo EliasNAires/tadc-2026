@@ -46,6 +46,7 @@ Paso a paso completo: feature § D. Resumen:
 - Cloudflare termina HTTPS en `https://oneprofile.dev` y llega a `nginx:80` por el túnel `oneprofile` (servicio `cloudflared`). El túnel es gestionado localmente: el ingress está en `cloudflared/config.yml`, el token en `.env`. Nginx usa `nginx.local.conf` y no necesita `certs/`.
 - Atlas M0 `plancast` en AWS `sa-east-1` (MongoDB 8.0, fijado por Atlas), whitelist solo `tp-ip`.
 - 1 GiB de RAM: swap de 2 GiB en la VM, heap acotado (`API_JAVA_OPTS`), imágenes buildeadas **fuera** de la VM.
+- Auto-recuperación: `restart: always` (crash del proceso o reboot de la VM), `-XX:+ExitOnOutOfMemoryError` en la JVM y servicio `autoheal`, que reinicia los contenedores `unhealthy` con label `autoheal=true`.
 
 ```bash
 # PC (x64), desde la carpeta que contiene ambos repos

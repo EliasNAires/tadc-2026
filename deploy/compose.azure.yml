@@ -3,14 +3,23 @@
 #   docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d
 #
 # Cloudflare termina HTTPS y llega a Nginx por el túnel: no se publican 80/443 ni se usan certs.
+#
+# Auto-recuperación: `restart: always` levanta los contenedores si el proceso muere o la VM
+# reinicia (dockerd está habilitado en systemd). Docker no reinicia contenedores `unhealthy`
+# (JVM colgada, Nginx sin upstream): de eso se encarga `autoheal`, sobre los que tienen
+# la label `autoheal=true`.
 
 name: plancast
 
 services:
   api:
+    restart: always
+    labels:
+      autoheal: "true"
     environment:
       # VM chica: heap acotado. Subir -Xmx si la VM tiene más RAM o aparece OutOfMemoryError.
-      JAVA_TOOL_OPTIONS: ${API_JAVA_OPTS:--Xmx300m -XX:MaxMetaspaceSize=150m -XX:+UseSerialGC -Xss512k}
+      # ExitOnOutOfMemoryError: ante un OOM la JVM termina y `restart` la levanta, en vez de quedar a medias.
+      JAVA_TOOL_OPTIONS: ${API_JAVA_OPTS:--Xmx300m -XX:MaxMetaspaceSize=150m -XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError}
     healthcheck:
       start_period: 180s
 
@@ -19,6 +28,10 @@ services:
       args:
         # nginx.prod.conf redirige a HTTPS y espera certs: detrás del túnel haría loop.
         NGINX_CONF: nginx.local.conf
+    restart: always
+    # Nginx resuelve `api` al arrancar: si la API vuelve con otra IP, el reinicio lo corrige.
+    labels:
+      autoheal: "true"
     ports: !reset []
     volumes: !reset []
 
@@ -26,11 +39,32 @@ services:
     image: cloudflare/cloudflared:latest
     # Túnel gestionado localmente: el ingress sale de cloudflared/config.yml, no del dashboard.
     command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
-    restart: unless-stopped
+    restart: always
+    labels:
+      autoheal: "true"
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in deploy/.env}
+      # Puerto fijo de métricas para que el healthcheck (`tunnel ready` → /ready) lo encuentre.
+      TUNNEL_METRICS: 127.0.0.1:20241
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     volumes:
       - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
     depends_on:
       nginx:
         condition: service_healthy
+
+  autoheal:
+    image: willfarrell/autoheal:1.2.0
+    restart: always
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      AUTOHEAL_INTERVAL: 30
+      # Tras un boot, dar margen a que la JVM arranque antes de empezar a vigilar.
+      AUTOHEAL_START_PERIOD: 240
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

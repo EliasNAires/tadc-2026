@@ -327,11 +327,14 @@ Se usa `compose.prod.yml` + el override `compose.azure.yml`:
 
 | Override | Por qué |
 |----------|---------|
-| `api.environment.JAVA_TOOL_OPTIONS` (`API_JAVA_OPTS`) | Heap acotado (`-Xmx300m`, SerialGC) para entrar en 1 GiB |
+| `api.environment.JAVA_TOOL_OPTIONS` (`API_JAVA_OPTS`) | Heap acotado (`-Xmx300m`, SerialGC) para entrar en 1 GiB; `-XX:+ExitOnOutOfMemoryError` para que un OOM mate la JVM y el restart la levante |
 | `api.healthcheck.start_period: 180s` | Arranque lento con 1 GiB + swap |
 | `nginx.build.args.NGINX_CONF: nginx.local.conf` | `nginx.prod.conf` redirige a HTTPS y pide certs: detrás del túnel haría loop |
 | `nginx.ports` / `nginx.volumes` vacíos | Sin puertos publicados ni certs; el tráfico entra por el túnel |
 | servicio `cloudflared` | Conector del túnel; token en `CLOUDFLARE_TUNNEL_TOKEN`, ingress en `deploy/cloudflared/config.yml` (montado read-only) |
+| `restart: always` en `api`, `nginx`, `cloudflared` | Se levantan solos si el proceso muere o la VM reinicia (`dockerd` habilitado en systemd) |
+| `cloudflared.healthcheck` (`cloudflared tunnel ready`, métricas en `127.0.0.1:20241`) | Detectar túnel sin conexiones al edge |
+| servicio `autoheal` + label `autoheal=true` | Docker no reinicia contenedores `unhealthy` (JVM colgada, Nginx con la IP vieja de `api`); `autoheal` los reinicia vía `docker.sock` |
 
 Recursos Azure (suscripción **Azure for Students**, grupo `tp-rg`, región `chilecentral`):
 
@@ -442,7 +445,7 @@ cd ~/plancast/tadc-2026/deploy
 docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --no-build
 ```
 
-Comprobar: `https://<HOST>/`, `GET https://<HOST>/actuator/health` 200, login contra `/api`. Primer ADMIN: `PLANCAST_BOOTSTRAP_ADMIN_ENABLED=true` solo en el primer arranque. Memoria: `free -h`, `docker stats`. Si hay OOM (`dmesg | grep -i kill`), bajar `-Xmx` vía `API_JAVA_OPTS`.
+Comprobar: `https://<HOST>/`, `GET https://<HOST>/actuator/health` 200, login contra `/api`. `docker ps` debe mostrar los cuatro contenedores (`api`, `nginx`, `cloudflared`, `autoheal`) `healthy`. Primer ADMIN: `PLANCAST_BOOTSTRAP_ADMIN_ENABLED=true` solo en el primer arranque. Memoria: `free -h`, `docker stats`. Si hay OOM (`dmesg | grep -i kill`), bajar `-Xmx` vía `API_JAVA_OPTS`.
 
 #### D.7 Actualizar, rollback y load test
 
