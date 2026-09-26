@@ -24,10 +24,13 @@ services:
 
   cloudflared:
     image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run
+    # Túnel gestionado localmente: el ingress sale de cloudflared/config.yml, no del dashboard.
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
     restart: unless-stopped
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in deploy/.env}
+    volumes:
+      - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
     depends_on:
       nginx:
         condition: service_healthy

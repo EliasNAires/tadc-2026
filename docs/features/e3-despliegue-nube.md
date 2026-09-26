@@ -13,14 +13,14 @@ Publicar PlanCast con URL HTTPS, el mismo JAR/contenedor que en local (ADR-011) 
 Topología de nube vigente (**Azure + Cloudflare Tunnel**, ADR-045, § D):
 
 ```
-Browser ─HTTPS─► Cloudflare (dominio del grupo) ══ túnel saliente ══► cloudflared
+Browser ─HTTPS─► Cloudflare (oneprofile.dev)     ══ túnel saliente ══► cloudflared
                                                                         │ HTTP
 VM always-on Azure (Standard_B2ats_v2, chilecentral)                    ▼
   ├─ cloudflared → conector del Cloudflare Tunnel
   ├─ Nginx       → SPA estática + reverse proxy `/api` (HTTP, sin certs)
   └─ API         → Spring Boot (REST + webhook Telegram + workers)
 
-MongoDB Atlas M0 (SaaS, MongoDB 7.0 — ADR-025)
+MongoDB Atlas M0 (SaaS, AWS sa-east-1; M0 corre MongoDB 8.0 — ADR-025/ADR-045)
 ```
 
 Topología original (ADR-043, § B / § C): VM Oracle Ampere A1 o AWS EC2 `t4g.small` con Nginx terminando TLS (Let's Encrypt) y puertos 80/443 abiertos. Sigue soportada por `compose.prod.yml` sin override.
@@ -331,7 +331,7 @@ Se usa `compose.prod.yml` + el override `compose.azure.yml`:
 | `api.healthcheck.start_period: 180s` | Arranque lento con 1 GiB + swap |
 | `nginx.build.args.NGINX_CONF: nginx.local.conf` | `nginx.prod.conf` redirige a HTTPS y pide certs: detrás del túnel haría loop |
 | `nginx.ports` / `nginx.volumes` vacíos | Sin puertos publicados ni certs; el tráfico entra por el túnel |
-| servicio `cloudflared` | Conector del túnel; token en `CLOUDFLARE_TUNNEL_TOKEN` |
+| servicio `cloudflared` | Conector del túnel; token en `CLOUDFLARE_TUNNEL_TOKEN`, ingress en `deploy/cloudflared/config.yml` (montado read-only) |
 
 Recursos Azure (suscripción **Azure for Students**, grupo `tp-rg`, región `chilecentral`):
 
@@ -375,20 +375,39 @@ sudo mkswap /swapfile && sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swap.conf && sudo sysctl --system
 
+# repos privados: entrar con `ssh -A` (agent forwarding) y clonar por SSH; la clave no queda en la VM
 mkdir -p ~/plancast && cd ~/plancast
-git clone <repo tadc-2026>               # compose + .env; no se buildea acá
-git clone <repo tadc-2026-frontend>      # compose lo referencia como build context
+git clone git@github.com:ketzeLitvak/tadc-2026.git            # compose + .env; no se buildea acá
+git clone git@github.com:ketzeLitvak/tadc-2026-frontend.git   # compose lo referencia como build context
 ```
 
 #### D.3 Atlas M0
 
 Igual que § B.2, con región lo más cerca posible de `chilecentral`. El proveedor da igual: si Atlas no ofrece M0 en Azure cerca, usar **AWS `sa-east-1` (São Paulo)**. Network Access: **solo la IP estática `tp-ip`**.
 
+En los M0 Atlas fija la versión (hoy **8.0**) y no deja elegir 7.0; ver ADR-045. Con Atlas CLI (`atlas auth login` hecho):
+
+```bash
+atlas clusters create plancast --provider AWS --region SA_EAST_1 --tier M0
+atlas accessLists create <IP_ESTATICA> --type ipAddress --comment "tp-vm Azure"
+atlas dbusers create --username plancast-api --password '<PASSWORD>' --role readWrite@plancast
+atlas clusters watch plancast
+```
+
+`MONGODB_URI=mongodb+srv://plancast-api:<PASSWORD>@<HOST_DEL_CLUSTER>/plancast?retryWrites=true&w=majority&appName=plancast`. Al escribirla en `.env` con `sed`, escapar los `&` (en el reemplazo de `sed` significan "todo el match").
+
 #### D.4 Cloudflare Tunnel
 
-1. Zero Trust → **Networks → Tunnels → Create a tunnel** → tipo **Cloudflared** → nombre `plancast`.
-2. Copiar **solo el token** (lo que sigue a `--token`) → `CLOUDFLARE_TUNNEL_TOKEN` en `.env`. El conector corre como servicio `cloudflared` del compose, no se instala en la VM.
-3. **Public hostname:** `<subdominio>.<dominio>` → servicio **HTTP** `nginx:80`. Cloudflare crea el DNS.
+Se usa el túnel **`oneprofile`** (`5104cc4b-7bd7-4b2a-ac98-aa9d98b55ac9`), que ya existía con el DNS `oneprofile.dev` (CNAME a `<id>.cfargotunnel.com`, proxied). Es un túnel **gestionado localmente**: su ingress no vive en el dashboard sino en `deploy/cloudflared/config.yml` (`oneprofile.dev` → `http://nginx:80`), que el compose monta en el contenedor. Por eso `TUNNEL_TOKEN` solo aporta credenciales.
+
+1. Obtener el token (una vez, desde cualquier máquina con `cloudflared`):
+   ```bash
+   cloudflared tunnel login                # abre el navegador; deja ~/.cloudflared/cert.pem
+   cloudflared tunnel token oneprofile     # → CLOUDFLARE_TUNNEL_TOKEN en .env
+   rm ~/.cloudflared/cert.pem              # el cert administra túneles y DNS de la zona: no dejarlo en la VM
+   ```
+2. Cambiar de hostname o agregar rutas = editar `deploy/cloudflared/config.yml` (la última regla tiene que ser `http_status:404`) y recrear `cloudflared`. Un hostname nuevo necesita su CNAME: `cloudflared tunnel route dns oneprofile <host>` (requiere el cert).
+3. Túnel nuevo gestionado desde el dashboard (Zero Trust → Networks → Tunnels): el ingress se define ahí (**Public hostname** → HTTP `nginx:80`) y el mount de `config.yml` sobra.
 4. SSL/TLS → Edge Certificates → **Always Use HTTPS** on.
 5. Si el webhook de Telegram o k6 reciben 403, revisar **Bot Fight Mode** o agregar una regla WAF que saltee `/api/telegram/webhook`.
 
