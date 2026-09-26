@@ -40,9 +40,9 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 | **Backend** | Java 21 (LTS) + Spring Boot 4.1.1 |
 | **Build** | Maven exclusivamente (wrapper `mvnw` versionado en el repo) | API REST, dominio, puertos/adaptadores, `@Scheduled` workers, **Spring Security + JWT** |
 | **Frontend** | React + Vite + shadcn/ui | SPA; consume API REST |
-| **Servidor web** | Nginx | Estáticos del frontend + reverse proxy `/api` + TLS; misma VM que la API (ADR-043) |
+| **Servidor web** | Nginx | Estáticos del frontend + reverse proxy `/api`; misma VM que la API (ADR-043). En Azure, TLS en Cloudflare Tunnel (ADR-045) |
 | **Persistencia** | **MongoDB 7.0** | Única implementación de los puertos (ADR-002, ADR-017, ADR-025); en dev se levanta vía `spring-boot-docker-compose` (ADR-026); tests con Testcontainers; nube: Atlas (ADR-043) |
-| **Despliegue** | Oracle Always Free (Ampere) + Compose | Servicio único always-on (ADR-011, ADR-043); Nginx+API en la VM; sin PaaS que duerma el JVM |
+| **Despliegue** | VM Azure for Students + Compose + Cloudflare Tunnel | Servicio único always-on (ADR-011, ADR-043, ADR-045); Nginx+API en la VM; sin PaaS que duerma el JVM |
 
 Los workers de segundo plano (**Monitor**, cierre de votaciones, **Notificador**) no son procesos separados: son componentes Spring ejecutados por el scheduler del mismo servicio.
 
@@ -494,7 +494,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | **Idempotencia**              | No duplicar votaciones/notificaciones/resoluciones por mismo evento                            |
 | **Concurrencia**              | Capacidad, votos simultáneos, cierre vs voto, monitor concurrente; workers `@Scheduled` en hilos independientes para que ninguno bloquee a otro (ADR-044) |
 | **Seguridad**                 | JWT en endpoints; secreto por perfil, sin default en prod (ADR-042); validación de entrada; admin por `Role.ADMIN` resuelto desde base en cada request (ADR-038, ADR-041); esquema de auth deliberadamente simple, sin CSRF ni confirmación de email (ADR-027) |
-| **Portabilidad**              | Contenedor + composición local reproducible (`deploy/compose.local.yml`); nube Oracle Always Free (`deploy/compose.prod.yml`) sin perder el local; Mongo Atlas en prod (ADR-043); dev levanta MongoDB vía `spring-boot-docker-compose` (ADR-026); tests con Testcontainers |
+| **Portabilidad**              | Contenedor + composición local reproducible (`deploy/compose.local.yml`); nube Azure (`deploy/compose.prod.yml` + `deploy/compose.azure.yml`, ADR-045) sin perder el local; Mongo Atlas en prod (ADR-043); dev levanta MongoDB vía `spring-boot-docker-compose` (ADR-026); tests con Testcontainers |
 | **API documentada**           | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna)                               |
 | **Usabilidad / promoción**    | Frontend + integración Telegram (condición promoción, PDF)                                     |
 | **Load test**                 | Arquitectura medible (latencia, concurrencia, monitor)                                         |
@@ -691,7 +691,7 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 
 ### Despliegue
 
-- ~~Proveedor cloud concreto (F-016)~~ → Oracle Always Free (Nginx + API always-on) + MongoDB Atlas; compose local con `mongo:7.0` (ADR-043).
+- ~~Proveedor cloud concreto (F-016)~~ → VM Azure for Students (Nginx + API always-on) detrás de Cloudflare Tunnel + MongoDB Atlas; compose local con `mongo:7.0` (ADR-043, ADR-045).
 
 ### Decisiones cerradas (referencia ADR)
 
@@ -704,7 +704,7 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 | Frontend | React + Vite + shadcn + Nginx (ADR-010) |
 | DER | Desnormalizado — opción B (ADR-013) |
 | Persistencia | **MongoDB 7.0** (ADR-017, ADR-025); dev vía `spring-boot-docker-compose` (ADR-026); tests con Testcontainers; nube **Atlas** (ADR-043) |
-| Despliegue E3 | VM Oracle Always Free Ampere; Nginx+API en el mismo host (TLS); no PaaS con scale-to-zero (ADR-043) |
+| Despliegue E3 | VM Azure `B2ats_v2` + Cloudflare Tunnel (TLS en Cloudflare); Nginx+API en el mismo host; no PaaS con scale-to-zero (ADR-043, ADR-045) |
 | Votaciones | Quórum absoluto, acotado entre `minParticipants` y `maxParticipants` (ADR-019, ADR-035); un voto con cambio; cierre X h antes; reprogramar / mantener / cancelar (ADR-019); empate con quórum → cancelar (ADR-030) |
 | Actividad | Plazos `joinClosesHoursBefore` / `leaveClosesHoursBefore`; cancelación manual antes del leave (ADR-031); lat/lng obligatorias (ADR-034) |
 | Clima / monitor | Caché geohash 5 + TTL 1 h; worker cada 10 min (ADR-020); ventana por `warningAnticipation` (ADR-032) |

@@ -580,7 +580,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 ## ADR-043 — Nube: Oracle Always Free (Nginx + API) y MongoDB Atlas
 
 - **Fecha:** 2026-09-15
-- **Estado:** aceptada
+- **Estado:** reemplazada parcialmente por **ADR-045** (proveedor de cómputo y terminación TLS). Siguen vigentes: VM always-on, Nginx junto a la API, mismo origen y Mongo en Atlas.
 - **Contexto:** La consigna exige ejecución local reproducible y publicación en la nube (entrega 3). Los workers `@Scheduled` (monitor cada 10 min, cierre de votaciones, notificador) corren en el mismo proceso que la API (ADR-011). Un PaaS gratuito que se duerme (Render / Koyeb free) apaga el JVM y el monitor deja de correr. Había que fijar proveedor, dónde vive Nginx y dónde vive Mongo (ADR-017 dejaba el SaaS de E3 abierto).
 - **Decisión:**
   - **Compute always-on:** VM Oracle Cloud Always Free Ampere A1 (`VM.Standard.A1.Flex`, hasta 2 OCPU / 12 GB) en la home region. Docker Compose en la VM. No es el proveedor primario un PaaS con scale-to-zero.
@@ -606,3 +606,22 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Alternativas descartadas:**
   - **Pool size = 2** (uno por el par de jobs mencionado en la devolución) — deja a `NotificationDeliveryJob` y `ActivityReminderJob` compitiendo entre sí y con los otros dos; no cierra el problema de fondo, solo el caso puntual que se reportó.
   - **Pool size = 6** (headroom para jobs futuros) — sin beneficio con los 4 workers actuales; agregar uno nuevo es cambiar una constante, no amerita sobre-provisionar de antemano.
+
+---
+
+## ADR-045 — Nube: VM Azure for Students + Cloudflare Tunnel
+
+- **Fecha:** 2026-09-26
+- **Estado:** aceptada *(reemplaza parcialmente ADR-043)*
+- **Contexto:** ADR-043 fijó Oracle Always Free Ampere (fallback AWS EC2 `t4g.small`). El despliegue se hace con la suscripción **Azure for Students** de un integrante (crédito sin tarjeta, con límite de gasto duro). Los tamaños gratis de Azure (`B1s`, `B2ats_v2`, `B2pts_v2`) tienen **1 GiB** de RAM, y el grupo ya tiene un **dominio en Cloudflare**. Siguen valiendo las restricciones de ADR-011/ADR-043: el JVM no puede dormirse (workers `@Scheduled`), una sola instancia de la API, mismo origen SPA/API y Mongo en Atlas.
+- **Decisión:**
+  - **Cómputo:** VM Azure `Standard_B2ats_v2` (2 vCPU / 1 GiB, x64), Ubuntu 24.04, región `chilecentral`, grupo `tp-rg`, disco P6 64 GiB, 2 GiB de swap. IP pública **estática** (salida a internet y whitelist de Atlas).
+  - **Exposición:** **Cloudflare Tunnel**. El contenedor `cloudflared` abre una conexión saliente y Cloudflare termina HTTPS en el dominio del grupo. Nginx sirve HTTP (`nginx.local.conf`) sin puertos publicados. El NSG solo abre SSH (22) para quien administra. Reemplaza a certbot + 80/443 de ADR-043/ADR-010: TLS lo termina Cloudflare, Nginx sigue siendo el proxy de `/api`.
+  - **Compose:** `compose.prod.yml` + override `deploy/compose.azure.yml` (Nginx sin puertos ni certs y con `nginx.local.conf`, servicio `cloudflared`, `JAVA_TOOL_OPTIONS` con heap acotado). `compose.prod.yml` no cambia; § B/C de F-016 siguen funcionando.
+  - **Build fuera de la VM:** con 1 GiB, Maven y npm no entran. Imágenes `linux/amd64` buildeadas en una PC y enviadas con `docker save | ssh ... docker load`, sin registry. La VM hace `up --no-build` por tag (el rollback de ADR-043 sigue igual).
+- **Consecuencias:** $0 de cómputo (750 h/mes gratis). La IP estática se descuenta del crédito. No hay certs que renovar ni puertos web expuestos, y la IP de la VM no queda publicada en DNS. La RAM queda justa: API ~360 MiB idle + OS/Docker/Nginx/cloudflared, así que el swap es parte del diseño y con carga (k6) la latencia sube. Cloudflare (Bot Fight Mode / WAF) puede bloquear el webhook de Telegram o el load test, y se configura en el dashboard. Atlas M0 en la región más cercana a `chilecentral`, sin importar el proveedor (p. ej. AWS `sa-east-1`). Guía: F-016 § D.
+- **Alternativas descartadas:**
+  - **VM Azure ≥ 2 GiB (`B2als_v2`, `B2s_v2`)** — permite buildear en la VM, pero consume el crédito de estudiante en pocos meses.
+  - **Azure Container Apps** — obliga a `minReplicas = maxReplicas = 1` (workers), reescribir el `proxy_pass` a `api:8080`, usar un registry (ACR) y cambiar el manejo de TLS. Más cambios en los dos repos que una VM.
+  - **Certbot + 80/443 en la VM (como ADR-043)** — funciona, pero expone la VM y requiere renovar certificados cada 90 días. El túnel usa el dominio que ya existe.
+  - **Cosmos DB for MongoDB** en lugar de Atlas — compatibilidad parcial con MongoDB 7.0 (ADR-025).

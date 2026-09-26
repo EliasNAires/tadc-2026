@@ -102,7 +102,7 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 
 | # | ID | Por qué va acá |
 |---|-----|----------------|
-| 16 | **F-016** Deploy | Oracle o EC2 (Nginx+API) + Atlas; compose local Nginx+API+Mongo |
+| 16 | **F-016** Deploy | VM Azure + Cloudflare Tunnel (Nginx+API) + Atlas; compose local Nginx+API+Mongo |
 | 17 | **F-017** Admin stats | JWT `admin`; métricas sobre datos E2 |
 | 18 | **F-019** Admin usuarios | Listar usuarios y asignar/quitar `ADMIN`; después de F-017 |
 | 19 | **F-018** Telegram | Bot API (webhook) + `TelegramChannel`; mismos casos de uso que la API; después de F-014 |

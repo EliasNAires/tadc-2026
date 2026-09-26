@@ -9,6 +9,7 @@ Stack producción-like: **Nginx + API** en el mismo host; **MongoDB** en local (
 | Entorno | Nginx + API | MongoDB |
 |---------|-------------|---------|
 | Local (`compose.local.yml`) | este directorio | `mongo:7.0` en Compose |
+| **Azure (vigente)** (`compose.prod.yml` + `compose.azure.yml`) | VM `B2ats_v2` 1 GiB detrás de Cloudflare Tunnel | **Atlas M0** |
 | Oracle Always Free (`compose.prod.yml`) | VM Ampere A1 | **Atlas M0** (no hay servicio `mongo`) |
 | AWS EC2 (`compose.prod.yml`) | `t4g.small` Graviton 2 GB | **Atlas M0** (mismo compose) |
 
@@ -37,7 +38,30 @@ Parar: `docker compose -f compose.local.yml --env-file .env down`.
 
 El `spring-boot:run` de todos los días **no** usa este compose (sigue ADR-026 / `compose.mongo.yaml` en `spring-boot-app`).
 
-## Oracle Cloud Always Free
+## Azure + Cloudflare Tunnel (vigente, ADR-045)
+
+Paso a paso completo: feature § D. Resumen:
+
+- VM `tp-vm` (`Standard_B2ats_v2`, Ubuntu 24.04 x64) en `tp-rg` / `chilecentral` con IP estática `tp-ip`. NSG: solo SSH 22. **No** se abren 80/443.
+- Cloudflare termina HTTPS y llega a `nginx:80` por el túnel (servicio `cloudflared`). Nginx usa `nginx.local.conf` y no necesita `certs/`.
+- 1 GiB de RAM: swap de 2 GiB en la VM, heap acotado (`API_JAVA_OPTS`), imágenes buildeadas **fuera** de la VM.
+
+```bash
+# PC (x64), desde la carpeta que contiene ambos repos
+TAG=20260926-1
+docker build --platform linux/amd64 -t plancast-api:$TAG tadc-2026/spring-boot-app
+docker build --platform linux/amd64 --build-arg VITE_API_BASE_URL= --build-arg NGINX_CONF=nginx.local.conf \
+  -t plancast-nginx:$TAG tadc-2026-frontend
+docker save plancast-api:$TAG plancast-nginx:$TAG | gzip | ssh azureuser@<IP> 'gunzip | docker load'
+
+# VM: .env con CLOUDFLARE_TUNNEL_TOKEN, API_IMAGE_TAG / NGINX_IMAGE_TAG = $TAG, MONGODB_URI de Atlas
+cd ~/plancast/tadc-2026/deploy
+docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --no-build
+```
+
+Rollback: volver `API_IMAGE_TAG` / `NGINX_IMAGE_TAG` al tag anterior y repetir el `up -d --no-build`.
+
+## Oracle Cloud Always Free (alternativa, ADR-043)
 
 Objetivo: VM **always-on** para que el monitor (cada 10 min) y el webhook de Telegram no se duerman. No usar Render/Koyeb free.
 

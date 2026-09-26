@@ -4,21 +4,26 @@
 - **Entrega:** 3
 - **Estado:** Done
 - **Casos de uso:** *(infraestructura despliegue)*
-- **ADR relacionados:** ADR-010, ADR-011, ADR-017, ADR-018, ADR-025, ADR-026
+- **ADR relacionados:** ADR-010, ADR-011, ADR-017, ADR-018, ADR-025, ADR-026, ADR-043, ADR-045
 
 ## Descripción
 
 Publicar PlanCast con URL HTTPS, el mismo JAR/contenedor que en local (ADR-011) y los workers `@Scheduled` **siempre encendidos**. El proceso Java no puede dormirse: el monitor de clima corre cada 10 min (ADR-020) en el mismo servicio que la API.
 
-Topología de nube:
+Topología de nube vigente (**Azure + Cloudflare Tunnel**, ADR-045, § D):
 
 ```
-VM always-on (Oracle Ampere A1  o  AWS EC2 t4g.small)
-  ├─ Nginx  → SPA estática + reverse proxy `/api` + TLS
-  └─ API    → Spring Boot (REST + webhook Telegram + workers)
+Browser ─HTTPS─► Cloudflare (dominio del grupo) ══ túnel saliente ══► cloudflared
+                                                                        │ HTTP
+VM always-on Azure (Standard_B2ats_v2, chilecentral)                    ▼
+  ├─ cloudflared → conector del Cloudflare Tunnel
+  ├─ Nginx       → SPA estática + reverse proxy `/api` (HTTP, sin certs)
+  └─ API         → Spring Boot (REST + webhook Telegram + workers)
 
 MongoDB Atlas M0 (SaaS, MongoDB 7.0 — ADR-025)
 ```
+
+Topología original (ADR-043, § B / § C): VM Oracle Ampere A1 o AWS EC2 `t4g.small` con Nginx terminando TLS (Let's Encrypt) y puertos 80/443 abiertos. Sigue soportada por `compose.prod.yml` sin override.
 
 Nginx queda **junto a la API** en la VM (mismo origen; ADR-010). `compose.prod.yml` es el mismo en Oracle y en EC2. Mongo de producción **no** corre en esa VM: va a **Atlas** (ADR-017: en nube, instancia/SaaS). Separar Nginx a Pages/Netlify no ahorra recursos y rompe el proxy `/api`. Atlas no hace el sistema más rápido (hay RTT); evita perder datos si se recrea la VM. Oracle es el camino Always Free (ADR-043); EC2 es el fallback si Ampere no tiene cupo (p. ej. `sa-saopaulo-1`).
 
@@ -30,6 +35,7 @@ En local, `docker compose -f compose.local.yml` levanta Nginx + API + `mongo:7.0
 - Imágenes Docker versionadas: API (`spring-boot-app/Dockerfile`, Java 21) y Nginx+SPA (Dockerfile del frontend)
 - `deploy/compose.local.yml` **local:** servicios `nginx`, `api`, `mongo` (`mongo:7.0`)
 - `deploy/compose.prod.yml` **nube:** solo `nginx` + `api`; `MONGODB_URI` apunta a Atlas
+- `deploy/compose.azure.yml` **override Azure:** Nginx con `nginx.local.conf` sin puertos publicados ni certs, servicio `cloudflared`, heap de la JVM acotado (ADR-045)
 - VM **Oracle Cloud Always Free** Ampere A1 (`VM.Standard.A1.Flex`, hasta 2 OCPU / 12 GB, home region) **o** **AWS EC2** `t4g.small` (2 vCPU / 2 GB, Graviton/ARM, `us-east-1`); Docker Compose en la VM
 - Cluster **MongoDB Atlas M0**, compatible MongoDB 7.0 (ADR-025); misma región (o la más cercana) que la VM (OCI home o AWS)
 - TLS en Nginx (ADR-010: Nginx termina TLS y enruta `/api`); Let's Encrypt
@@ -312,6 +318,116 @@ Build en la VM: **`linux/arm64`** (Graviton = ARM, como Ampere).
 Comprobar: `https://TU_DOMINIO/`, `GET https://TU_DOMINIO/actuator/health` 200, login contra `/api`.
 
 SPA en Netlify + `api.` en Cloudflare **no** es este camino: CORS y dos orígenes (descartado en alcance). Nginx en el EC2 mantiene mismo origen.
+
+### D. Nube (Azure for Students + Cloudflare Tunnel + Atlas) — camino vigente
+
+Decisión en ADR-045. Mismo stack (Nginx + API en la VM, Mongo en Atlas) con dos diferencias respecto de § B/C: **Cloudflare termina HTTPS** y llega a Nginx por un túnel saliente (no se abren 80/443 ni se usa certbot), y la VM es de **1 GiB**, así que las imágenes se buildean **fuera** de la VM.
+
+Se usa `compose.prod.yml` + el override `compose.azure.yml`:
+
+| Override | Por qué |
+|----------|---------|
+| `api.environment.JAVA_TOOL_OPTIONS` (`API_JAVA_OPTS`) | Heap acotado (`-Xmx300m`, SerialGC) para entrar en 1 GiB |
+| `api.healthcheck.start_period: 180s` | Arranque lento con 1 GiB + swap |
+| `nginx.build.args.NGINX_CONF: nginx.local.conf` | `nginx.prod.conf` redirige a HTTPS y pide certs: detrás del túnel haría loop |
+| `nginx.ports` / `nginx.volumes` vacíos | Sin puertos publicados ni certs; el tráfico entra por el túnel |
+| servicio `cloudflared` | Conector del túnel; token en `CLOUDFLARE_TUNNEL_TOKEN` |
+
+Recursos Azure (suscripción **Azure for Students**, grupo `tp-rg`, región `chilecentral`):
+
+| Recurso | Nombre | Nota |
+|---------|--------|------|
+| IP pública Standard **estática** | `tp-ip` | Salida a internet de la VM y whitelist de Atlas. No recibe tráfico web. |
+| VNet / subnet | `tp-vmVNET` / `tp-vmSubnet` | `10.0.0.0/16` / `10.0.0.0/24` |
+| NSG | `tp-vmNSG` | Solo inbound **22**, acotado a la IP de quien administra |
+| VM | `tp-vm` | Ubuntu 24.04 x64, `Standard_B2ats_v2` (2 vCPU / 1 GiB) |
+
+#### D.1 VM
+
+```bash
+az vm create -g tp-rg -n tp-vm -l chilecentral \
+  --image Ubuntu2404 --size Standard_B2ats_v2 \
+  --admin-username azureuser --ssh-key-values ~/.ssh/<tu-clave>.pub \
+  --vnet-name tp-vmVNET --subnet tp-vmSubnet \
+  --nsg tp-vmNSG --public-ip-address tp-ip \
+  --os-disk-size-gb 64 --storage-sku Premium_LRS
+
+# SSH solo desde la IP propia (actualizar si cambia)
+az network nsg rule update -g tp-rg --nsg-name tp-vmNSG -n default-allow-ssh \
+  --source-address-prefixes "$(curl -s https://ifconfig.me)/32"
+```
+
+- `Standard_B2ats_v2` entra en los servicios gratis (750 h/mes). El disco de 64 GiB Premium (P6) también. Un disco de 30 GiB sería un P4, que no entra. La IP estática se descuenta del crédito de estudiante.
+- **No** abrir 80/443.
+- Poner una alerta de presupuesto en Cost Management.
+
+#### D.2 Preparar la VM
+
+```bash
+ssh azureuser@<IP_ESTATICA>
+
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER            # volver a entrar por SSH
+
+# swap 2 GiB: obligatorio con 1 GiB de RAM
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swap.conf && sudo sysctl --system
+
+mkdir -p ~/plancast && cd ~/plancast
+git clone <repo tadc-2026>               # compose + .env; no se buildea acá
+git clone <repo tadc-2026-frontend>      # compose lo referencia como build context
+```
+
+#### D.3 Atlas M0
+
+Igual que § B.2, con región lo más cerca posible de `chilecentral`. El proveedor da igual: si Atlas no ofrece M0 en Azure cerca, usar **AWS `sa-east-1` (São Paulo)**. Network Access: **solo la IP estática `tp-ip`**.
+
+#### D.4 Cloudflare Tunnel
+
+1. Zero Trust → **Networks → Tunnels → Create a tunnel** → tipo **Cloudflared** → nombre `plancast`.
+2. Copiar **solo el token** (lo que sigue a `--token`) → `CLOUDFLARE_TUNNEL_TOKEN` en `.env`. El conector corre como servicio `cloudflared` del compose, no se instala en la VM.
+3. **Public hostname:** `<subdominio>.<dominio>` → servicio **HTTP** `nginx:80`. Cloudflare crea el DNS.
+4. SSL/TLS → Edge Certificates → **Always Use HTTPS** on.
+5. Si el webhook de Telegram o k6 reciben 403, revisar **Bot Fight Mode** o agregar una regla WAF que saltee `/api/telegram/webhook`.
+
+#### D.5 Build (fuera de la VM) y envío
+
+Con 1 GiB, Maven + npm no entran en la VM. Buildear en una PC x64, desde la carpeta que contiene ambos repos:
+
+```bash
+TAG=20260926-1
+docker build --platform linux/amd64 -t plancast-api:$TAG tadc-2026/spring-boot-app
+docker build --platform linux/amd64 \
+  --build-arg VITE_API_BASE_URL= --build-arg NGINX_CONF=nginx.local.conf \
+  -t plancast-nginx:$TAG tadc-2026-frontend
+
+docker save plancast-api:$TAG plancast-nginx:$TAG | gzip \
+  | ssh azureuser@<IP_ESTATICA> 'gunzip | docker load'
+```
+
+#### D.6 `.env` y arranque
+
+En `deploy/.env`, además de lo de § B.5 (`PLANCAST_PUBLIC_SPA_BASE_URL` y `PLANCAST_TELEGRAM_WEBHOOK_URL` con el hostname del túnel):
+
+```
+CLOUDFLARE_TUNNEL_TOKEN=...
+API_IMAGE_TAG=20260926-1
+NGINX_IMAGE_TAG=20260926-1
+# API_JAVA_OPTS=...   solo si se cambia el tamaño de la VM
+```
+
+```bash
+cd ~/plancast/tadc-2026/deploy
+docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --no-build
+```
+
+Comprobar: `https://<HOST>/`, `GET https://<HOST>/actuator/health` 200, login contra `/api`. Primer ADMIN: `PLANCAST_BOOTSTRAP_ADMIN_ENABLED=true` solo en el primer arranque. Memoria: `free -h`, `docker stats`. Si hay OOM (`dmesg | grep -i kill`), bajar `-Xmx` vía `API_JAVA_OPTS`.
+
+#### D.7 Actualizar, rollback y load test
+
+Nueva versión: nuevo `TAG` en § D.5, actualizar `API_IMAGE_TAG` / `NGINX_IMAGE_TAG` en `.env` y repetir el `up -d --no-build`. Rollback: volver los tags al anterior (las imágenes viejas quedan en la VM hasta `docker image prune`). Load test: § B.8 contra `https://<HOST>`, con carga moderada (1 GiB y rate limiting de Cloudflare).
 
 ## Contratos API
 

@@ -1,0 +1,33 @@
+# Override Azure (VM + Cloudflare Tunnel) sobre compose.prod.yml. Mongo sigue en Atlas.
+# Uso (desde este directorio):
+#   docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d
+#
+# Cloudflare termina HTTPS y llega a Nginx por el túnel: no se publican 80/443 ni se usan certs.
+
+name: plancast
+
+services:
+  api:
+    environment:
+      # VM chica: heap acotado. Subir -Xmx si la VM tiene más RAM o aparece OutOfMemoryError.
+      JAVA_TOOL_OPTIONS: ${API_JAVA_OPTS:--Xmx300m -XX:MaxMetaspaceSize=150m -XX:+UseSerialGC -Xss512k}
+    healthcheck:
+      start_period: 180s
+
+  nginx:
+    build:
+      args:
+        # nginx.prod.conf redirige a HTTPS y espera certs: detrás del túnel haría loop.
+        NGINX_CONF: nginx.local.conf
+    ports: !reset []
+    volumes: !reset []
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    restart: unless-stopped
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in deploy/.env}
+    depends_on:
+      nginx:
+        condition: service_healthy
