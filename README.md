@@ -166,3 +166,5 @@ Cada cambio relevante queda en ADRs / FEDs / archivos de feature, no solo en el 
 ### Uso de IA (consigna)
 
 Herramientas: **Cursor** (agente + skills en `.claude/skills/`). Sirven para arquitectura, UI, features e implementación. Todo lo entregado es responsabilidad del grupo; cada integrante debe poder explicar el diseño y el código.
+
+El detalle de qué tareas se delegaron a la IA, dónde intervino el grupo y qué decisiones se tomaron está en [`docs/uso-de-ia.md`](docs/uso-de-ia.md).

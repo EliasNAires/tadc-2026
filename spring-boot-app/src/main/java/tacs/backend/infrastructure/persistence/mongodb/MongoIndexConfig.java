@@ -7,6 +7,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.index.IndexOperations;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 
 @Configuration
 public class MongoIndexConfig {
@@ -30,9 +33,20 @@ public class MongoIndexConfig {
 
 		IndexOperations votings = mongoTemplate.indexOps(VotingDocument.class);
 		votings.createIndex(new Index().on("externalId", Sort.Direction.ASC).unique());
+		// Votaciones previas a @Version no tienen el campo: con version null, save() intenta un insert y choca por _id.
+		mongoTemplate.updateMulti(
+			Query.query(Criteria.where("version").exists(false)),
+			new Update().set("version", 0L),
+			VotingDocument.class
+		);
 
 		IndexOperations votes = mongoTemplate.indexOps(VoteDocument.class);
 		votes.createIndex(new Index().on("externalId", Sort.Direction.ASC).unique());
+		// Un voto por usuario y votación: rechaza el doble insert de dos votos simultáneos del mismo usuario.
+		votes.createIndex(new Index()
+			.on("votingId", Sort.Direction.ASC)
+			.on("userId", Sort.Direction.ASC)
+			.unique());
 
 		IndexOperations notifications = mongoTemplate.indexOps(NotificationDocument.class);
 		notifications.createIndex(new Index().on("externalId", Sort.Direction.ASC).unique());

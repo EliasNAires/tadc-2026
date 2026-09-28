@@ -9,6 +9,7 @@ import java.util.UUID;
 public class Voting {
 
 	private String id;
+	private Long version;
 	private UUID externalId;
 	private String activityId;
 	private VotingStatus status;
@@ -27,6 +28,14 @@ public class Voting {
 
 	public void setId(String id) {
 		this.id = id;
+	}
+
+	public Long getVersion() {
+		return version;
+	}
+
+	public void setVersion(Long version) {
+		this.version = version;
 	}
 
 	public UUID getExternalId() {

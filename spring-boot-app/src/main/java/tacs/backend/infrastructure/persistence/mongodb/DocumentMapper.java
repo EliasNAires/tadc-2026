@@ -127,6 +127,7 @@ final class DocumentMapper {
 	static VotingDocument toDocument(Voting voting) {
 		VotingDocument doc = new VotingDocument();
 		doc.setId(toObjectId(voting.getId()));
+		doc.setVersion(voting.getVersion());
 		doc.setExternalId(voting.getExternalId());
 		doc.setActivityId(voting.getActivityId());
 		doc.setStatus(voting.getStatus());
@@ -141,6 +142,7 @@ final class DocumentMapper {
 	static Voting toDomain(VotingDocument doc) {
 		Voting voting = new Voting();
 		voting.setId(toDomainId(doc.getId()));
+		voting.setVersion(doc.getVersion());
 		voting.setExternalId(doc.getExternalId());
 		voting.setActivityId(doc.getActivityId());
 		voting.setStatus(doc.getStatus());

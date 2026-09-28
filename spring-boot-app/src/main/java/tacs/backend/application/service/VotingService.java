@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 import tacs.backend.domain.DomainException;
@@ -28,6 +30,8 @@ import tacs.backend.domain.service.QuorumPolicy;
 
 @Service
 public class VotingService {
+
+	private static final int MAX_RETRIES = 1;
 
 	private final VotingRepository votingRepository;
 	private final VoteRepository voteRepository;
@@ -81,6 +85,23 @@ public class VotingService {
 	}
 
 	public ManualOptionResult addManualOption(UUID activityExternalId, Instant proposedAt, UUID organizerUserId) {
+		for (int attempt = 0; ; attempt++) {
+			try {
+				return doAddManualOption(activityExternalId, proposedAt, organizerUserId);
+			}
+			catch (OptimisticLockingFailureException ex) {
+				if (attempt >= MAX_RETRIES) {
+					throw new DomainException(
+						"CONCURRENT_MODIFICATION",
+						"La votación fue modificada por otro usuario. Intentá de nuevo.",
+						409
+					);
+				}
+			}
+		}
+	}
+
+	private ManualOptionResult doAddManualOption(UUID activityExternalId, Instant proposedAt, UUID organizerUserId) {
 		Activity activity = activityRepository.findByExternalId(activityExternalId)
 			.orElseThrow(() -> new DomainException("ACTIVITY_NOT_FOUND", "No se encontró la actividad solicitada.", 404));
 		if (!organizerUserId.equals(activity.getOrganizerId())) {
@@ -138,6 +159,16 @@ public class VotingService {
 	}
 
 	public VoteResult castVote(UUID votingExternalId, UUID optionExternalId, UUID userId) {
+		try {
+			return doCastVote(votingExternalId, optionExternalId, userId);
+		}
+		catch (DuplicateKeyException ex) {
+			// Otro request del mismo usuario insertó primero: el reintento encuentra ese voto y lo actualiza.
+			return doCastVote(votingExternalId, optionExternalId, userId);
+		}
+	}
+
+	private VoteResult doCastVote(UUID votingExternalId, UUID optionExternalId, UUID userId) {
 		Voting voting = requireVoting(votingExternalId);
 		requireOpen(voting);
 		Activity activity = requireActivity(voting.getActivityId());
@@ -210,7 +241,13 @@ public class VotingService {
 		UUID winnerId = QuorumPolicy.resolveWinner(voting, votes);
 		voting.setWinnerOptionExternalId(winnerId);
 		voting.setStatus(VotingStatus.RESOLVED);
-		votingRepository.save(voting);
+		try {
+			votingRepository.save(voting);
+		}
+		catch (OptimisticLockingFailureException ex) {
+			// Cambió mientras se cerraba (p. ej. alternativa manual): la próxima corrida la resuelve con datos frescos.
+			return;
+		}
 
 		Activity activity = activityRepository.findById(voting.getActivityId()).orElse(null);
 		if (activity == null || activity.getStatus() == ActivityStatus.CANCELADA) {

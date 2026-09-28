@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import tacs.backend.domain.model.VotingStatus;
@@ -16,6 +17,8 @@ public class VotingDocument {
 
 	@Id
 	private ObjectId id;
+	@Version
+	private Long version;
 	private UUID externalId;
 	private String activityId;
 	private VotingStatus status;
@@ -31,6 +34,14 @@ public class VotingDocument {
 
 	public void setId(ObjectId id) {
 		this.id = id;
+	}
+
+	public Long getVersion() {
+		return version;
+	}
+
+	public void setVersion(Long version) {
+		this.version = version;
 	}
 
 	public UUID getExternalId() {

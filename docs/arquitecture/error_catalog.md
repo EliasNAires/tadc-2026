@@ -79,6 +79,7 @@ Reglas:
 | 403 | `PARTICIPANT_REQUIRED` | El usuario no participa de la actividad asociada a la votación. | F-013 |
 | 409 | `VOTING_NOT_OPEN` | Se intenta agregar una opción o votar cuando la votación no está `OPEN`. | F-012, F-013 |
 | 409 | `RESCHEDULING_OPTION_OUTSIDE_POLICY` | La alternativa manual queda fuera de la política de reprogramación. | F-012 |
+| 409 | `CONCURRENT_MODIFICATION` | La votación fue modificada por otro request mientras se agregaba la alternativa (control optimista con `@Version`) y el reintento también chocó. | F-012 |
 
 ## Notificaciones
 
@@ -100,7 +101,7 @@ Reglas:
 | `POST /api/activities/{externalId}/participants` | `ACTIVITY_NOT_FOUND`, `ACTIVITY_FULL`, `ALREADY_PARTICIPATING`, `JOIN_DEADLINE_PASSED`, `ACTIVITY_ALREADY_CANCELLED`, `VOTING_IN_PROGRESS`, `SCHEDULE_CONFLICT` |
 | `DELETE /api/activities/{externalId}/participants/me` | `ACTIVITY_NOT_FOUND`, `PARTICIPATION_NOT_FOUND`, `LEAVE_DEADLINE_PASSED`, `ORGANIZER_CANNOT_LEAVE`, `ACTIVITY_ALREADY_CANCELLED`, `VOTING_IN_PROGRESS` |
 | `GET /api/activities/{externalId}/weather` | `ACTIVITY_NOT_FOUND` |
-| `POST /api/activities/{externalId}/rescheduling-options` | `ACTIVITY_NOT_FOUND`, `VOTING_NOT_FOUND`, `ORGANIZER_REQUIRED`, `VOTING_NOT_OPEN`, `RESCHEDULING_OPTION_OUTSIDE_POLICY` |
+| `POST /api/activities/{externalId}/rescheduling-options` | `ACTIVITY_NOT_FOUND`, `VOTING_NOT_FOUND`, `ORGANIZER_REQUIRED`, `VOTING_NOT_OPEN`, `RESCHEDULING_OPTION_OUTSIDE_POLICY`, `CONCURRENT_MODIFICATION` |
 | `GET /api/votings/open?activity=...` | `ACTIVITY_NOT_FOUND`, `OPEN_VOTING_NOT_FOUND` |
 | `GET /api/votings/{externalId}` | `VOTING_NOT_FOUND`, `PARTICIPANT_REQUIRED` |
 | `POST /api/votings/{externalId}/votes` | `VOTING_NOT_FOUND`, `VOTING_OPTION_NOT_FOUND`, `PARTICIPANT_REQUIRED`, `VOTING_NOT_OPEN` |
