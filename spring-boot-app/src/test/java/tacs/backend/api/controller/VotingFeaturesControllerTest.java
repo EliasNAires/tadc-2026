@@ -236,6 +236,40 @@ class VotingFeaturesControllerTest {
 	}
 
 	@Test
+	void agregarOpcionManual_despuesDeClosesAt() throws Exception {
+		String token = register();
+		Voting voting = openVoting(token);
+		Activity activity = activityRepository.findById(voting.getActivityId()).orElseThrow();
+		Instant proposedAt = LocalDateTime.of(
+			activity.getScheduledAt().atZone(ZoneOffset.UTC).toLocalDate().plusDays(1),
+			LocalTime.of(10, 0)
+		).toInstant(ZoneOffset.UTC);
+		forceClose(voting);
+
+		mockMvc.perform(post("/api/activities/{id}/rescheduling-options", activity.getExternalId())
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"proposedAt\":\"" + proposedAt + "\"}"))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("VOTING_NOT_OPEN"));
+	}
+
+	@Test
+	void registrarVoto_despuesDeClosesAt() throws Exception {
+		String token = register();
+		Voting voting = openVoting(token);
+		UUID optionId = voting.getOptions().getFirst().getExternalId();
+		forceClose(voting);
+
+		mockMvc.perform(post("/api/votings/{id}/votes", voting.getExternalId())
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"optionExternalId\":\"" + optionId + "\"}"))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("VOTING_NOT_OPEN"));
+	}
+
+	@Test
 	void registrarVoto_happy() throws Exception {
 		String token = register();
 		Voting voting = openVoting(token);

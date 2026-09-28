@@ -88,9 +88,7 @@ public class VotingService {
 		}
 		Voting voting = votingRepository.findOpenByActivityId(activity.getId())
 			.orElseThrow(() -> new DomainException("VOTING_NOT_FOUND", "No se encontró una votación abierta.", 404));
-		if (voting.getStatus() != VotingStatus.OPEN) {
-			throw new DomainException("VOTING_NOT_OPEN", "La votación no está abierta.", 409);
-		}
+		requireOpen(voting);
 		if (!AlternativesGenerator.isWithinPolicy(activity, proposedAt)) {
 			throw new DomainException(
 				"RESCHEDULING_OPTION_OUTSIDE_POLICY",
@@ -141,9 +139,7 @@ public class VotingService {
 
 	public VoteResult castVote(UUID votingExternalId, UUID optionExternalId, UUID userId) {
 		Voting voting = requireVoting(votingExternalId);
-		if (voting.getStatus() != VotingStatus.OPEN) {
-			throw new DomainException("VOTING_NOT_OPEN", "La votación no está abierta.", 409);
-		}
+		requireOpen(voting);
 		Activity activity = requireActivity(voting.getActivityId());
 		requireParticipant(activity, userId);
 
@@ -260,6 +256,13 @@ public class VotingService {
 	private Voting requireVoting(UUID externalId) {
 		return votingRepository.findByExternalId(externalId)
 			.orElseThrow(() -> new DomainException("VOTING_NOT_FOUND", "No se encontró la votación solicitada.", 404));
+	}
+
+	private void requireOpen(Voting voting) {
+		boolean expired = voting.getClosesAt() != null && !voting.getClosesAt().isAfter(Instant.now(clock));
+		if (voting.getStatus() != VotingStatus.OPEN || expired) {
+			throw new DomainException("VOTING_NOT_OPEN", "La votación no está abierta.", 409);
+		}
 	}
 
 	private Activity requireActivity(String activityId) {

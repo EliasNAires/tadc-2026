@@ -21,14 +21,14 @@ public class WeatherConfig {
 	@Bean
 	WeatherProvider weatherProvider(
 		WeatherCache weatherCache,
-		RestClientFactory restClients,
+		RestClientFactory restClientFactory,
 		@Value("${plancast.weather.openweathermap.api-key:}") String openWeatherMapApiKey,
 		@Value("${plancast.weather.visualcrossing.api-key:}") String visualCrossingApiKey
 	) {
 		WeatherProvider failover = new FailoverWeatherProvider(List.of(
-			new OpenMeteoWeatherAdapter(restClients),
-			new OpenWeatherMapWeatherAdapter(openWeatherMapApiKey, restClients),
-			new VisualCrossingWeatherAdapter(visualCrossingApiKey, restClients)
+			new OpenMeteoWeatherAdapter(restClientFactory),
+			new OpenWeatherMapWeatherAdapter(openWeatherMapApiKey, restClientFactory),
+			new VisualCrossingWeatherAdapter(visualCrossingApiKey, restClientFactory)
 		));
 		return new CachingWeatherProvider(failover, weatherCache);
 	}
