@@ -32,6 +32,7 @@ public class AuthService {
 		if (email == null || email.isBlank()) {
 			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
 		}
+		// Camino rápido para el caso común (evita hashear); la unicidad la garantiza create().
 		if (userRepository.existsByEmail(email)) {
 			throw new DomainException("USER_ALREADY_EXISTS", "Este email ya está registrado.", 409);
 		}
@@ -39,7 +40,7 @@ public class AuthService {
 		User user = new User(email, User.deriveUsername(email), passwordHasher.hash(command.password()));
 		user.setRole(Role.USER);
 		user.setCreatedAt(Instant.now());
-		User saved = userRepository.save(user);
+		User saved = userRepository.create(user);
 		return new AuthResult(tokenProvider.issueToken(saved), saved);
 	}
 

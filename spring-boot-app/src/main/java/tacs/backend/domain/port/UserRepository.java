@@ -18,6 +18,13 @@ public interface UserRepository {
 
 	User save(User user);
 
+	/**
+	 * Alta de un usuario nuevo. La unicidad del email la garantiza la base (índice único), no un
+	 * chequeo previo: si otro alta con el mismo email ganó la carrera, lanza
+	 * {@code USER_ALREADY_EXISTS} (409).
+	 */
+	User create(User user);
+
 	Optional<User> findById(UUID id);
 
 	Optional<User> findByEmail(String email);

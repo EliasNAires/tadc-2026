@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -12,6 +13,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
+import tacs.backend.domain.DomainException;
 import tacs.backend.domain.model.PagedList;
 import tacs.backend.domain.model.Pagination;
 import tacs.backend.domain.model.Role;
@@ -33,6 +35,19 @@ public class MongoUserRepository implements UserRepository {
 	public User save(User user) {
 		UserDocument saved = springData.save(DocumentMapper.toDocument(user));
 		return DocumentMapper.toDomain(saved);
+	}
+
+	@Override
+	public User create(User user) {
+		try {
+			// insert (no save): el _id UUID viene del dominio y save haría upsert por _id.
+			UserDocument saved = mongoTemplate.insert(DocumentMapper.toDocument(user));
+			return DocumentMapper.toDomain(saved);
+		}
+		catch (DuplicateKeyException ex) {
+			// Signup concurrente con el mismo email: lo rechaza el índice único de MongoIndexConfig.
+			throw new DomainException("USER_ALREADY_EXISTS", "Este email ya está registrado.", 409);
+		}
 	}
 
 	@Override

@@ -103,6 +103,11 @@ class AdminBootstrapServiceTest {
 		}
 
 		@Override
+		public User create(User user) {
+			return save(user);
+		}
+
+		@Override
 		public Optional<User> findById(UUID id) {
 			return Optional.ofNullable(byId.get(id));
 		}
