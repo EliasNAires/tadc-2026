@@ -1,6 +1,5 @@
 package tacs.backend.infrastructure.telegram;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,7 +8,6 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -21,6 +19,7 @@ import tacs.backend.application.telegram.TelegramBotCommand;
 import tacs.backend.application.telegram.TelegramBotGateway;
 import tacs.backend.application.telegram.TelegramInlineButton;
 import tacs.backend.config.TelegramProperties;
+import tacs.backend.infrastructure.http.RestClientFactory;
 
 @Component
 public class TelegramBotClient implements TelegramBotGateway {
@@ -32,14 +31,9 @@ public class TelegramBotClient implements TelegramBotGateway {
 	private final RestClient restClient;
 
 	@Autowired
-	public TelegramBotClient(TelegramProperties properties) {
+	public TelegramBotClient(TelegramProperties properties, RestClientFactory restClients) {
 		this.properties = properties;
-		JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory();
-		factory.setReadTimeout(Duration.ofSeconds(10));
-		this.restClient = RestClient.builder()
-			.baseUrl(BASE_URL)
-			.requestFactory(factory)
-			.build();
+		this.restClient = restClients.create(BASE_URL);
 	}
 
 	TelegramBotClient(TelegramProperties properties, RestClient restClient) {

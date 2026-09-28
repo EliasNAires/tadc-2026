@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 
 import tacs.backend.domain.port.WeatherCache;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.http.RestClientFactory;
 import tacs.backend.infrastructure.weather.CachingWeatherProvider;
 import tacs.backend.infrastructure.weather.FailoverWeatherProvider;
 import tacs.backend.infrastructure.weather.OpenMeteoWeatherAdapter;
@@ -20,13 +21,14 @@ public class WeatherConfig {
 	@Bean
 	WeatherProvider weatherProvider(
 		WeatherCache weatherCache,
+		RestClientFactory restClients,
 		@Value("${plancast.weather.openweathermap.api-key:}") String openWeatherMapApiKey,
 		@Value("${plancast.weather.visualcrossing.api-key:}") String visualCrossingApiKey
 	) {
 		WeatherProvider failover = new FailoverWeatherProvider(List.of(
-			new OpenMeteoWeatherAdapter(),
-			new OpenWeatherMapWeatherAdapter(openWeatherMapApiKey),
-			new VisualCrossingWeatherAdapter(visualCrossingApiKey)
+			new OpenMeteoWeatherAdapter(restClients),
+			new OpenWeatherMapWeatherAdapter(openWeatherMapApiKey, restClients),
+			new VisualCrossingWeatherAdapter(visualCrossingApiKey, restClients)
 		));
 		return new CachingWeatherProvider(failover, weatherCache);
 	}

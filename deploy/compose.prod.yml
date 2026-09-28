@@ -26,6 +26,7 @@ services:
       PLANCAST_PUBLIC_SPA_BASE_URL: ${PLANCAST_PUBLIC_SPA_BASE_URL:?set PLANCAST_PUBLIC_SPA_BASE_URL to https://<host>}
       OPENWEATHERMAP_API_KEY: ${OPENWEATHERMAP_API_KEY:-}
       VISUALCROSSING_API_KEY: ${VISUALCROSSING_API_KEY:-}
+      PLANCAST_HTTP_TIMEOUT: ${PLANCAST_HTTP_TIMEOUT:-10s}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health"]
       interval: 10s
@@ -39,6 +40,7 @@ services:
       context: ${FRONTEND_CONTEXT:-../../tadc-2026-frontend}
       args:
         VITE_API_BASE_URL: ""
+        VITE_HTTP_TIMEOUT_MS: ${VITE_HTTP_TIMEOUT_MS:-10000}
         NGINX_CONF: nginx.prod.conf
     restart: unless-stopped
     ports:

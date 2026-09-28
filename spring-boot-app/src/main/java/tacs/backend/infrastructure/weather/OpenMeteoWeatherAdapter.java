@@ -16,6 +16,7 @@ import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
 import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.http.RestClientFactory;
 
 public class OpenMeteoWeatherAdapter implements WeatherProvider {
 
@@ -24,8 +25,8 @@ public class OpenMeteoWeatherAdapter implements WeatherProvider {
 
 	private final RestClient restClient;
 
-	public OpenMeteoWeatherAdapter() {
-		this(RestClient.builder().baseUrl("https://api.open-meteo.com").build());
+	public OpenMeteoWeatherAdapter(RestClientFactory restClients) {
+		this(restClients.create("https://api.open-meteo.com"));
 	}
 
 	OpenMeteoWeatherAdapter(RestClient restClient) {

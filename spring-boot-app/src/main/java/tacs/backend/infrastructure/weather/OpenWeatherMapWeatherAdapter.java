@@ -16,14 +16,15 @@ import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
 import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.http.RestClientFactory;
 
 public class OpenWeatherMapWeatherAdapter implements WeatherProvider {
 
 	private final RestClient restClient;
 	private final String apiKey;
 
-	public OpenWeatherMapWeatherAdapter(String apiKey) {
-		this(RestClient.builder().baseUrl("https://api.openweathermap.org").build(), apiKey);
+	public OpenWeatherMapWeatherAdapter(String apiKey, RestClientFactory restClients) {
+		this(restClients.create("https://api.openweathermap.org"), apiKey);
 	}
 
 	OpenWeatherMapWeatherAdapter(RestClient restClient, String apiKey) {

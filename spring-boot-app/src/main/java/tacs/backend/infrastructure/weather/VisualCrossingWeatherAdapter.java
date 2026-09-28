@@ -16,6 +16,7 @@ import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
 import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.http.RestClientFactory;
 
 public class VisualCrossingWeatherAdapter implements WeatherProvider {
 
@@ -25,8 +26,8 @@ public class VisualCrossingWeatherAdapter implements WeatherProvider {
 	private final RestClient restClient;
 	private final String apiKey;
 
-	public VisualCrossingWeatherAdapter(String apiKey) {
-		this(RestClient.builder().baseUrl("https://weather.visualcrossing.com").build(), apiKey);
+	public VisualCrossingWeatherAdapter(String apiKey, RestClientFactory restClients) {
+		this(restClients.create("https://weather.visualcrossing.com"), apiKey);
 	}
 
 	VisualCrossingWeatherAdapter(RestClient restClient, String apiKey) {
