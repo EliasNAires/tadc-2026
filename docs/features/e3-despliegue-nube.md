@@ -87,8 +87,8 @@ En local, `docker compose -f compose.local.yml` levanta Nginx + API + `mongo:7.0
 | `MONGODB_URI` | connection string Atlas (user, password, db, TLS) |
 | `PLANCAST_JWT_SECRET` | HS256 ≥ 32 caracteres; sin default |
 | `SERVER_PORT` | `8080` (interno; Nginx publica 80/443) |
-| `PLANCAST_BOOTSTRAP_ADMIN_ENABLED` | `false` salvo primer arranque documentado |
-| `PLANCAST_BOOTSTRAP_ADMIN_PASSWORD` | solo si el bootstrap está on |
+| `PLANCAST_BOOTSTRAP_ADMIN_ENABLED` | `false` salvo primer arranque documentado. **Azure (vigente): `true`** (ver § D.6) |
+| `PLANCAST_BOOTSTRAP_ADMIN_PASSWORD` | solo si el bootstrap está on. Azure: definida en el `.env` de la VM |
 | `PLANCAST_TELEGRAM_BOT_TOKEN` | F-018; vacío = bot apagado (las tres vacías) |
 | `PLANCAST_TELEGRAM_WEBHOOK_URL` | `https://<host-publico>/api/telegram/webhook` |
 | `PLANCAST_TELEGRAM_WEBHOOK_SECRET` | F-018 |
@@ -445,7 +445,11 @@ cd ~/plancast/tadc-2026/deploy
 docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --no-build
 ```
 
-Comprobar: `https://<HOST>/`, `GET https://<HOST>/actuator/health` 200, login contra `/api`. `docker ps` debe mostrar los cuatro contenedores (`api`, `nginx`, `cloudflared`, `autoheal`) `healthy`. Primer ADMIN: `PLANCAST_BOOTSTRAP_ADMIN_ENABLED=true` solo en el primer arranque. Memoria: `free -h`, `docker stats`. Si hay OOM (`dmesg | grep -i kill`), bajar `-Xmx` vía `API_JAVA_OPTS`.
+Comprobar: `https://<HOST>/`, `GET https://<HOST>/actuator/health` 200, login contra `/api`. `docker ps` debe mostrar los cuatro contenedores (`api`, `nginx`, `cloudflared`, `autoheal`) `healthy`. Primer ADMIN: `PLANCAST_BOOTSTRAP_ADMIN_ENABLED=true` solo en el primer arranque.
+
+**Estado actual en `tp-vm`: el bootstrap quedó en `true`** (`PLANCAST_BOOTSTRAP_ADMIN_ENABLED=true`, contraseña en `PLANCAST_BOOTSTRAP_ADMIN_PASSWORD` del `.env` de la VM). El admin `admin@plancast.demo` no existía y se creó con el arranque del 2026-09-28. Mientras siga en `true`, cada arranque de `api` lo recrea si falta o lo promueve a ADMIN si perdió el rol. No le cambia la contraseña si ya existe. Para apagarlo: `ENABLED=false`, `PASSWORD` vacío y repetir el `up -d --no-build`.
+
+Memoria: `free -h`, `docker stats`. Si hay OOM (`dmesg | grep -i kill`), bajar `-Xmx` vía `API_JAVA_OPTS`.
 
 #### D.7 Actualizar, rollback y load test
 
