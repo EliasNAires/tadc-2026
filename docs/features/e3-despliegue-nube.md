@@ -419,15 +419,18 @@ Se usa el túnel **`oneprofile`** (`5104cc4b-7bd7-4b2a-ac98-aa9d98b55ac9`), que 
 Con 1 GiB, Maven + npm no entran en la VM. Buildear en una PC x64, desde la carpeta que contiene ambos repos:
 
 ```bash
-TAG=20260926-1
+TAG=20260929-1
 docker build --platform linux/amd64 -t plancast-api:$TAG tadc-2026/spring-boot-app
 docker build --platform linux/amd64 \
   --build-arg VITE_API_BASE_URL= --build-arg NGINX_CONF=nginx.local.conf \
+  --build-arg VITE_CARTO_API_KEY=<key de deploy/.env> \
   -t plancast-nginx:$TAG tadc-2026-frontend
 
 docker save plancast-api:$TAG plancast-nginx:$TAG | gzip \
   | ssh azureuser@<IP_ESTATICA> 'gunzip | docker load'
 ```
+
+`VITE_CARTO_API_KEY` (tiles del mapa sin marca de agua) es de **build**: Vite la embebe en el bundle, así que cambiarla solo en el `.env` de la VM no alcanza; hay que rebuildear `plancast-nginx`. Se guarda igual en el `.env` de la VM para que un `--build` ahí la tome.
 
 #### D.6 `.env` y arranque
 
@@ -435,8 +438,9 @@ En `deploy/.env`, además de lo de § B.5 (`PLANCAST_PUBLIC_SPA_BASE_URL` y `PLA
 
 ```
 CLOUDFLARE_TUNNEL_TOKEN=...
-API_IMAGE_TAG=20260926-1
-NGINX_IMAGE_TAG=20260926-1
+API_IMAGE_TAG=20260929-1
+NGINX_IMAGE_TAG=20260929-1
+VITE_CARTO_API_KEY=...   # la misma usada en el build de § D.5
 # API_JAVA_OPTS=...   solo si se cambia el tamaño de la VM
 ```
 

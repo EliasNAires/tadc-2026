@@ -51,13 +51,14 @@ Paso a paso completo: feature § D. Resumen:
 
 ```bash
 # PC (x64), desde la carpeta que contiene ambos repos
-TAG=20260926-1
+TAG=20260929-1
 docker build --platform linux/amd64 -t plancast-api:$TAG tadc-2026/spring-boot-app
 docker build --platform linux/amd64 --build-arg VITE_API_BASE_URL= --build-arg NGINX_CONF=nginx.local.conf \
-  -t plancast-nginx:$TAG tadc-2026-frontend
+  --build-arg VITE_CARTO_API_KEY=<key de deploy/.env> -t plancast-nginx:$TAG tadc-2026-frontend
 docker save plancast-api:$TAG plancast-nginx:$TAG | gzip | ssh azureuser@<IP> 'gunzip | docker load'
 
-# VM: .env con CLOUDFLARE_TUNNEL_TOKEN, API_IMAGE_TAG / NGINX_IMAGE_TAG = $TAG, MONGODB_URI de Atlas
+# VM: .env con CLOUDFLARE_TUNNEL_TOKEN, API_IMAGE_TAG / NGINX_IMAGE_TAG = $TAG, MONGODB_URI de Atlas, VITE_CARTO_API_KEY
+# (es de build: Vite la embebe en el bundle; cambiarla = rebuildear plancast-nginx)
 cd ~/plancast/tadc-2026/deploy
 docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --no-build
 ```
