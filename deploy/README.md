@@ -65,6 +65,8 @@ docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --
 
 Rollback: volver `API_IMAGE_TAG` / `NGINX_IMAGE_TAG` al tag anterior y repetir el `up -d --no-build`.
 
+**Pasar una actualización a producción** (pull en la VM, build, envío, `.env`, verificación, rollback): [`ACTUALIZAR.md`](ACTUALIZAR.md).
+
 ## Oracle Cloud Always Free (alternativa, ADR-043)
 
 Objetivo: VM **always-on** para que el monitor (cada 10 min) y el webhook de Telegram no se duerman. No usar Render/Koyeb free.

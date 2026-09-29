@@ -457,7 +457,7 @@ Memoria: `free -h`, `docker stats`. Si hay OOM (`dmesg | grep -i kill`), bajar `
 
 #### D.7 Actualizar, rollback y load test
 
-Nueva versión: nuevo `TAG` en § D.5, actualizar `API_IMAGE_TAG` / `NGINX_IMAGE_TAG` en `.env` y repetir el `up -d --no-build`. Rollback: volver los tags al anterior (las imágenes viejas quedan en la VM hasta `docker image prune`). Load test: § B.8 contra `https://<HOST>`, con carga moderada (1 GiB y rate limiting de Cloudflare).
+Nueva versión: paso a paso en [`deploy/ACTUALIZAR.md`](../../deploy/ACTUALIZAR.md) (pull en la VM con `ssh -A`, build con nuevo `TAG` como en § D.5, `docker load`, tags en `.env`, `up -d --no-build`). Rollback: volver los tags al anterior (las imágenes viejas quedan en la VM hasta `docker image prune`). Load test: § B.8 contra `https://<HOST>`, con carga moderada (1 GiB y rate limiting de Cloudflare).
 
 ## Contratos API
 
