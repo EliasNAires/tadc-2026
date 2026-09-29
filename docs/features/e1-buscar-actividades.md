@@ -31,6 +31,13 @@ Listado paginado y autenticado de actividades disponibles con filtros opcionales
 - [x] Cada ítem expone `externalId` y badge-compatible `status`
 - [x] Respuesta vacía → 200 con array vacío, no 404
 - [ ] `ActivitySummaryResponse` expone `activityType` y `organizerUsername` (hoy no vienen; `ActivityCard` ya tiene las props listas pero quedan sin mostrar) — **coordinar con F-015**, que tiene el mismo hueco en `MyActivityItemResponse`; resolver los dos listados juntos para no dejarlos inconsistentes entre sí
+- [x] Cada acción del usuario sobre los filtros (pill de tipo, Buscar, Limpiar, Anterior/Siguiente) dispara exactamente una búsqueda, derivada del estado; los handlers no llaman a la API directamente
+- [x] Una respuesta de una búsqueda anterior no pisa los resultados de una búsqueda más nueva (sin race condition)
+- [x] Reglas de los filtros: un pill de tipo busca al instante aplicando también lo escrito en ubicación y fecha (como antes del refactor); "Buscar" (botón o Enter) aplica ubicación y fecha; cambiar de tipo o buscar vuelve a la página 0; Anterior/Siguiente recorren la búsqueda aplicada sin tomar borradores sin aplicar; "Limpiar" resetea todo y vuelve a la página 0
+- [x] Tests de frontend de los filtros de Explorar (tipo, ubicación, fecha, limpiar, paginación, estado vacío y error)
+- [x] Los pills exponen su selección con `aria-pressed` (accesibilidad; sin cambio visual)
+- [x] Paginación: oculta si el resultado entra en una sola página; "Anterior" deshabilitado en la primera y "Siguiente" en la última; texto "Página X de Y"
+- [x] Mientras busca: se muestra "Cargando…" y "Buscar" queda deshabilitado; un error previo se limpia al iniciar una búsqueda nueva
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -82,12 +89,99 @@ Orden default: `scheduledAt` ascendente.
 **When** `GET /api/activities`
 **Then** 401
 
+### Casos de UI — `ExplorePage` (tests de frontend, `searchActivities` mockeado)
+
+### Explorar_cargaInicial — happy
+
+**Given** el usuario autenticado entra a `/`
+**When** se monta `ExplorePage`
+**Then** una sola llamada a `searchActivities` sin filtros y `page` 0; se listan los ítems devueltos
+
+### Explorar_pillTipo — happy
+
+**Given** la carga inicial terminó
+**When** el usuario toca el pill "Techada"
+**Then** exactamente una llamada nueva con `type` `TECHADA` y `page` 0; el pill "Techada" queda con `aria-pressed=true` y "Todos" con `aria-pressed=false`
+
+### Explorar_pillConBorrador — happy
+
+**Given** el usuario escribió "Palermo" en ubicación sin tocar "Buscar"
+**When** toca el pill "Techada"
+**Then** exactamente una búsqueda con `type` `TECHADA`, `location` "Palermo" y `page` 0
+
+### Explorar_ubicacionYFechaAlBuscar — happy
+
+**Given** la carga inicial terminó
+**When** el usuario escribe una ubicación y elige una fecha, sin tocar "Buscar"
+**Then** no hay llamadas nuevas; al tocar "Buscar", exactamente una llamada con esa `location`, esa `date` y `page` 0
+
+### Explorar_enterBusca — happy
+
+**Given** el usuario escribió una ubicación
+**When** presiona Enter en el input
+**Then** una búsqueda con esa `location` y `page` 0
+
+### Explorar_limpiar — happy
+
+**Given** hay filtros aplicados
+**When** el usuario toca "Limpiar"
+**Then** los inputs de ubicación y fecha quedan vacíos, el pill "Todos" queda con `aria-pressed=true` y hay exactamente una llamada sin filtros y `page` 0
+
+### Explorar_paginacion — happy
+
+**Given** el resultado tiene más de una página
+**When** el usuario toca "Siguiente" y después "Anterior"
+**Then** una llamada con `page` 1 y otra con `page` 0, en ese orden
+
+### Explorar_cambioDeFiltroVuelveAPagina0 — happy
+
+**Given** el usuario está en la página 2 (`page` 1) de un resultado de varias páginas
+**When** toca un pill, o toca "Buscar"
+**Then** la búsqueda sale con `page` 0
+
+### Explorar_paginacionNoTomaBorradores — happy
+
+**Given** hay varias páginas y el usuario escribió en ubicación sin tocar "Buscar"
+**When** toca "Siguiente"
+**Then** la búsqueda usa la ubicación aplicada (no el borrador) y `page` 1
+
+### Explorar_paginacionLimites — happy
+
+**Given** un resultado de una sola página
+**Then** la paginación no se muestra
+
+**Given** un resultado de varias páginas
+**Then** en la primera página "Anterior" está deshabilitado, en la última "Siguiente" está deshabilitado, y se muestra "Página X de Y"
+
+### Explorar_respuestaViejaNoPisa — edge
+
+**Given** el usuario toca "Techada" y enseguida "Mixta"
+**When** la respuesta de "Techada" llega después que la de "Mixta"
+**Then** se muestran los resultados de "Mixta"; la respuesta vieja se descarta
+
+### Explorar_vacioYError — error
+
+**Given** `searchActivities` devuelve `items` vacío, o falla
+**When** termina la búsqueda
+**Then** se muestra "No hay actividades para esos filtros." o el mensaje de error, respectivamente
+
+### Explorar_cargando — happy
+
+**Given** una búsqueda en curso
+**Then** se ve "Cargando…" y "Buscar" está deshabilitado
+
+### Explorar_errorSeLimpia — happy
+
+**Given** se mostró un error de búsqueda
+**When** una búsqueda nueva responde bien
+**Then** el mensaje de error desaparece y se listan los resultados
+
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/` |
-| Componentes | Filtros por pills de tipo + ubicación/fecha (`ExplorePage`), lista de `ActivityCard`, paginación Anterior / Siguiente (FED-029); botón Buscar |
+| Componentes | Filtros por pills de tipo + ubicación/fecha (`ExplorePage`), lista de `ActivityCard`, paginación Anterior / Siguiente (FED-029); botón Buscar. `ExplorePage` mantiene un estado único de filtros aplicados `{ type, location, date, page }` más borradores para ubicación y fecha; un solo `useEffect` busca cuando cambian los filtros aplicados |
 | API consumida | `GET /api/activities?...` |
 
 ### Pendiente UI (React)
@@ -113,6 +207,16 @@ Lectura de `activities`; conteo `participants.length` para cupo.
 - 2026-08-29: agregados tests de `ActivityFeaturesControllerTest` que faltaban para los CA ya tildados: filtro `location`, filtro `date`, paginación real (`page`/`size`) y 400 por query inválida.
 - 2026-09-14: implementada la paginación real en `ExplorePage.tsx` (FED-029) — botones Anterior/Siguiente cableados a `page`/`size`, ocultos si el resultado entra en una sola página, mismo patrón ya usado en Admin usuarios.
 - 2026-09-14 (revisión): `ActivitySummaryResponse` no incluye `activityType` ni `organizerUsername` — `ActivityCard` (componente compartido con F-015) ya tiene las props listas para mostrarlos (pill de tipo, "Organizado por…") pero nunca los recibe en Explorar; no rompe nada, solo quedan sin mostrarse. `MyActivityItemResponse` (F-015) tiene el mismo hueco — quedó como CA sin tildar arriba, a resolver coordinado entre F-006 y F-015 (mismo mapper/criterio en los dos DTOs para no dejarlos inconsistentes).
+- 2026-09-29 (implementado — devolución Entrega 2; tests en `ExplorePage.test.tsx`, uno por cada caso de UI de arriba; el de race condition falla contra la versión anterior del componente y pasa con la nueva): en `ExplorePage.tsx` cada pill de tipo hacía `setType(val)` y además `void load({ type: val, ... })`, y "Limpiar" hacía 3 `setState` y además `load(...)`. `load()` recibía los valores nuevos por parámetro porque `setState` no actualiza el estado hasta el próximo render (stale closure): el dato viajaba duplicado (estado + argumento), cada handler tenía que acordarse de las dos cosas y quedaba una race condition (dos clicks rápidos disparan dos requests y la respuesta vieja puede pisar a la nueva).
+  - **Solución elegida:** estado `filters` = filtros aplicados `{ type, location, date, page }` + borradores locales para ubicación y fecha. Cada handler hace un único `setFilters`; un único `useEffect([filters])` llama a `searchActivities`, con un flag `cancelled` en el cleanup (mismo patrón que `JoinActivityPage.tsx`) para descartar respuestas viejas. Desaparecen los parámetros-override de `load()`, el `eslint-disable` de la carga inicial y los `void`.
+  - **Por qué se quitan los `void`:** marcan una promesa ignorada a propósito (estilo de la regla `no-floating-promises` de typescript-eslint), pero el proyecto usa oxlint sin esa regla y la búsqueda atrapa sus errores con try/catch, así que la promesa nunca rechaza: eran ruido.
+  - **Alternativa descartada:** búsqueda "en vivo" (`useEffect` por campo + debounce en ubicación, sin botón Buscar). Cambia la UX respecto del wireframe/FED-029, necesita debounce y resetear la página con dos efectos es fuente de doble fetch.
+  - **Alternativa a futuro:** react-query, sugerida por el profesor. No se implementa en este fix porque es una decisión de toda la SPA; queda documentada en FED-031 con lo que implicaría. El estado `filters` de la solución A queda como `queryKey` natural si se adopta.
+  - **Hallazgo de revisión (implementado; 17 tests en `ExplorePage.test.tsx`):**
+    - El refactor hacía que el pill ignorara el borrador de ubicación/fecha, a diferencia del comportamiento previo: la pantalla podía mostrar en el input un filtro que no se estaba aplicando. Se decide que el pill aplique también los borradores (un solo `setFilters` con `type`, `location`, `date` y `page` 0).
+    - La paginación sigue usando **solo** los filtros aplicados, a propósito: en el código viejo tomaba lo escrito en los inputs, así que cambiar el texto y tocar "Siguiente" mostraba la página 2 de otra búsqueda. Eso se considera un bug y no se preserva.
+    - Se agrega `aria-pressed` a los pills.
+    - Seis líneas del componente se podían romper sin que fallara ningún test (reset de página en pill y en Buscar, `setError(null)`, `disabled={loading}`, condición `totalPages > 1`, límite de "Siguiente"); se agregan los casos de UI de arriba para cubrirlas.
 
 ## Trazabilidad
 

@@ -410,3 +410,24 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Decisión:** Debajo del resumen, grid de dos columnas: **Actividades por estado** a la izquierda (toda la altura). A la derecha, **Notificaciones** (1/3) y **Clima** (2/3). En Clima, el tile muestra el **total**; debajo, lista: **Desde caché** (= total − suma de proveedores), **Open-Meteo**, **OpenWeatherMap**, **Visual Crossing**.
 - **Trazabilidad:** F-017, F-008; ADR-020.
 - **Alternativas descartadas:** Un solo número de “consultas de clima”; ocultar nombres de proveedores en admin (sí se ocultan en el detalle de actividad).
+
+---
+
+## FED-031 — Manejo de requests con react-query (propuesta futura, no implementada)
+
+- **Fecha:** 2026-09-29
+- **Estado:** propuesta — no implementar todavía
+- **Pantallas afectadas:** todas las de la SPA React que hacen fetch (Explorar, Mis actividades, detalle de actividad, votación, notificaciones, admin). Primer candidato: Explorar (`index.html`).
+- **Contexto:** En la devolución de la Entrega 2 el profesor sugirió usar una librería de manejo de requests (react-query / TanStack Query, o RTK Query). Hoy cada página maneja a mano loading/error/data con `useState` + `try/catch/finally`, código repetido y propenso a errores (dónde se resetea el estado, qué pasa si alguien se olvida el `finally`). Además no hay caché: volver a una sección re-fetchea todo y muestra loader, algo que en la nube (latencia real) se va a notar más que en local. En la pantalla Explorar (F-006 — Buscar actividades) se resolvió primero el problema puntual (`setState` + `load()` duplicados en cada click, race condition entre requests) con un estado de “filtros aplicados” y un único `useEffect`, sin agregar dependencias. Ese diseño deja `filters` como clave natural para una futura query.
+- **Decisión:** Documentar la intención de adoptar react-query en un refactor posterior, a nivel de toda la SPA. No se implementa ahora.
+- **Qué implicaría adoptarla (para quien haga el refactor):**
+  - Agregar la dependencia `@tanstack/react-query` y un `QueryClientProvider` en la raíz de la app (`main.tsx` / `App.tsx`).
+  - Reemplazar en cada página el patrón `useState(loading/error/data)` + `useEffect` + `try/catch` por `useQuery` (lecturas) y `useMutation` (join/leave, votar, crear actividad, marcar notificaciones), invalidando las queries afectadas después de cada mutación.
+  - Explorar: `useQuery({ queryKey: ['activities', filters], queryFn: () => searchActivities(filters) })`; la cancelación de requests viejas y el loading/error salen de la librería.
+  - Definir política de caché (`staleTime` / `gcTime`) y si se hace refetch en segundo plano mostrando la data cacheada con un indicador de actualización.
+  - Revisar los tests: envolver los componentes en un `QueryClientProvider` de test (`retry: false`).
+  - Es una decisión de todo el equipo: adoptarla en una sola página deja la SPA inconsistente.
+- **Trazabilidad:** devolución de la Entrega 2 (recomendación del profesor); F-006 (primer candidato, ver nota técnica 2026-09-29); ADR-010 (stack React + Vite + shadcn).
+- **Alternativas descartadas por ahora:**
+  - Adoptarla solo en Explorar como parte del fix de F-006: deja la SPA inconsistente y es una decisión de equipo, no de una feature.
+  - RTK Query: requiere Redux Toolkit, que el proyecto no usa.
