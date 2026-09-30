@@ -32,6 +32,7 @@ Bootstrap del frontend productivo: React 18+, Vite, shadcn/ui, React Router, cli
 - [x] Interceptor agrega `Authorization: Bearer` cuando hay token
 - [x] 401 global redirige a `/login`
 - [x] Estética alineada a tokens de `docs/frontend/design/styles/main.css`
+- [ ] Redirigir a pagina de inicio si un usuario ya logeado entra a `/login` 
 
 ## Backend (Java 21 / Spring Boot)
 
