@@ -73,6 +73,8 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-021 | [e3-retencion-observaciones.md](e3-retencion-observaciones.md) | 3 | Ready | TTL 90 días de observaciones; contador acumulado (ADR-046) |
 | F-022 | [e3-log-errores-no-anticipados.md](e3-log-errores-no-anticipados.md) | 3 | Ready | Log del `500 INTERNAL_ERROR` |
 | F-023 | [e3-prettier-frontend.md](e3-prettier-frontend.md) | 3 | Done | Prettier en `tadc-2026-frontend` (FED-033) |
+| F-024 | [e3-log-errores-cliente.md](e3-log-errores-cliente.md) | 3 | Done | `WARN` en los handlers 4xx de `GlobalExceptionHandler` |
+| F-025 | [e3-access-log-trace-id.md](e3-access-log-trace-id.md) | 3 | Done | Access log + `traceId` por request (MDC y `X-Trace-Id`) |
 
 ## Orden de implementación
 
@@ -115,6 +117,8 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 | 21 | **F-021** Retención clima | TTL de observaciones y contador que no baja (ADR-046); después de F-017 |
 | 22 | **F-022** Log de 500 | `handleUnexpected` deja stack en el log y el body sigue genérico |
 | 23 | **F-023** Prettier | Config y scripts de formato en el frontend; pasada en commit propio |
+| 24 | **F-024** Log 4xx | `WARN` sin stack en los handlers de errores anticipados; después de F-022 |
+| 25 | **F-025** Access log + traceId | Filtro que correlaciona todos los logs de una request |
 
 ```mermaid
 flowchart TB
@@ -147,11 +151,14 @@ flowchart TB
     F014 --> F018[F-018 Telegram]
     F022[F-022 Log 500]
     F023[F-023 Prettier]
+    F022 --> F024[F-024 Log 4xx]
+    F025[F-025 Access log + traceId]
   end
 
   F008 --> F009
   F007 --> F015
   F001 --> F022
+  F001 --> F025
   F009 --> F023
   E1 --> E2 --> E3
 ```
