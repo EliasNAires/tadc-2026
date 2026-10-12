@@ -2,7 +2,7 @@
 
 - **ID:** F-027
 - **Entrega:** 3
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** todos los que la SPA consume (HU-01–14, F-019, F-020) — sin cambios de comportamiento de negocio; cambia cómo la SPA pide, cachea y refresca datos (devolución del profesor)
 - **ADR relacionados:** ADR-010, ADR-020, ADR-041; FED-031
 
@@ -44,12 +44,26 @@ La SPA deja de manejar a mano `loading` / `error` / `data` con `useState`, `useE
   | `markNotificationAsRead`, `markNotificationsAsReadBulk` | `['me', 'notifications']` |
   | `assignUserRole` | `['admin', 'users']` |
 
-- Migrar a esos hooks: `ExplorePage`, `MyActivitiesPage`, `JoinActivityPage`, `EditActivityPage`, `useActivityDetail` (detalle de actividad), `VotingPage`, `NotificationContext` / `NotificationsPage`, `AdminStatsTab`, `AdminUsersTab`, y el submit de `CreateActivityPage`, `LoginPage` y `RegisterPage`
+- Migrar a esos hooks: `ExplorePage`, `MyActivitiesPage`, `JoinActivityPage`, `EditActivityPage`, `useActivityDetail` (detalle de actividad), `VotingPage`, `NotificationContext` / `NotificationsPage`, `AdminStatsTab`, `AdminUsersTab`, y el submit de `CreateActivityPage` (alta y edición, que invalidan listados). Login y registro siguen con el submit de react-hook-form (F-026): no leen datos cacheados ni invalidan nada
 - Política de caché por defecto: `staleTime` 30 s, `gcTime` 5 min, `refetchOnWindowFocus: true`, `retry: 1` y sin reintento ante respuestas 4xx
 - Excepción de caché: pronóstico con `staleTime` 10 min (el backend ya cachea 1 h, ADR-020)
-- Notificaciones: `useUnreadCount` con `refetchInterval: 30_000` siempre que haya sesión; la lista solo se pide con la bandeja montada (`enabled`). Reemplaza el `setInterval` y los listeners de `focus` / `visibilitychange` de `NotificationContext`
+- Notificaciones: `useUnreadCount` con `refetchInterval: 30_000` siempre que haya sesión; la lista solo se pide con la bandeja montada (`enabled`) y, mientras está montada, también se refresca cada 30 s como hoy. Reemplaza el `setInterval` y los listeners de `focus` / `visibilitychange` de `NotificationContext`
 - Paginación de Explorar y de `/admin/users` con `placeholderData: keepPreviousData`: al cambiar de página se sigue viendo la anterior hasta que llega la nueva
 - Indicador “Actualizando…” chico (sin bloquear la pantalla) cuando `isFetching && !isPending`; loader o skeleton solo cuando `isPending` (no hay nada en caché)
+- El indicador va pegado al bloque cuyos datos pueden cambiar por acciones de otros usuarios, no en un lugar fijo de la app:
+
+  | Pantalla | Ubicación |
+  |----------|-----------|
+  | Explorar | A la derecha de la barra de filtros, antes de “Limpiar” / “Buscar” |
+  | Mis actividades | A la derecha de la barra de filtros de rol y estado |
+  | Detalle de actividad | En `ActivityHero`, junto al estado (solo la query de la actividad) |
+  | Votación | Junto al título del bloque de resultados |
+  | Notificaciones | A la derecha de las pestañas “No vistas” / “Vistas” |
+  | Admin usuarios | En lugar de “N personas registradas” mientras refresca |
+  | Admin estadísticas | Arriba de las métricas, donde hoy está “Cargando métricas…” |
+
+- Sin indicador: editar actividad (formulario), unirse por link (pantalla de paso), badge del header (refresca cada 30 s) y submits (ya deshabilitan el botón)
+- Componente `RefreshingIndicator`: `Loader2` con `animate-spin` + “Actualizando…” en `text-xs text-muted-foreground`, con `role="status"`. Cuando no está activo queda `invisible` (ocupa su lugar) para que la barra no se mueva
 - `queryClient.clear()` en `login` y `logout` de `AuthProvider`, para que un usuario nunca vea datos cacheados de otro
 - Helper de tests `renderWithProviders` en `src/test/` que crea un `QueryClient` nuevo por test con `retry: false`
 
@@ -63,20 +77,21 @@ La SPA deja de manejar a mano `loading` / `error` / `data` con `useState`, `useE
 
 ## Criterios de aceptación
 
-- [ ] `@tanstack/react-query` figura en `dependencies` con versión fija en `package-lock.json`
-- [ ] Ninguna página ni hook de `src/` usa `useEffect` para pedir datos al API: todas las lecturas pasan por `useQuery`
-- [ ] Desaparecen las banderas `let cancelled` y los `useState` de `loading` / `error` de las lecturas migradas
-- [ ] Volver a una pantalla ya visitada muestra los datos cacheados sin el loader de pantalla completa y dispara un refetch en segundo plano si pasaron más de 30 s
-- [ ] Durante ese refetch se ve “Actualizando…” y los datos anteriores siguen visibles
-- [ ] Sumarse, bajarse o cancelar en el detalle actualiza el detalle, Explorar y Mis actividades sin recargar la página
-- [ ] Votar actualiza el detalle y los resultados de la votación
-- [ ] Marcar notificaciones como leídas actualiza la bandeja y el badge del header
-- [ ] El badge del header se actualiza solo cada 30 s y al volver a la pestaña
-- [ ] Cerrar sesión e ingresar con otro usuario no muestra datos del anterior
-- [ ] Un 403 `ADMIN_REQUIRED` en admin sigue mostrando `AdminForbidden` y no se reintenta
-- [ ] Un error de red o 5xx se reintenta una vez y después muestra el mismo mensaje que hoy
-- [ ] Los tests existentes pasan usando `renderWithProviders`; se suman los casos de abajo
-- [ ] `npm run lint`, `npm run build`, `npm run test:run` y `npm run format:check` terminan con exit code 0
+- [x] `@tanstack/react-query` figura en `dependencies` con versión fija en `package-lock.json`
+- [x] Ninguna página ni hook de `src/` usa `useEffect` para pedir datos al API: todas las lecturas pasan por `useQuery`
+- [x] Desaparecen las banderas `let cancelled` y los `useState` de `loading` / `error` de las lecturas migradas
+- [x] Volver a una pantalla ya visitada muestra los datos cacheados sin el loader de pantalla completa y dispara un refetch en segundo plano si pasaron más de 30 s
+- [x] Durante ese refetch se ve “Actualizando…” en la ubicación definida para esa pantalla y los datos anteriores siguen visibles
+- [x] Un refetch en segundo plano no pisa lo que el usuario está escribiendo en editar actividad
+- [x] Sumarse, bajarse o cancelar en el detalle actualiza el detalle, Explorar y Mis actividades sin recargar la página
+- [x] Votar actualiza el detalle y los resultados de la votación
+- [x] Marcar notificaciones como leídas actualiza la bandeja y el badge del header
+- [x] El badge del header se actualiza solo cada 30 s y al volver a la pestaña
+- [x] Cerrar sesión e ingresar con otro usuario no muestra datos del anterior
+- [x] Un 403 `ADMIN_REQUIRED` en admin sigue mostrando `AdminForbidden` y no se reintenta
+- [x] Un error de red o 5xx se reintenta una vez y después muestra el mismo mensaje que hoy
+- [x] Los tests existentes pasan usando `renderWithProviders`; se suman los casos de abajo
+- [x] `npm run lint`, `npm run build`, `npm run test:run` y `npm run format:check` terminan con exit code 0
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -180,7 +195,7 @@ Un bloque = un test de componente (Vitest + Testing Library) con `renderWithProv
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | Todas las que piden datos: `/`, `/activities/:externalId`, `/activities/:externalId/edit`, `/activities/:externalId/join`, `/votings/:externalId`, `/me/activities`, `/me/notifications`, `/admin`, `/admin/users` |
-| Componentes | `QueryClientProvider` en `main.tsx`; hooks en `src/hooks/queries/`; indicador “Actualizando…” reutilizable; `NotificationContext` se reduce a lo que no es request (pestaña activa, selección) o se reemplaza por los hooks |
+| Componentes | `QueryClientProvider` en `main.tsx`; hooks en `src/hooks/queries/`; `RefreshingIndicator` reutilizable (ubicación por pantalla en Alcance); `NotificationContext` se reduce a lo que no es request (pestaña activa, selección) o se reemplaza por los hooks |
 | API consumida | Sin cambios — las mismas funciones de `src/lib/api.ts`, con `Authorization: Bearer` desde el interceptor de `apiClient` |
 | Dependencia nueva | `@tanstack/react-query` |
 | Wireframe | Sin cambios visuales salvo el indicador de refresco |
@@ -214,8 +229,9 @@ No toca colecciones.
 
 ## Notas técnicas
 
-- Orden sugerido, un commit por paso: (1) provider, `queryClient`, `queryKeys`, `renderWithProviders` y limpieza en login/logout; (2) Explorar; (3) Mis actividades y join; (4) detalle y editar; (5) votación; (6) notificaciones; (7) admin; (8) submits de alta, login y registro con `useMutation`. Hasta el último paso conviven ambos estilos; la feature se cierra cuando no queda ninguna lectura con `useEffect`.
+- Orden sugerido, un commit por paso: (1) provider, `queryClient`, `queryKeys`, `renderWithProviders` y limpieza en login/logout; (2) Explorar; (3) Mis actividades y join; (4) detalle y editar; (5) votación; (6) notificaciones; (7) admin; (8) submit de alta y edición con `useMutation`. Hasta el último paso conviven ambos estilos; la feature se cierra cuando no queda ninguna lectura con `useEffect`.
 - Detalle: actividad, pronóstico y votación abierta pasan a ser tres queries independientes. Si falla el pronóstico, la actividad igual se muestra (hoy pasa lo mismo con los `try` separados de `useActivityDetail`). El pronóstico y la votación abierta se piden con `enabled: Boolean(activity)`.
+- Editar actividad: la query que carga el formulario usa `refetchOnMount: 'always'` (siempre la versión actual al entrar, aunque haya caché del detalle), `staleTime: Infinity` y `refetchOnWindowFocus: false`. El form se muestra recién con `isFetchedAfterMount`, así nunca arranca con datos viejos y ningún refetch posterior lo reinicia.
 - `currentUserId` hoy está en las dependencias del effect del detalle para volver a pedir al cambiar de usuario; con `queryClient.clear()` en login/logout eso ya no hace falta en la clave.
 - `ALREADY_PARTICIPATING` y `PARTICIPATION_NOT_FOUND` se siguen tratando como éxito en join/leave: el `onError` de la mutación invalida el detalle igual que el `onSuccess`.
 - `getOpenVoting` devuelve `null` cuando no hay votación; una query puede tener `null` como dato, no hace falta tratarlo como error.

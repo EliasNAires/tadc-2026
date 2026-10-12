@@ -413,13 +413,13 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 
 ---
 
-## FED-031 — Manejo de requests con react-query (propuesta futura, no implementada)
+## FED-031 — Manejo de requests con react-query
 
 - **Fecha:** 2026-09-29
 - **Estado:** aceptada — se implementa en F-027
 - **Pantallas afectadas:** todas las de la SPA React que hacen fetch (Explorar, Mis actividades, detalle de actividad, votación, notificaciones, admin). Primer candidato: Explorar (`index.html`).
 - **Contexto:** En la devolución de la Entrega 2 el profesor sugirió usar una librería de manejo de requests (react-query / TanStack Query, o RTK Query). Hoy cada página maneja a mano loading/error/data con `useState` + `try/catch/finally`, código repetido y propenso a errores (dónde se resetea el estado, qué pasa si alguien se olvida el `finally`). Además no hay caché: volver a una sección re-fetchea todo y muestra loader, algo que en la nube (latencia real) se va a notar más que en local. En la pantalla Explorar (F-006 — Buscar actividades) se resolvió primero el problema puntual (`setState` + `load()` duplicados en cada click, race condition entre requests) con un estado de “filtros aplicados” y un único `useEffect`, sin agregar dependencias. Ese diseño deja `filters` como clave natural para una futura query.
-- **Decisión:** Documentar la intención de adoptar react-query en un refactor posterior, a nivel de toda la SPA. No se implementa ahora.
+- **Decisión:** Adoptar react-query en toda la SPA; se implementa en F-027.
 - **Qué implicaría adoptarla (para quien haga el refactor):**
   - Agregar la dependencia `@tanstack/react-query` y un `QueryClientProvider` en la raíz de la app (`main.tsx` / `App.tsx`).
   - Reemplazar en cada página el patrón `useState(loading/error/data)` + `useEffect` + `try/catch` por `useQuery` (lecturas) y `useMutation` (join/leave, votar, crear actividad, marcar notificaciones), invalidando las queries afectadas después de cada mutación.
@@ -464,7 +464,7 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Estado:** aceptada — se implementa en F-026
 - **Pantallas afectadas:** formularios largos de la SPA, en primer lugar crear actividad (`activity-create.html`).
 - **Contexto:** La devolución sugirió react-hook-form para no tener un `useState` por campo. Al usar refs por dentro, el componente no se vuelve a ejecutar en cada tecla, y los errores del campo se registran junto al input. Crear actividad sigue con estado controlado y `FormField`.
-- **Decisión:** Documentar la intención de adoptarla en un refactor posterior, en los formularios largos. No se migra `CreateActivityPage` ahora. Mismo criterio que FED-031 para react-query: es una decisión de toda la SPA, no de una pantalla suelta.
+- **Decisión:** Adoptar react-hook-form en los formularios de la SPA; se implementa en F-026. Mismo criterio que FED-031 para react-query: es una decisión de toda la SPA, no de una pantalla suelta.
 - **Qué implicaría adoptarla:** dependencia `react-hook-form`, `register` / `handleSubmit` en el alta, y mensajes de validación asociados al campo. Los tests de formulario pasan a interactuar con el form de la librería.
 - **Trazabilidad:** devolución del profesor; F-005 y F-010 (formulario de alta); FED-015.
 - **Alternativas descartadas por ahora:** Migrar solo el alta en esta pasada y dejar login y registro con `useState`.
