@@ -75,6 +75,8 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-023 | [e3-prettier-frontend.md](e3-prettier-frontend.md) | 3 | Done | Prettier en `tadc-2026-frontend` (FED-033) |
 | F-024 | [e3-log-errores-cliente.md](e3-log-errores-cliente.md) | 3 | Done | `WARN` en los handlers 4xx de `GlobalExceptionHandler` |
 | F-025 | [e3-access-log-trace-id.md](e3-access-log-trace-id.md) | 3 | Done | Access log + `traceId` por request (MDC y `X-Trace-Id`) |
+| F-026 | [e3-react-hook-form.md](e3-react-hook-form.md) | 3 | Done | Alta/edición, login y registro con `react-hook-form` (FED-034) |
+| F-027 | [e3-react-query.md](e3-react-query.md) | 3 | Ready | Lecturas y mutaciones de la SPA con TanStack Query + caché (FED-031) |
 
 ## Orden de implementación
 
@@ -119,6 +121,8 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 | 23 | **F-023** Prettier | Config y scripts de formato en el frontend; pasada en commit propio |
 | 24 | **F-024** Log 4xx | `WARN` sin stack en los handlers de errores anticipados; después de F-022 |
 | 25 | **F-025** Access log + traceId | Filtro que correlaciona todos los logs de una request |
+| 26 | **F-026** react-hook-form | Formularios de alta/edición, login y registro; independiente de F-027 |
+| 27 | **F-027** TanStack Query | Caché y refetch de todas las lecturas; migración por pantalla |
 
 ```mermaid
 flowchart TB
@@ -153,6 +157,8 @@ flowchart TB
     F023[F-023 Prettier]
     F022 --> F024[F-024 Log 4xx]
     F025[F-025 Access log + traceId]
+    F026[F-026 react-hook-form]
+    F027[F-027 TanStack Query]
   end
 
   F008 --> F009
@@ -160,6 +166,10 @@ flowchart TB
   F001 --> F022
   F001 --> F025
   F009 --> F023
+  F010 --> F026
+  F020 --> F026
+  F010 --> F027
+  F020 --> F027
   E1 --> E2 --> E3
 ```
 

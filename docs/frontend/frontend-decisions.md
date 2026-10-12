@@ -416,7 +416,7 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 ## FED-031 — Manejo de requests con react-query (propuesta futura, no implementada)
 
 - **Fecha:** 2026-09-29
-- **Estado:** propuesta — no implementar todavía
+- **Estado:** aceptada — se implementa en F-027
 - **Pantallas afectadas:** todas las de la SPA React que hacen fetch (Explorar, Mis actividades, detalle de actividad, votación, notificaciones, admin). Primer candidato: Explorar (`index.html`).
 - **Contexto:** En la devolución de la Entrega 2 el profesor sugirió usar una librería de manejo de requests (react-query / TanStack Query, o RTK Query). Hoy cada página maneja a mano loading/error/data con `useState` + `try/catch/finally`, código repetido y propenso a errores (dónde se resetea el estado, qué pasa si alguien se olvida el `finally`). Además no hay caché: volver a una sección re-fetchea todo y muestra loader, algo que en la nube (latencia real) se va a notar más que en local. En la pantalla Explorar (F-006 — Buscar actividades) se resolvió primero el problema puntual (`setState` + `load()` duplicados en cada click, race condition entre requests) con un estado de “filtros aplicados” y un único `useEffect`, sin agregar dependencias. Ese diseño deja `filters` como clave natural para una futura query.
 - **Decisión:** Documentar la intención de adoptar react-query en un refactor posterior, a nivel de toda la SPA. No se implementa ahora.
@@ -452,16 +452,16 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Estado:** aceptada
 - **Pantallas afectadas:** ninguna. Es formato del código de la SPA.
 - **Contexto:** La devolución pidió un formateador estricto (Prettier) para que el frontend no dependa de lo que tenga configurado cada editor. También preguntó por el `void` delante de funciones async en effects.
-- **Decisión:** Agregar Prettier al frontend (config compartida y script de formato). El `void` de `void load()` y `void poll()` se mantiene: la función devuelve una promesa y el effect no la espera; `void` marca ese descarte a propósito. No se borra ni se agrega en los effects que hoy llaman la función sin `void`.
+- **Decisión:** Agregar Prettier al frontend (config compartida y script de formato). Se saca el `void` de `void load()` y `void poll()`: esas funciones atrapan sus errores con `try/catch` y ninguna regla de oxlint exige marcar promesas descartadas. Los effects llaman a la función async sin prefijo, como ya hacían Explorar y el detalle.
 - **Trazabilidad:** devolución del profesor. Repo `tadc-2026-frontend`.
-- **Alternativas descartadas:** Dejar el formato solo a oxlint, que no formatea. Sacar todos los `void` por considerarlos ruido.
+- **Alternativas descartadas:** Dejar el formato solo a oxlint, que no formatea. Mantener `void` como marca de promesa descartada: sin una regla `no-floating-promises` activa es ruido, y el criterio quedaba mezclado entre effects.
 
 ---
 
 ## FED-034 — Formularios con react-hook-form (propuesta futura, no implementada)
 
 - **Fecha:** 2026-10-12
-- **Estado:** propuesta — no implementar todavía
+- **Estado:** aceptada — se implementa en F-026
 - **Pantallas afectadas:** formularios largos de la SPA, en primer lugar crear actividad (`activity-create.html`).
 - **Contexto:** La devolución sugirió react-hook-form para no tener un `useState` por campo. Al usar refs por dentro, el componente no se vuelve a ejecutar en cada tecla, y los errores del campo se registran junto al input. Crear actividad sigue con estado controlado y `FormField`.
 - **Decisión:** Documentar la intención de adoptarla en un refactor posterior, en los formularios largos. No se migra `CreateActivityPage` ahora. Mismo criterio que FED-031 para react-query: es una decisión de toda la SPA, no de una pantalla suelta.
