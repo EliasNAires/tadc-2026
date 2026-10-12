@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import tacs.backend.domain.model.ActivityStatus;
 import tacs.backend.domain.model.WeatherSource;
+import tacs.backend.domain.model.WeatherUsageCounters;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.NotificationRepository;
 import tacs.backend.domain.port.UserRepository;
@@ -52,7 +53,8 @@ public class AdminStatisticsService {
 			byStatus.put(status, grouped.getOrDefault(status, 0L));
 		}
 
-		long weatherTotal = weatherObservationRepository.count();
+		WeatherUsageCounters weatherCounters = weatherObservationRepository.getUsageCounters();
+		long weatherTotal = weatherCounters.total();
 		Map<WeatherSource, Long> weatherByProvider = new LinkedHashMap<>();
 		long weatherFromProviders = 0;
 		for (WeatherSource source : List.of(
@@ -60,7 +62,7 @@ public class AdminStatisticsService {
 			WeatherSource.OPENWEATHERMAP,
 			WeatherSource.VISUALCROSSING
 		)) {
-			long count = weatherObservationRepository.countBySource(source);
+			long count = weatherCounters.countFor(source);
 			weatherByProvider.put(source, count);
 			weatherFromProviders += count;
 		}

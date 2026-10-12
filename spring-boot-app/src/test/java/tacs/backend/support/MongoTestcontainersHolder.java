@@ -7,7 +7,8 @@ import org.testcontainers.mongodb.MongoDBContainer;
  */
 public final class MongoTestcontainersHolder {
 
-	private static final MongoDBContainer MONGO = new MongoDBContainer("mongo:7.0");
+	// Replica set: las transacciones de Mongo no corren en un standalone.
+	private static final MongoDBContainer MONGO = new MongoDBContainer("mongo:7.0").withReplicaSet();
 
 	private MongoTestcontainersHolder() {
 	}

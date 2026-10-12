@@ -2,7 +2,7 @@
 
 - **ID:** F-021
 - **Entrega:** 3
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** `RetenerObservacionesClima` (sostiene HU-14)
 - **ADR relacionados:** ADR-020, ADR-028, ADR-046
 
@@ -28,12 +28,12 @@ La caché de pronóstico de 1 h (ADR-020) no cambia.
 
 ## Criterios de aceptación
 
-- [ ] Al persistir una observación, `weatherUsageCounters.total` sube 1 y `bySource` del `source` de esa observación sube 1
-- [ ] Consulta de detalle y ciclo del monitor incrementan el mismo contador
-- [ ] Existe el índice TTL sobre `fetchedAt` con el plazo configurado (default 90 días)
-- [ ] Con el documento de observación ya borrado y el contador intacto, `GET /api/admin/statistics` sigue devolviendo el total acumulado
-- [ ] `weatherObservationsCached` y `weatherByProvider` salen del contador, no de `count()` sobre `weatherObservations`
-- [ ] `plancast.weather.observation-retention` cambia el `expireAfterSeconds` del índice
+- [x] Al persistir una observación, `weatherUsageCounters.total` sube 1 y `bySource` del `source` de esa observación sube 1
+- [x] Consulta de detalle y ciclo del monitor incrementan el mismo contador
+- [x] Existe el índice TTL sobre `fetchedAt` con el plazo configurado (default 90 días)
+- [x] Con el documento de observación ya borrado y el contador intacto, `GET /api/admin/statistics` sigue devolviendo el total acumulado
+- [x] `weatherObservationsCached` y `weatherByProvider` salen del contador, no de `count()` sobre `weatherObservations`
+- [x] `plancast.weather.observation-retention` cambia el `expireAfterSeconds` del índice
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -100,6 +100,7 @@ Sin endpoints HTTP nuevos. Reutiliza el contrato de F-017.
 ## Notas técnicas
 
 - El incremento vive en el `save` del repositorio para que detalle y monitor no lo olviden cada uno por su lado.
+- Implementación: observación y contador se guardan en una misma transacción de Mongo (reintento ante `WriteConflict`). Requiere replica set: Atlas en prod; los compose locales y Testcontainers levantan un nodo único con `--replSet`.
 - El test de poda no espera 90 días: borra el documento (o usa un retention de test corto) y afirma que el GET no acompañó esa baja.
 - Los documentos ya guardados antes de desplegar esta feature no se suman al contador. El total pasa a ser “desde este cambio”.
 

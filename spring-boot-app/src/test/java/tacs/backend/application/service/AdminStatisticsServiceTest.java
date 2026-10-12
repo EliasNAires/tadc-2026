@@ -1,7 +1,6 @@
 package tacs.backend.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -19,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import tacs.backend.domain.model.ActivityStatus;
 import tacs.backend.domain.model.WeatherSource;
+import tacs.backend.domain.model.WeatherUsageCounters;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.NotificationRepository;
 import tacs.backend.domain.port.UserRepository;
@@ -60,8 +60,7 @@ class AdminStatisticsServiceTest {
 		when(activities.countRescheduledSince(NOW.minus(7, ChronoUnit.DAYS))).thenReturn(0L);
 		when(users.count()).thenReturn(0L);
 		when(notifications.count()).thenReturn(0L);
-		when(observations.count()).thenReturn(0L);
-		when(observations.countBySource(any())).thenReturn(0L);
+		when(observations.getUsageCounters()).thenReturn(new WeatherUsageCounters(0, Map.of()));
 
 		AdminStatistics stats = service.get();
 
@@ -93,10 +92,10 @@ class AdminStatisticsServiceTest {
 		when(activities.countRescheduledSince(NOW.minus(7, ChronoUnit.DAYS))).thenReturn(1L);
 		when(users.count()).thenReturn(2L);
 		when(notifications.count()).thenReturn(1L);
-		when(observations.count()).thenReturn(2L);
-		when(observations.countBySource(WeatherSource.OPEN_METEO)).thenReturn(1L);
-		when(observations.countBySource(WeatherSource.OPENWEATHERMAP)).thenReturn(0L);
-		when(observations.countBySource(WeatherSource.VISUALCROSSING)).thenReturn(0L);
+		when(observations.getUsageCounters()).thenReturn(new WeatherUsageCounters(2, Map.of(
+			WeatherSource.OPEN_METEO, 1L,
+			WeatherSource.CACHE, 1L
+		)));
 
 		AdminStatistics stats = service.get();
 
@@ -117,5 +116,29 @@ class AdminStatisticsServiceTest {
 		assertThat(stats.byStatus().get(ActivityStatus.FINALIZADA)).isEqualTo(1);
 		long statusSum = stats.byStatus().values().stream().mapToLong(Long::longValue).sum();
 		assertThat(statusSum).isEqualTo(stats.activitiesTotal());
+	}
+
+	@Test
+	void estadisticas_leenContador() {
+		when(activities.countGroupedByStatus()).thenReturn(Map.of());
+		when(activities.count()).thenReturn(0L);
+		when(activities.countActiveOnUtcDay(TODAY)).thenReturn(0L);
+		when(activities.countRescheduledSince(NOW.minus(7, ChronoUnit.DAYS))).thenReturn(0L);
+		when(users.count()).thenReturn(0L);
+		when(notifications.count()).thenReturn(0L);
+		when(observations.getUsageCounters()).thenReturn(new WeatherUsageCounters(10, Map.of(
+			WeatherSource.OPEN_METEO, 6L,
+			WeatherSource.OPENWEATHERMAP, 2L,
+			WeatherSource.VISUALCROSSING, 1L,
+			WeatherSource.CACHE, 1L
+		)));
+
+		AdminStatistics stats = service.get();
+
+		assertThat(stats.weatherObservationsTotal()).isEqualTo(10);
+		assertThat(stats.weatherByProvider().get(WeatherSource.OPEN_METEO)).isEqualTo(6);
+		assertThat(stats.weatherByProvider().get(WeatherSource.OPENWEATHERMAP)).isEqualTo(2);
+		assertThat(stats.weatherByProvider().get(WeatherSource.VISUALCROSSING)).isEqualTo(1);
+		assertThat(stats.weatherObservationsCached()).isEqualTo(1);
 	}
 }

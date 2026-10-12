@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -195,6 +197,38 @@ class VotingFeaturesControllerTest {
 		weatherMonitorJob.run();
 
 		assertThat(weatherObservationRepository.findByActivityId(activity.getId())).isNotEmpty();
+	}
+
+	@Test
+	void detalleYMonitor_incrementanMismoContador() throws Exception {
+		String token = register();
+		UUID activityId = createActivityNearWindow(token);
+		Activity activity = activityRepository.findByExternalId(activityId).orElseThrow();
+
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenReturn(new Forecast(
+				activity.getScheduledAt(),
+				new BigDecimal("10"),
+				new BigDecimal("20"),
+				new BigDecimal("10"),
+				WeatherSource.OPEN_METEO
+			));
+
+		long contadorAntesDetalle = weatherObservationRepository.getUsageCounters().total();
+		long documentosAntesDetalle = countObservationDocuments();
+		mockMvc.perform(get("/api/activities/{id}/weather", activityId)
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk());
+		assertThat(weatherObservationRepository.getUsageCounters().total()).isEqualTo(contadorAntesDetalle + 1);
+		assertThat(countObservationDocuments()).isEqualTo(documentosAntesDetalle + 1);
+
+		long contadorAntesMonitor = weatherObservationRepository.getUsageCounters().total();
+		long documentosAntesMonitor = countObservationDocuments();
+		weatherMonitorJob.run();
+		long documentosNuevos = countObservationDocuments() - documentosAntesMonitor;
+		assertThat(documentosNuevos).isGreaterThanOrEqualTo(1);
+		assertThat(weatherObservationRepository.getUsageCounters().total() - contadorAntesMonitor)
+			.isEqualTo(documentosNuevos);
 	}
 
 	@Test
@@ -416,6 +450,13 @@ class VotingFeaturesControllerTest {
 
 	@Autowired
 	private tacs.backend.domain.port.VotingRepository votingRepository;
+
+	@Autowired
+	private MongoTemplate mongoTemplate;
+
+	private long countObservationDocuments() {
+		return mongoTemplate.count(new Query(), "weatherObservations");
+	}
 
 	private UUID createActivityNearWindow(String token) throws Exception {
 		// warningAnticipation PT48H, scheduled in 24h → inside window

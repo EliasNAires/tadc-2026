@@ -20,6 +20,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -69,6 +72,9 @@ class AdminStatisticsControllerTest {
 
 	@Autowired
 	private PasswordHasher passwordHasher;
+
+	@Autowired
+	private MongoTemplate mongoTemplate;
 
 	@Value("${plancast.jwt.secret}")
 	private String jwtSecret;
@@ -179,6 +185,21 @@ class AdminStatisticsControllerTest {
 	}
 
 	@Test
+	void podaObservacion_noBajaEstadistica() throws Exception {
+		String activityId = "pruned-obs-" + UUID.randomUUID();
+		persistObservation(activityId);
+		String token = adminToken();
+		long totalAntesDePoda = weatherTotal(token);
+
+		mongoTemplate.remove(Query.query(Criteria.where("activityId").is(activityId)), "weatherObservations");
+
+		assertThat(weatherObservationRepository.findByActivityId(activityId)).isEmpty();
+		long totalDespuesDePoda = weatherTotal(token);
+		assertThat(totalDespuesDePoda).isEqualTo(totalAntesDePoda);
+		assertThat(totalDespuesDePoda).isGreaterThan(mongoTemplate.count(new Query(), "weatherObservations"));
+	}
+
+	@Test
 	void obtenerEstadisticas_tokenAdminForged() throws Exception {
 		User user = persistUser("forged-stats-" + UUID.randomUUID() + "@example.com", Role.USER);
 		String forgedToken = Jwts.builder()
@@ -248,9 +269,20 @@ class AdminStatisticsControllerTest {
 		notificationRepository.save(notification);
 	}
 
+	private long weatherTotal(String token) throws Exception {
+		MvcResult result = mockMvc.perform(get("/api/admin/statistics").header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andReturn();
+		return objectMapper.readTree(result.getResponse().getContentAsString()).get("weatherObservationsTotal").asLong();
+	}
+
 	private void persistObservation() {
+		persistObservation("stats-obs");
+	}
+
+	private void persistObservation(String activityId) {
 		WeatherObservation observation = new WeatherObservation();
-		observation.setActivityId("stats-obs");
+		observation.setActivityId(activityId);
 		observation.setForecastFor(Instant.now());
 		observation.setFetchedAt(Instant.now());
 		observation.setRainProbability(BigDecimal.ONE);

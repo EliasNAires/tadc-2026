@@ -1,11 +1,18 @@
 package tacs.backend.infrastructure.persistence.mongodb;
 
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+
+import org.bson.Document;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.index.IndexInfo;
 import org.springframework.data.mongodb.core.index.IndexOperations;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -15,9 +22,14 @@ import org.springframework.data.mongodb.core.query.Update;
 public class MongoIndexConfig {
 
 	private final MongoTemplate mongoTemplate;
+	private final Duration observationRetention;
 
-	public MongoIndexConfig(MongoTemplate mongoTemplate) {
+	public MongoIndexConfig(
+		MongoTemplate mongoTemplate,
+		@Value("${plancast.weather.observation-retention:90d}") Duration observationRetention
+	) {
 		this.mongoTemplate = mongoTemplate;
+		this.observationRetention = observationRetention;
 	}
 
 	@EventListener(ApplicationReadyEvent.class)
@@ -53,5 +65,29 @@ public class MongoIndexConfig {
 
 		IndexOperations weatherObservations = mongoTemplate.indexOps(WeatherObservationDocument.class);
 		weatherObservations.createIndex(new Index().on("activityId", Sort.Direction.ASC));
+		ensureObservationRetentionIndex(observationRetention);
+
+		// Dos transacciones que crean la colección implícitamente al mismo tiempo chocan con WriteConflict.
+		if (!mongoTemplate.collectionExists(WeatherUsageCountersDocument.class)) {
+			mongoTemplate.createCollection(WeatherUsageCountersDocument.class);
+		}
+	}
+
+	void ensureObservationRetentionIndex(Duration retention) {
+		IndexOperations weatherObservations = mongoTemplate.indexOps(WeatherObservationDocument.class);
+		Optional<IndexInfo> existing = weatherObservations.getIndexInfo().stream()
+			.filter(info -> info.isIndexForFields(List.of("fetchedAt")))
+			.findFirst();
+		if (existing.isEmpty()) {
+			weatherObservations.createIndex(new Index().on("fetchedAt", Sort.Direction.ASC).expire(retention));
+			return;
+		}
+		if (existing.get().getExpireAfter().map(retention::equals).orElse(false)) {
+			return;
+		}
+		// createIndex con otro expireAfterSeconds falla por conflicto de opciones; collMod lo cambia en el lugar.
+		mongoTemplate.executeCommand(new Document("collMod", mongoTemplate.getCollectionName(WeatherObservationDocument.class))
+			.append("index", new Document("name", existing.get().getName())
+				.append("expireAfterSeconds", retention.toSeconds())));
 	}
 }
