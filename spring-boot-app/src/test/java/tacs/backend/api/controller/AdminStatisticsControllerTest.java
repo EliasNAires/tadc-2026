@@ -7,17 +7,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Date;
 import java.util.UUID;
-
-import javax.crypto.SecretKey;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -30,8 +25,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.ActivityStatus;
 import tacs.backend.domain.model.Notification;
@@ -47,6 +40,7 @@ import tacs.backend.domain.port.NotificationRepository;
 import tacs.backend.domain.port.PasswordHasher;
 import tacs.backend.domain.port.UserRepository;
 import tacs.backend.domain.port.WeatherObservationRepository;
+import tacs.backend.support.TestJwtFactory;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -76,8 +70,8 @@ class AdminStatisticsControllerTest {
 	@Autowired
 	private MongoTemplate mongoTemplate;
 
-	@Value("${plancast.jwt.secret}")
-	private String jwtSecret;
+	@Autowired
+	private TestJwtFactory jwt;
 
 	@Test
 	void obtenerEstadisticas_sinJwt() throws Exception {
@@ -202,12 +196,7 @@ class AdminStatisticsControllerTest {
 	@Test
 	void obtenerEstadisticas_tokenAdminForged() throws Exception {
 		User user = persistUser("forged-stats-" + UUID.randomUUID() + "@example.com", Role.USER);
-		String forgedToken = Jwts.builder()
-			.subject(user.getId().toString())
-			.claim("role", Role.ADMIN.name())
-			.issuedAt(new Date())
-			.signWith(secretKey())
-			.compact();
+		String forgedToken = jwt.tokenFor(user.getId(), Role.ADMIN);
 
 		mockMvc.perform(get("/api/admin/statistics").header("Authorization", "Bearer " + forgedToken))
 			.andExpect(status().isForbidden())
@@ -291,9 +280,5 @@ class AdminStatisticsControllerTest {
 		observation.setEvaluationResult(WeatherEvaluationResult.ACCEPTABLE);
 		observation.setSource(WeatherSource.OPEN_METEO);
 		weatherObservationRepository.save(observation);
-	}
-
-	private SecretKey secretKey() {
-		return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
 	}
 }

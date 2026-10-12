@@ -49,6 +49,19 @@ public class NotificationService {
 		}
 	}
 
+	/**
+	 * Sin deduplicar: cada edición es un cambio distinto aunque la fecha no se mueva (F-020).
+	 * Quien hizo el cambio no recibe aviso.
+	 */
+	public void emitActivityUpdated(Activity activity, UUID actorUserId) {
+		for (ActivityParticipant participant : activity.getParticipants()) {
+			if (participant.getUserId().equals(actorUserId)) {
+				continue;
+			}
+			create(participant.getUserId(), activity.getId(), NotificationType.UPDATED, null, activity.getScheduledAt());
+		}
+	}
+
 	public void emitToUser(UUID userId, String activityId, NotificationType type, String votingId) {
 		emitToUser(userId, activityId, type, votingId, null);
 	}
@@ -69,7 +82,16 @@ public class NotificationService {
 		)) {
 			return;
 		}
+		create(userId, activityId, type, votingId, scheduledAt);
+	}
 
+	private void create(
+		UUID userId,
+		String activityId,
+		NotificationType type,
+		String votingId,
+		Instant scheduledAt
+	) {
 		Instant now = Instant.now(clock);
 		Notification notification = new Notification();
 		notification.setUserId(userId);
@@ -191,6 +213,7 @@ public class NotificationService {
 			case CANCELLED -> "Actividad cancelada";
 			case UNFAVORABLE_WEATHER -> "Clima desfavorable";
 			case VOTING_OPENED -> "Votación abierta";
+			case UPDATED -> "Actividad modificada";
 		};
 	}
 
@@ -198,7 +221,7 @@ public class NotificationService {
 		return switch (type) {
 			case CANCELLED -> null;
 			case VOTING_OPENED -> "VOTE";
-			case STARTING_SOON, RESCHEDULED, MAINTAINED, UNFAVORABLE_WEATHER -> "VIEW_ACTIVITY";
+			case STARTING_SOON, RESCHEDULED, MAINTAINED, UNFAVORABLE_WEATHER, UPDATED -> "VIEW_ACTIVITY";
 		};
 	}
 

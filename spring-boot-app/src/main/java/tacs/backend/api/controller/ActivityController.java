@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -38,6 +39,7 @@ import tacs.backend.api.dto.response.VotingOptionResponse;
 import tacs.backend.api.dto.response.WeatherForecastResponse;
 import tacs.backend.api.mapper.ActivityMapper;
 import tacs.backend.application.command.CreateActivityCommand;
+import tacs.backend.application.command.UpdateActivityCommand;
 import tacs.backend.application.query.SearchActivitiesQuery;
 import tacs.backend.application.service.ActivityService;
 import tacs.backend.application.service.VotingService;
@@ -132,6 +134,41 @@ public class ActivityController {
 	})
 	public ActivityResponse get(@PathVariable UUID externalId, @CurrentUser User currentUser) {
 		Activity activity = activityService.getByExternalId(externalId);
+		User organizer = activityService.requireOrganizer(activity);
+		return ActivityMapper.toResponse(activity, organizer, currentUser.getId());
+	}
+
+	@PutMapping("/{externalId}")
+	@Operation(summary = "Editar actividad (organizador o ADMIN)",
+		description = "Mismo body que el alta. Autoriza al organizador o a un usuario con role ADMIN leido de base; "
+			+ "el claim role del JWT no autoriza (ADR-041). No modifica organizerId, participants, status ni externalId.")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Actividad actualizada"),
+		@ApiResponse(responseCode = "400", description = "VALIDATION_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "403", description = "ORGANIZER_REQUIRED, SCHEDULE_CONFLICT",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "404", description = "ACTIVITY_NOT_FOUND",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "409", description = "ACTIVITY_NOT_EDITABLE, VOTING_IN_PROGRESS",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
+	public ActivityResponse update(
+		@PathVariable UUID externalId,
+		@Valid @RequestBody CreateActivityRequest request,
+		@CurrentUser User currentUser
+	) {
+		Activity activity = activityService.update(toUpdateCommand(externalId, request, currentUser.getId()));
 		User organizer = activityService.requireOrganizer(activity);
 		return ActivityMapper.toResponse(activity, organizer, currentUser.getId());
 	}
@@ -304,6 +341,34 @@ public class ActivityController {
 			request.allowedFrom(),
 			request.allowedTo(),
 			organizerUserId
+		);
+	}
+
+	private static UpdateActivityCommand toUpdateCommand(UUID externalId, CreateActivityRequest request, UUID actorUserId) {
+		return new UpdateActivityCommand(
+			externalId,
+			request.title(),
+			request.description(),
+			request.activityType(),
+			request.locationName(),
+			request.latitude(),
+			request.longitude(),
+			request.scheduledAt(),
+			request.minParticipants(),
+			request.maxParticipants(),
+			request.warningAnticipation(),
+			request.joinClosesHoursBefore(),
+			request.leaveClosesHoursBefore(),
+			request.votingClosesHoursBefore(),
+			request.requiredQuorum(),
+			request.maxRainProbability(),
+			request.minTemperature(),
+			request.maxTemperature(),
+			request.maxWindSpeed(),
+			request.maxDaysAfter(),
+			request.allowedFrom(),
+			request.allowedTo(),
+			actorUserId
 		);
 	}
 }

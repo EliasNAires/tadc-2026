@@ -6,16 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
 
-import javax.crypto.SecretKey;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -26,11 +22,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.port.PasswordHasher;
 import tacs.backend.domain.port.UserRepository;
+import tacs.backend.support.TestJwtFactory;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -48,8 +44,8 @@ class AuthControllerTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@Value("${plancast.jwt.secret}")
-	private String jwtSecret;
+	@Autowired
+	private TestJwtFactory jwt;
 
 	@Test
 	void signup_happy() throws Exception {
@@ -218,12 +214,7 @@ class AuthControllerTest {
 	/** Revocación (ADR-041): la firma sigue siendo válida, pero el usuario ya no existe. */
 	@Test
 	void validTokenOfDeletedUserIsRejected() throws Exception {
-		String token = Jwts.builder()
-			.subject(UUID.randomUUID().toString())
-			.claim("role", Role.ADMIN.name())
-			.issuedAt(new Date())
-			.signWith(secretKey())
-			.compact();
+		String token = jwt.tokenFor(UUID.randomUUID(), Role.ADMIN);
 
 		mockMvc.perform(get("/api/admin/statistics").header("Authorization", "Bearer " + token))
 			.andExpect(status().isUnauthorized())
@@ -242,12 +233,7 @@ class AuthControllerTest {
 	void jwtDoesNotExpire() throws Exception {
 		User user = persistUser("old@example.com", Role.ADMIN);
 
-		String oldToken = Jwts.builder()
-			.subject(user.getId().toString())
-			.claim("role", Role.ADMIN.name())
-			.issuedAt(Date.from(Instant.parse("2020-01-01T00:00:00Z")))
-			.signWith(secretKey())
-			.compact();
+		String oldToken = jwt.tokenFor(user.getId(), Role.ADMIN, Date.from(Instant.parse("2020-01-01T00:00:00Z")));
 
 		mockMvc.perform(get("/api/admin/statistics").header("Authorization", "Bearer " + oldToken))
 			.andExpect(status().isOk());
@@ -258,12 +244,7 @@ class AuthControllerTest {
 	void roleClaimIsNotTrusted() throws Exception {
 		User user = persistUser("impostor@example.com", Role.USER);
 
-		String forgedToken = Jwts.builder()
-			.subject(user.getId().toString())
-			.claim("role", Role.ADMIN.name())
-			.issuedAt(new Date())
-			.signWith(secretKey())
-			.compact();
+		String forgedToken = jwt.tokenFor(user.getId(), Role.ADMIN);
 
 		mockMvc.perform(get("/api/admin/statistics").header("Authorization", "Bearer " + forgedToken))
 			.andExpect(status().isForbidden())
@@ -293,10 +274,6 @@ class AuthControllerTest {
 	}
 
 	private io.jsonwebtoken.Claims parseClaims(String token) {
-		return Jwts.parser().verifyWith(secretKey()).build().parseSignedClaims(token).getPayload();
-	}
-
-	private SecretKey secretKey() {
-		return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+		return Jwts.parser().verifyWith(jwt.secretKey()).build().parseSignedClaims(token).getPayload();
 	}
 }

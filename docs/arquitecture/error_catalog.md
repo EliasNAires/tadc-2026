@@ -63,7 +63,7 @@ Reglas:
 | 409 | `JOIN_DEADLINE_PASSED` | `now ≥ scheduledAt − joinClosesHoursBefore` (ADR-031). | F-007 |
 | 409 | `LEAVE_DEADLINE_PASSED` | `now ≥ scheduledAt − leaveClosesHoursBefore` (ADR-031). | F-007, F-005 |
 | 409 | `ACTIVITY_ALREADY_CANCELLED` | La actividad ya está `CANCELADA`. | F-005 |
-| 403 | `SCHEDULE_CONFLICT` | El organizador ya tiene una actividad programada en ese horario. | F-005 |
+| 403 | `SCHEDULE_CONFLICT` | El organizador ya tiene una actividad programada en ese horario. | F-005, F-020 |
 | 403 | `ORGANIZER_REQUIRED` | La operación solo puede realizarla el organizador de la actividad. En `PUT /api/activities/{externalId}` también puede realizarla un usuario con `role: ADMIN` resuelto desde base (F-020). | F-005, F-012, F-020 |
 | 409 | `ACTIVITY_NOT_EDITABLE` | La actividad está `CANCELADA` o `FINALIZADA` y no admite edición. Mensaje: `La actividad ya no se puede editar.` | F-020 |
 | 409 | `ORGANIZER_CANNOT_LEAVE` | El organizador de la actividad no puede darse de baja de la misma. | F-007 |

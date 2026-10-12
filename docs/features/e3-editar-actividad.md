@@ -2,7 +2,7 @@
 
 - **ID:** F-020
 - **Entrega:** 3
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** `EditarActividad` (devolución del profesor; no está en el PDF)
 - **ADR relacionados:** ADR-021, ADR-031, ADR-034, ADR-035, ADR-036, ADR-038, ADR-041
 
@@ -18,9 +18,10 @@ El organizador de una actividad, o un usuario con `role: ADMIN` resuelto desde b
 - Mismas validaciones que el alta (F-005): título, `activityType` (`AIRE_LIBRE` | `TECHADA` | `MIXTA`), `locationName` + lat/lng, `scheduledAt` futuro, min/max, `requiredQuorum` dentro de [min, max], plazos &gt; 0, reglas de clima y política de reprogramación
 - Reglas de dominio que el alta no ve porque la actividad ya existe:
   - `maxParticipants` no puede quedar por debajo de `participantsCount`
-  - si el `scheduledAt` nuevo pisa otra actividad activa del organizador o de alguien que ya está en `participants[]` → `403 SCHEDULE_CONFLICT` (la misma regla que join, F-007)
+  - si el `scheduledAt` nuevo pisa otra actividad activa del organizador → `403 SCHEDULE_CONFLICT` (mismo criterio de coincidencia que join, F-007). La agenda de los participantes no bloquea la edición
   - si hay una votación de reprogramación abierta → `409 VOTING_IN_PROGRESS` y no se persiste ningún campo. La fecha, las reglas de clima, la política y el quórum son lo que esa votación está decidiendo
 - Respuesta 200 con el mismo shape que `GET /api/activities/{externalId}`
+- Notificación `UPDATED` ("Actividad modificada", CTA `VIEW_ACTIVITY`) a cada `participants[].userId` salvo quien hizo el cambio, por bandeja y Telegram (F-014, F-018). Cada edición avisa, aunque la fecha no cambie
 - UI: en el detalle, organizador o admin abren el formulario de alta precargado y guardan
 
 ### No incluye
@@ -31,18 +32,20 @@ El organizador de una actividad, o un usuario con `role: ADMIN` resuelto desde b
 
 ## Criterios de aceptación
 
-- [ ] Organizador autenticado actualiza la actividad → 200 y el documento queda con los campos nuevos
-- [ ] Usuario con `role: ADMIN` en base actualiza una actividad de otro organizador → 200
-- [ ] JWT con claim `role: ADMIN` y usuario `USER` en base → 403 `ORGANIZER_REQUIRED` si no es el organizador (ADR-041)
-- [ ] Usuario autenticado que no es organizador ni `ADMIN` → 403 `ORGANIZER_REQUIRED`
-- [ ] Sin JWT → 401 `AUTHENTICATION_REQUIRED`
-- [ ] `externalId` inexistente → 404 `ACTIVITY_NOT_FOUND`
-- [ ] Estado `CANCELADA` o `FINALIZADA` → 409 `ACTIVITY_NOT_EDITABLE`
-- [ ] Body inválido (`maxParticipants` &lt; `minParticipants`, sin lat/lng, `activityType` fuera de catálogo, `requiredQuorum` fuera de rango, `scheduledAt` pasado, `maxParticipants` &lt; `participantsCount`) → 400 `VALIDATION_ERROR`
-- [ ] `scheduledAt` que pisa otra actividad activa del organizador o de un participante ya anotado → 403 `SCHEDULE_CONFLICT`
-- [ ] Hay una votación de reprogramación abierta → 409 `VOTING_IN_PROGRESS` y la actividad queda igual
-- [ ] `organizerId`, `status` y `participantsCount` no cambian por este PUT
-- [ ] OpenAPI documenta el endpoint, el body y los errores
+- [x] Organizador autenticado actualiza la actividad → 200 y el documento queda con los campos nuevos
+- [x] Usuario con `role: ADMIN` en base actualiza una actividad de otro organizador → 200
+- [x] JWT con claim `role: ADMIN` y usuario `USER` en base → 403 `ORGANIZER_REQUIRED` si no es el organizador (ADR-041)
+- [x] Usuario autenticado que no es organizador ni `ADMIN` → 403 `ORGANIZER_REQUIRED`
+- [x] Sin JWT → 401 `AUTHENTICATION_REQUIRED`
+- [x] `externalId` inexistente → 404 `ACTIVITY_NOT_FOUND`
+- [x] Estado `CANCELADA` o `FINALIZADA` → 409 `ACTIVITY_NOT_EDITABLE`
+- [x] Body inválido (`maxParticipants` &lt; `minParticipants`, sin lat/lng, `activityType` fuera de catálogo, `requiredQuorum` fuera de rango, `scheduledAt` pasado, `maxParticipants` &lt; `participantsCount`) → 400 `VALIDATION_ERROR`
+- [x] `scheduledAt` que pisa otra actividad activa del organizador → 403 `SCHEDULE_CONFLICT`
+- [x] Un participante con otra actividad en el `scheduledAt` nuevo no bloquea la edición → 200
+- [x] Hay una votación de reprogramación abierta → 409 `VOTING_IN_PROGRESS` y la actividad queda igual
+- [x] `organizerId`, `status` y `participantsCount` no cambian por este PUT
+- [x] Cada edición exitosa notifica `UPDATED` a los participantes, salvo a quien editó
+- [x] OpenAPI documenta el endpoint, el body y los errores
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -102,6 +105,12 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 **When** `PUT /api/activities/{externalId}`
 **Then** 200; `title` nuevo; `organizerId`, `status` y `participantsCount` iguales a los de antes; `updatedAt` posterior
 
+### EditarActividad_notificaParticipantes — happy
+
+**Given** actividad con organizador y un participante; un usuario `ADMIN` que no participa
+**When** el organizador hace `PUT` y después el `ADMIN` hace otro `PUT` sin cambiar `scheduledAt`
+**Then** el participante tiene 2 notificaciones `UPDATED`; el organizador 1 (la del cambio del `ADMIN`); el `ADMIN` ninguna
+
 ### EditarActividad_adminAjena — happy
 
 **Given** JWT de un usuario con `role: ADMIN` en base que no es el organizador; actividad en `PROPUESTA`; body válido
@@ -146,9 +155,15 @@ Header autenticado: `Authorization: Bearer <JWT>`.
 
 ### EditarActividad_conflictoHorario — error
 
-**Given** JWT del organizador; él u otro participante ya está en otra actividad activa que se solapa con el `scheduledAt` nuevo
+**Given** JWT del organizador; el organizador ya tiene otra actividad activa en el `scheduledAt` nuevo
 **When** `PUT /api/activities/{externalId}`
 **Then** 403 `SCHEDULE_CONFLICT`; esta actividad no cambia
+
+### EditarActividad_conflictoDeParticipanteNoBloquea — happy
+
+**Given** JWT del organizador; un participante anotado ya está en otra actividad activa en el `scheduledAt` nuevo
+**When** `PUT /api/activities/{externalId}`
+**Then** 200; `scheduledAt` nuevo persistido
 
 ### EditarActividad_votacionAbierta — error
 
@@ -181,7 +196,8 @@ Documento `activities` (opción B): se actualizan los campos de datos del alta e
 - El control de `ADMIN` usa el rol de base, igual que `/api/admin/**` (ADR-041).
 - Bajar `maxParticipants` por debajo de quienes ya están anotados rompe el cupo: es `VALIDATION_ERROR`, no un 409 de cupo.
 - Con votación abierta no se edita nada, ni un campo que la votación no usa. El PUT no abre, no cierra y no reescribe la votación.
-- El conflicto de horario se evalúa contra el organizador y contra cada `participants[].userId`, igual que al sumarse (F-007). La propia actividad no cuenta como conflicto consigo misma.
+- El conflicto de horario se evalúa solo contra el organizador, con el mismo criterio que al sumarse (F-007): otra actividad activa con el mismo `scheduledAt`. La propia actividad no cuenta como conflicto consigo misma.
+- Los participantes no se revisan: un anotado no puede vetar el cambio de fecha que decide el organizador o un `ADMIN`, y el error expondría su agenda sin que el organizador pueda resolverlo.
 - Tests: un escenario por cada bloque Given / When / Then.
 
 ## Trazabilidad

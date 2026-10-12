@@ -7,16 +7,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Date;
 import java.util.UUID;
-
-import javax.crypto.SecretKey;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -26,12 +21,11 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.port.PasswordHasher;
 import tacs.backend.domain.port.UserRepository;
+import tacs.backend.support.TestJwtFactory;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -49,8 +43,8 @@ class AdminUsersControllerTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
-	@Value("${plancast.jwt.secret}")
-	private String jwtSecret;
+	@Autowired
+	private TestJwtFactory jwt;
 
 	@Test
 	void listarUsuariosAdmin_sinJwt() throws Exception {
@@ -307,15 +301,6 @@ class AdminUsersControllerTest {
 	}
 
 	private String tokenFor(User user, Role claimedRole) {
-		return Jwts.builder()
-			.subject(user.getId().toString())
-			.claim("role", claimedRole.name())
-			.issuedAt(new Date())
-			.signWith(secretKey())
-			.compact();
-	}
-
-	private SecretKey secretKey() {
-		return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+		return jwt.tokenFor(user.getId(), claimedRole);
 	}
 }

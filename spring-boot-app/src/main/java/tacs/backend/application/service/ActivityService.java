@@ -1,5 +1,6 @@
 package tacs.backend.application.service;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -21,6 +22,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 import tacs.backend.application.command.CreateActivityCommand;
+import tacs.backend.application.command.UpdateActivityCommand;
 import tacs.backend.application.query.GetMyActivitiesQuery;
 import tacs.backend.application.query.SearchActivitiesQuery;
 import tacs.backend.domain.DomainException;
@@ -28,6 +30,7 @@ import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.ActivityParticipant;
 import tacs.backend.domain.model.ActivityStatus;
 import tacs.backend.domain.model.NotificationType;
+import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.model.Voting;
 import tacs.backend.domain.port.ActivityRepository;
@@ -248,6 +251,96 @@ public class ActivityService {
 		return saved;
 	}
 
+	public Activity update(UpdateActivityCommand command) {
+		for (int attempt = 0; ; attempt++) {
+			try {
+				return doUpdate(command);
+			}
+			catch (OptimisticLockingFailureException ex) {
+				if (attempt >= MAX_RETRIES) {
+					throw new DomainException(
+						"CONCURRENT_MODIFICATION",
+						"La actividad fue modificada por otro usuario. Intentá de nuevo.",
+						409
+					);
+				}
+			}
+		}
+	}
+
+	private Activity doUpdate(UpdateActivityCommand command) {
+		Activity activity = getByExternalId(command.externalId());
+		requireOrganizerOrAdmin(activity, command.actorUserId());
+
+		if (activity.getStatus() == ActivityStatus.CANCELADA || activity.getStatus() == ActivityStatus.FINALIZADA) {
+			throw new DomainException("ACTIVITY_NOT_EDITABLE", "La actividad ya no se puede editar.", 409);
+		}
+
+		if (votingRepository.findOpenByActivityId(activity.getId()).isPresent()) {
+			throw new DomainException("VOTING_IN_PROGRESS", "No se permiten cambios en la actividad mientras hay una votación en curso.", 409);
+		}
+
+		validateActivityData(
+			command.activityType(),
+			command.latitude(),
+			command.longitude(),
+			command.minParticipants(),
+			command.maxParticipants(),
+			command.requiredQuorum(),
+			command.scheduledAt()
+		);
+		if (command.maxParticipants() < activity.participantsCount()) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+
+		if (hasScheduleConflict(activity.getExternalId(), command.scheduledAt(), activity.getOrganizerId())) {
+			throw new DomainException(
+				"SCHEDULE_CONFLICT",
+				"El organizador ya tiene otra actividad programada en ese horario.",
+				403
+			);
+		}
+
+		activity.setTitle(command.title().trim());
+		activity.setDescription(command.description() == null ? "" : command.description());
+		activity.setActivityType(command.activityType().trim());
+		activity.setLocationName(command.locationName().trim());
+		activity.setLatitude(command.latitude());
+		activity.setLongitude(command.longitude());
+		activity.setScheduledAt(command.scheduledAt());
+		activity.setMinParticipants(command.minParticipants());
+		activity.setMaxParticipants(command.maxParticipants());
+		activity.setWarningAnticipation(command.warningAnticipation());
+		activity.setJoinClosesHoursBefore(command.joinClosesHoursBefore());
+		activity.setLeaveClosesHoursBefore(command.leaveClosesHoursBefore());
+		activity.setVotingClosesHoursBefore(command.votingClosesHoursBefore());
+		activity.setRequiredQuorum(command.requiredQuorum());
+		activity.setMaxRainProbability(command.maxRainProbability());
+		activity.setMinTemperature(command.minTemperature());
+		activity.setMaxTemperature(command.maxTemperature());
+		activity.setMaxWindSpeed(command.maxWindSpeed());
+		activity.setMaxDaysAfter(command.maxDaysAfter());
+		activity.setAllowedFrom(command.allowedFrom());
+		activity.setAllowedTo(command.allowedTo());
+		activity.setUpdatedAt(Instant.now(clock));
+		Activity saved = activityRepository.save(activity);
+		notificationService.ifAvailable(service -> service.emitActivityUpdated(saved, command.actorUserId()));
+		return saved;
+	}
+
+	/** El rol se lee del repositorio: el claim {@code role} del JWT no autoriza (ADR-041). */
+	private void requireOrganizerOrAdmin(Activity activity, UUID actorUserId) {
+		if (actorUserId.equals(activity.getOrganizerId())) {
+			return;
+		}
+		boolean isAdmin = userRepository.findById(actorUserId)
+			.map(user -> user.hasRole(Role.ADMIN))
+			.orElse(false);
+		if (!isAdmin) {
+			throw new DomainException("ORGANIZER_REQUIRED", "La operación solo puede realizarla el organizador de la actividad.", 403);
+		}
+	}
+
 	public User requireOrganizer(Activity activity) {
 		return userRepository.findById(activity.getOrganizerId())
 			.orElseThrow(() -> new DomainException("ACTIVITY_NOT_FOUND", "No se encontró la actividad solicitada.", 404));
@@ -332,21 +425,15 @@ public class ActivityService {
 	}
 
 	private void validate(CreateActivityCommand command) {
-		if (command.latitude() == null || command.longitude() == null) {
-			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
-		}
-		if (command.maxParticipants() < command.minParticipants()) {
-			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
-		}
-		if (command.activityType() == null || !ACTIVITY_TYPES.contains(command.activityType().trim())) {
-			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
-		}
-		if (command.requiredQuorum() < command.minParticipants() || command.requiredQuorum() > command.maxParticipants()) {
-			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
-		}
-		if (!command.scheduledAt().isAfter(Instant.now(clock))) {
-			throw new DomainException("VALIDATION_ERROR", "La fecha de la actividad tiene que ser posterior a ahora.", 400);
-		}
+		validateActivityData(
+			command.activityType(),
+			command.latitude(),
+			command.longitude(),
+			command.minParticipants(),
+			command.maxParticipants(),
+			command.requiredQuorum(),
+			command.scheduledAt()
+		);
 		
 		// Validar actividad duplicada (mismo título y organizador) - comentado según spec actualizado
 		// if (activityRepository.existsByTitleAndOrganizerId(command.title(), command.organizerUserId())) {
@@ -355,6 +442,32 @@ public class ActivityService {
 		
 		// Validar conflictos horarios con actividades existentes del mismo organizador
 		validateScheduleConflicts(command);
+	}
+
+	private void validateActivityData(
+		String activityType,
+		BigDecimal latitude,
+		BigDecimal longitude,
+		int minParticipants,
+		int maxParticipants,
+		int requiredQuorum,
+		Instant scheduledAt
+	) {
+		if (latitude == null || longitude == null) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		if (maxParticipants < minParticipants) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		if (activityType == null || !ACTIVITY_TYPES.contains(activityType.trim())) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		if (requiredQuorum < minParticipants || requiredQuorum > maxParticipants) {
+			throw new DomainException("VALIDATION_ERROR", "La solicitud contiene datos inválidos.", 400);
+		}
+		if (!scheduledAt.isAfter(Instant.now(clock))) {
+			throw new DomainException("VALIDATION_ERROR", "La fecha de la actividad tiene que ser posterior a ahora.", 400);
+		}
 	}
 
 	private void validateScheduleConflicts(CreateActivityCommand command) {
@@ -413,7 +526,16 @@ public class ActivityService {
 		if (targetActivity.getScheduledAt() == null) {
 			return;
 		}
+		if (hasScheduleConflict(targetActivity.getExternalId(), targetActivity.getScheduledAt(), userId)) {
+			throw new DomainException(
+				"SCHEDULE_CONFLICT",
+				"El usuario ya participa en otra actividad programada en ese horario.",
+				409
+			);
+		}
+	}
 
+	private boolean hasScheduleConflict(UUID targetExternalId, Instant scheduledAt, UUID userId) {
 		List<Activity> userActivities = new ArrayList<>(activityRepository.findActivitiesByParticipantUserId(userId));
 		for (Activity organizerActivity : activityRepository.findActivitiesByOrganizerId(userId)) {
 			if (userActivities.stream().noneMatch(a -> Objects.equals(a.getExternalId(), organizerActivity.getExternalId()))) {
@@ -422,7 +544,7 @@ public class ActivityService {
 		}
 
 		for (Activity existing : userActivities) {
-			if (Objects.equals(existing.getExternalId(), targetActivity.getExternalId())) {
+			if (Objects.equals(existing.getExternalId(), targetExternalId)) {
 				continue;
 			}
 			if (existing.getStatus() == ActivityStatus.CANCELADA || existing.getStatus() == ActivityStatus.FINALIZADA) {
@@ -432,13 +554,10 @@ public class ActivityService {
 				continue;
 			}
 
-			if (targetActivity.getScheduledAt().equals(existing.getScheduledAt())) {
-				throw new DomainException(
-					"SCHEDULE_CONFLICT",
-					"El usuario ya participa en otra actividad programada en ese horario.",
-					409
-				);
+			if (scheduledAt.equals(existing.getScheduledAt())) {
+				return true;
 			}
 		}
+		return false;
 	}
 }

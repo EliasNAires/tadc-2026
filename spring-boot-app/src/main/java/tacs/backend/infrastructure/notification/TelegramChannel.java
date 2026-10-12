@@ -98,6 +98,7 @@ public class TelegramChannel implements NotificationChannel {
 			case RESCHEDULED -> "<b>Actividad reprogramada</b>\n«" + title + "» cambió de fecha.";
 			case MAINTAINED -> "<b>Fecha mantenida</b>\n«" + title + "» se mantiene en la fecha original.";
 			case CANCELLED -> "<b>Actividad cancelada</b>\n«" + title + "» fue cancelada.";
+			case UPDATED -> "<b>Actividad modificada</b>\n«" + title + "» cambió sus datos. Revisá fecha, lugar y condiciones.";
 		};
 	}
 }

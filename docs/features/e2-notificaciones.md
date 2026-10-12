@@ -60,7 +60,7 @@ Persistir notificaciones ante clima desfavorable, votación abierta, reprogramac
 | **Response 200** | `{ "items": [ { "externalId", "type", "read", "createdAt", "activityExternalId", "votingExternalId", "title", "activityTitle", "cta": "VIEW_ACTIVITY" \| "VOTE" \| null } ] }` |
 | **Errores** | 401 |
 
-`type`: `STARTING_SOON`, `RESCHEDULED`, `MAINTAINED`, `CANCELLED`, `UNFAVORABLE_WEATHER`, `VOTING_OPENED`. CTA: Ver actividad / Ir a votar / sin acción si cancelada. `MAINTAINED` → Ver actividad.
+`type`: `STARTING_SOON`, `RESCHEDULED`, `MAINTAINED`, `CANCELLED`, `UNFAVORABLE_WEATHER`, `VOTING_OPENED`, `UPDATED` (edición de la actividad, F-020). CTA: Ver actividad / Ir a votar / sin acción si cancelada. `MAINTAINED` → Ver actividad.
 
 ### `GET /api/users/me/notifications/unread-count`
 
