@@ -72,7 +72,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-020 | [e3-editar-actividad.md](e3-editar-actividad.md) | 3 | Ready | `PUT /api/activities/{externalId}`; organizador o `ADMIN` |
 | F-021 | [e3-retencion-observaciones.md](e3-retencion-observaciones.md) | 3 | Ready | TTL 90 días de observaciones; contador acumulado (ADR-046) |
 | F-022 | [e3-log-errores-no-anticipados.md](e3-log-errores-no-anticipados.md) | 3 | Ready | Log del `500 INTERNAL_ERROR` |
-| F-023 | [e3-prettier-frontend.md](e3-prettier-frontend.md) | 3 | Ready | Prettier en `tadc-2026-frontend` (FED-033) |
+| F-023 | [e3-prettier-frontend.md](e3-prettier-frontend.md) | 3 | Done | Prettier en `tadc-2026-frontend` (FED-033) |
 
 ## Orden de implementación
 

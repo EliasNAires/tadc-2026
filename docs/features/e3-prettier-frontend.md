@@ -2,7 +2,7 @@
 
 - **ID:** F-023
 - **Entrega:** 3
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** `FormatearCodigoFrontend` (devolución del profesor)
 - **ADR relacionados:** ADR-010; FED-033
 
@@ -29,12 +29,12 @@ El repo `tadc-2026-frontend` tiene Prettier con una config versionada y scripts 
 
 ## Criterios de aceptación
 
-- [ ] `npm install` deja `prettier` como `devDependency` con versión fija en `package-lock.json`
-- [ ] `npm run format` formatea `src/` y los archivos de config del root sin errores
-- [ ] Después de la pasada, `npm run format:check` termina con exit code 0
-- [ ] Un archivo con comillas dobles o punto y coma hace fallar `npm run format:check`
-- [ ] `npm run lint`, `npm run build` y `npm run test:run` siguen pasando después de la pasada
-- [ ] La pasada de formato no cambia comportamiento: el commit solo toca espacios, comillas, punto y coma y saltos de línea
+- [x] `npm install` deja `prettier` como `devDependency` con versión fija en `package-lock.json`
+- [x] `npm run format` formatea `src/` y los archivos de config del root sin errores
+- [x] Después de la pasada, `npm run format:check` termina con exit code 0
+- [x] Un archivo con comillas dobles o punto y coma hace fallar `npm run format:check`
+- [x] `npm run lint`, `npm run build` y `npm run test:run` siguen pasando después de la pasada
+- [x] La pasada de formato no cambia comportamiento: el commit solo toca espacios, comillas, punto y coma y saltos de línea
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -114,6 +114,7 @@ No toca colecciones.
 - La pasada de formato va en un commit propio para que el diff de la feature y el de formato se revisen por separado.
 - Prettier y oxlint no chocan: oxlint no tiene reglas de estilo activas en `.oxlintrc.json`.
 - Si alguien usa la extensión de Prettier en el editor, toma `.prettierrc.json` del repo.
+- Implementación: `endOfLine: "auto"` porque con `core.autocrlf=true` la copia de trabajo en Windows queda en CRLF y `format:check` fallaba en todos los archivos; Git sigue guardando LF. `.prettierignore` suma `.claude` y `docs` para no formatear documentación.
 
 ## Trazabilidad
 
