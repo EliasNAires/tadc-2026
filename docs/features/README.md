@@ -22,7 +22,8 @@
 | `votings` | `options[]` |
 | `votes` | — |
 | `notifications` | — |
-| `weatherObservations` | — |
+| `weatherObservations` | — Índice TTL sobre `fetchedAt`, 90 días (ADR-046) |
+| `weatherUsageCounters` | Documento único: `total` y `bySource`. No se expone en la API (ADR-046) |
 
 ## Identidad
 
@@ -68,6 +69,10 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-017 | [e3-estadisticas-admin.md](e3-estadisticas-admin.md) | 3 | Done | HU-14; métricas admin + pantalla `/admin` |
 | F-018 | [e3-telegram.md](e3-telegram.md) | 3 | Done | Bot API + canal notificaciones (ADR-006, ADR-033) |
 | F-019 | [e3-admin-usuarios.md](e3-admin-usuarios.md) | 3 | Done | Asignar/quitar `ADMIN`; listado `/admin/users` |
+| F-020 | [e3-editar-actividad.md](e3-editar-actividad.md) | 3 | Ready | `PUT /api/activities/{externalId}`; organizador o `ADMIN` |
+| F-021 | [e3-retencion-observaciones.md](e3-retencion-observaciones.md) | 3 | Ready | TTL 90 días de observaciones; contador acumulado (ADR-046) |
+| F-022 | [e3-log-errores-no-anticipados.md](e3-log-errores-no-anticipados.md) | 3 | Ready | Log del `500 INTERNAL_ERROR` |
+| F-023 | [e3-prettier-frontend.md](e3-prettier-frontend.md) | 3 | Ready | Prettier en `tadc-2026-frontend` (FED-033) |
 
 ## Orden de implementación
 
@@ -106,6 +111,10 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 | 17 | **F-017** Admin stats | JWT `admin`; métricas sobre datos E2 |
 | 18 | **F-019** Admin usuarios | Listar usuarios y asignar/quitar `ADMIN`; después de F-017 |
 | 19 | **F-018** Telegram | Bot API (webhook) + `TelegramChannel`; mismos casos de uso que la API; después de F-014 |
+| 20 | **F-020** Editar actividad | `PUT` de los datos del alta; organizador o `ADMIN` en base |
+| 21 | **F-021** Retención clima | TTL de observaciones y contador que no baja (ADR-046); después de F-017 |
+| 22 | **F-022** Log de 500 | `handleUnexpected` deja stack en el log y el body sigue genérico |
+| 23 | **F-023** Prettier | Config y scripts de formato en el frontend; pasada en commit propio |
 
 ```mermaid
 flowchart TB
@@ -131,14 +140,19 @@ flowchart TB
   end
 
   subgraph E3["Entrega 3"]
-    F016[F-016 Deploy]
-    F016 --> F017[F-017 Admin]
+    F016[F-016 Deploy] --> F017[F-017 Admin]
     F017 --> F019[F-019 Admin usuarios]
+    F019 --> F020[F-020 Editar actividad]
+    F017 --> F021[F-021 Retención clima]
     F014 --> F018[F-018 Telegram]
+    F022[F-022 Log 500]
+    F023[F-023 Prettier]
   end
 
   F008 --> F009
   F007 --> F015
+  F001 --> F022
+  F009 --> F023
   E1 --> E2 --> E3
 ```
 
@@ -152,7 +166,7 @@ Wireframes HTML en [`../frontend/design/`](../frontend/design/) — migrados a R
 | `register.html` | F-002, F-010 |
 | `index.html` | F-006, F-010 |
 | `activity-create.html` | F-005, F-010 |
-| `activity-detail.html` | F-007, F-008, F-010, F-012 |
+| `activity-detail.html` | F-007, F-008, F-010, F-012, F-020 |
 | `activity-join.html` | F-007, F-010 |
 | `my-activities.html` | F-015 |
 | `voting.html` | F-013 |

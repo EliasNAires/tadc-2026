@@ -40,7 +40,7 @@ Reglas:
 | 400 | `INVALID_QUERY_PARAMETER` | Query param desconocido, mal formado o con valor no admitido. | `Uno o más parámetros de búsqueda son inválidos.` |
 | 401 | `AUTHENTICATION_REQUIRED` | No hay usuario autenticado en una ruta que lo exige: falta el header `Authorization: Bearer`, el JWT está mal formado o su firma es inválida, o el usuario del token ya no existe. | `Se requiere autenticación.` |
 | 403 | `ADMIN_REQUIRED` | Hay usuario autenticado, pero su `role` no es `ADMIN`. | `Se requiere acceso de administrador.` |
-| 500 | `INTERNAL_ERROR` | Excepción inesperada. | `Ocurrió un error interno.` |
+| 500 | `INTERNAL_ERROR` | Excepción inesperada. El servidor la loguea (mensaje y stack); el body no la incluye (F-022). | `Ocurrió un error interno.` |
 
 ## Autenticación y usuarios
 
@@ -64,9 +64,10 @@ Reglas:
 | 409 | `LEAVE_DEADLINE_PASSED` | `now ≥ scheduledAt − leaveClosesHoursBefore` (ADR-031). | F-007, F-005 |
 | 409 | `ACTIVITY_ALREADY_CANCELLED` | La actividad ya está `CANCELADA`. | F-005 |
 | 403 | `SCHEDULE_CONFLICT` | El organizador ya tiene una actividad programada en ese horario. | F-005 |
-| 403 | `ORGANIZER_REQUIRED` | La operación solo puede realizarla el organizador de la actividad. | F-005, F-012 |
+| 403 | `ORGANIZER_REQUIRED` | La operación solo puede realizarla el organizador de la actividad. En `PUT /api/activities/{externalId}` también puede realizarla un usuario con `role: ADMIN` resuelto desde base (F-020). | F-005, F-012, F-020 |
+| 409 | `ACTIVITY_NOT_EDITABLE` | La actividad está `CANCELADA` o `FINALIZADA` y no admite edición. Mensaje: `La actividad ya no se puede editar.` | F-020 |
 | 409 | `ORGANIZER_CANNOT_LEAVE` | El organizador de la actividad no puede darse de baja de la misma. | F-007 |
-| 409 | `VOTING_IN_PROGRESS` | No se permiten unirse/bajarse de la actividad mientras exista una votación de reprogramación abierta. | F-007 |
+| 409 | `VOTING_IN_PROGRESS` | No se permiten cambios de participantes ni editar los datos de la actividad mientras exista una votación de reprogramación abierta. Mensaje: `No se permiten cambios en la actividad mientras hay una votación en curso.` | F-007, F-020 |
 | 409 | `SCHEDULE_CONFLICT` | El usuario ya participa u organiza otra actividad activa programada en el mismo horario (`scheduledAt`). | F-007 |
 
 ## Votaciones y reprogramación
@@ -96,6 +97,7 @@ Reglas:
 | `POST /api/activities` | `VALIDATION_ERROR`, `SCHEDULE_CONFLICT` |
 | `GET /api/activities` | `INVALID_QUERY_PARAMETER` |
 | `GET /api/activities/{externalId}` | `ACTIVITY_NOT_FOUND` |
+| `PUT /api/activities/{externalId}` | `VALIDATION_ERROR`, `ACTIVITY_NOT_FOUND`, `ORGANIZER_REQUIRED`, `ACTIVITY_NOT_EDITABLE`, `VOTING_IN_PROGRESS`, `SCHEDULE_CONFLICT` |
 | `POST /api/activities/{externalId}/cancel` | `ACTIVITY_NOT_FOUND`, `ORGANIZER_REQUIRED`, `LEAVE_DEADLINE_PASSED`, `ACTIVITY_ALREADY_CANCELLED` |
 | `GET /api/activities/{externalId}/join` | `ACTIVITY_NOT_FOUND` |
 | `POST /api/activities/{externalId}/participants` | `ACTIVITY_NOT_FOUND`, `ACTIVITY_FULL`, `ALREADY_PARTICIPATING`, `JOIN_DEADLINE_PASSED`, `ACTIVITY_ALREADY_CANCELLED`, `VOTING_IN_PROGRESS`, `SCHEDULE_CONFLICT` |

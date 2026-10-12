@@ -19,7 +19,7 @@ HTML estático navegable según [`../brandbook.md`](../brandbook.md). Logos: [`.
 | [`my-activities.html`](my-activities.html) | Listado de mis actividades (filtros rol + estado + paginación) | `/me/activities` |
 | [`index.html`](index.html) | Explorar / buscar con pills, grid y paginación | `/` |
 | [`activity-create.html`](activity-create.html) | Crear actividad (mapa Leaflet click-only) | `/activities/new` |
-| [`activity-detail.html`](activity-detail.html) | Detalle, clima, plazos, votación | `/activities/:id` |
+| [`activity-detail.html`](activity-detail.html) | Detalle, clima, plazos, votación; editar si organiza o administra | `/activities/:id` |
 | [`activity-join.html`](activity-join.html) | Landing de invitación | `/activities/:id/join` |
 | [`voting.html`](voting.html) | Votación de alternativas | `/votings/:id` |
 | [`notifications.html`](notifications.html) | Bandeja (stub mínimo, como React hoy) | `/me/notifications` |

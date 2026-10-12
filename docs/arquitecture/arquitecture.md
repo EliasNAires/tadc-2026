@@ -498,7 +498,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | **API documentada**           | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna)                               |
 | **Usabilidad / promoción**    | Frontend + integración Telegram (condición promoción, PDF)                                     |
 | **Load test**                 | Arquitectura medible (latencia, concurrencia, monitor)                                         |
-| **Uso responsable API clima** | Caché, límites, agrupación, control frecuencia — ver §10 *Caché meteorológica* |
+| **Uso responsable API clima** | Caché, límites, agrupación, control frecuencia — ver §10 *Caché meteorológica*. Observaciones crudas con retención de 90 días; la estadística admin sale de un contador acumulado (ADR-046) |
 
 
 ### Contratos API orientativos (entrega 1+)
@@ -512,11 +512,11 @@ JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring 
 | -------------- | ---------------------------------------------------------------------------------------------- |
 | Auth           | `POST /api/auth/login`, `POST /api/auth/signup` — emiten JWT *(públicos)*                     |
 | Usuarios       | `GET /api/users/me/activities`, `GET /api/users/me/notifications`                            |
-| Actividades    | `POST /api/activities`, `GET /api/activities`, `GET /api/activities/{externalId}`, `POST /api/activities/{externalId}/cancel` *(organizador; ADR-031)* |
+| Actividades    | `POST /api/activities`, `GET /api/activities`, `GET /api/activities/{externalId}`, `PUT /api/activities/{externalId}` *(organizador o `role: ADMIN`)*, `POST /api/activities/{externalId}/cancel` *(organizador; ADR-031)* |
 | Participantes  | `POST /api/activities/{externalId}/participants`, `DELETE /api/activities/{externalId}/participants/me` |
 | Invitación     | `GET /api/activities/{externalId}/join` *(público)* → luego JWT para sumarse                  |
-| Clima          | `GET /api/activities/{externalId}/weather`, `PUT /api/activities/{externalId}/weather-rules` |
-| Reprogramación | `PUT /api/activities/{externalId}/rescheduling-policy`, `POST /api/activities/{externalId}/rescheduling-options` |
+| Clima          | `GET /api/activities/{externalId}/weather`. Las observaciones crudas expiran a los 90 días; la métrica admin es un contador acumulado (ADR-046) |
+| Reprogramación | `POST /api/activities/{externalId}/rescheduling-options`. La política se edita con `PUT /api/activities/{externalId}` (F-020) |
 | Votaciones     | `GET /api/votings/open`, `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes`, `GET /api/votings/{externalId}/results` |
 | Notificaciones | `GET /api/users/me/notifications`, `GET /api/users/me/notifications/unread-count`, `PATCH /api/users/me/notifications/{externalId}/read` |
 | Admin          | `GET /api/admin/statistics` — requiere `role: ADMIN` (authority `ROLE_ADMIN`)                 |
@@ -707,7 +707,8 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 | Despliegue E3 | VM Azure `B2ats_v2` + Cloudflare Tunnel (TLS en Cloudflare); Nginx+API en el mismo host; no PaaS con scale-to-zero (ADR-043, ADR-045) |
 | Votaciones | Quórum absoluto, acotado entre `minParticipants` y `maxParticipants` (ADR-019, ADR-035); un voto con cambio; cierre X h antes; reprogramar / mantener / cancelar (ADR-019); empate con quórum → cancelar (ADR-030) |
 | Actividad | Plazos `joinClosesHoursBefore` / `leaveClosesHoursBefore`; cancelación manual antes del leave (ADR-031); lat/lng obligatorias (ADR-034) |
-| Clima / monitor | Caché geohash 5 + TTL 1 h; worker cada 10 min (ADR-020); ventana por `warningAnticipation` (ADR-032) |
+| Clima / monitor | Caché geohash 5 + TTL 1 h; worker cada 10 min (ADR-020); ventana por `warningAnticipation` (ADR-032); observaciones crudas 90 días y contador acumulado para estadísticas (ADR-046) |
+| Edición de actividad | `PUT /api/activities/{externalId}`: organizador de esa actividad o `role: ADMIN`; no aplica si está `CANCELADA` o `FINALIZADA`, ni si hay una votación de reprogramación abierta (F-020) |
 | Notificaciones | UI in-app + Telegram (ADR-033) |
 | Invitaciones | Link con UUID de actividad (ADR-009/012) |
 | JSON / persistencia | camelCase (Jackson + Mongo default, ADR-021); `id` interno no se expone |

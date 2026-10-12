@@ -625,3 +625,20 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Azure Container Apps** — obliga a `minReplicas = maxReplicas = 1` (workers), reescribir el `proxy_pass` a `api:8080`, usar un registry (ACR) y cambiar el manejo de TLS. Más cambios en los dos repos que una VM.
   - **Certbot + 80/443 en la VM (como ADR-043)** — funciona, pero expone la VM y requiere renovar certificados cada 90 días. El túnel usa el dominio que ya existe.
   - **Cosmos DB for MongoDB** en lugar de Atlas — compatibilidad parcial con MongoDB 7.0 (ADR-025).
+
+---
+
+## ADR-046 — Retención de observaciones de clima y contador acumulado
+
+- **Fecha:** 2026-10-12
+- **Estado:** aceptada
+- **Contexto:** Cada consulta de pronóstico (bajo demanda y monitor) persiste un `WeatherObservation` y no lo borra. La devolución señaló que esa colección crece sin límite. La historia 14 pide las consultas al servicio de pronóstico como estadística, y F-017 las calcula con `count()` / `countBySource()` sobre los documentos vivos (FED-030). Borrar filas sin otro acumulador haría bajar ese número. El NFR del PDF pide caché y no dejar la aplicación inutilizable si el proveedor no responde; la caché de 1 h ya está en ADR-020 y no cambia.
+- **Decisión:**
+  - Las observaciones crudas vencen a los **90 días** de `fetchedAt`, con un índice TTL de Mongo (`expireAfterSeconds` derivado de `plancast.weather.observation-retention`, default `90d`).
+  - Al persistir una observación se incrementa un documento interno `weatherUsageCounters` (total y por `source`). La poda no lo toca.
+  - `GET /api/admin/statistics` lee esos contadores. `weatherObservationsCached` sigue siendo total menos la suma de los tres proveedores.
+- **Consecuencias:** La colección `weatherObservations` deja de ser la fuente de la métrica admin. Hace falta el documento de contadores en el modelo (no se expone en la API). Un reinicio no reconstruye el histórico: el contador solo sube en cada `save` posterior a esta decisión. ADR-020 (caché geohash 5, TTL 1 h, monitor cada 10 min) sigue igual.
+- **Alternativas descartadas:**
+  - **Seguir sin poda** — la colección crece mientras dure el despliegue.
+  - **Borrar observaciones y seguir contando con `count()`** — las estadísticas de la historia 14 bajan con el tiempo.
+  - **Job `@Scheduled` que borra a mano** — Mongo ya expira por índice TTL; un job duplica esa tarea.

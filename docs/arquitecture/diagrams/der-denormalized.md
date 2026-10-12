@@ -159,7 +159,8 @@ En `Vote`, la referencia pasa de `optionId` (interno) a `optionExternalId` porqu
 | `votings` | Voting (incluye `options[]`) |
 | `votes` | Vote |
 | `notifications` | Notification |
-| `weatherObservations` | WeatherObservation |
+| `weatherObservations` | WeatherObservation. Índice TTL sobre `fetchedAt`, 90 días (ADR-046) |
+| `weatherUsageCounters` | Documento único de conteos acumulados de clima (ADR-046). No se expone en la API |
 | `users` | User (`_id` = UUID de dominio, ADR-037; `role` enum `USER`/`ADMIN`, default `USER`; `passwordHash`) |
 
 **Índices recomendados adicionales:** `activities.participants.userId` (multikey) para soportar HU-12 ("mis actividades") sin escanear toda la colección. En `users` el único índice propio es el único de `email`: el `_id` ya cubre el identificador, y `username` y `phone` dejaron de ser únicos (ADR-039).

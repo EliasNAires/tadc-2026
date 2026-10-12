@@ -64,6 +64,7 @@ Sesión vía **JWT** (ADR-014, ADR-022, ADR-040): claims `sub` (= `User.id`), `r
 | **WeatherRule** | Parte del agregado Activity *(opción A; embebida en B)* |
 | **ReschedulingPolicy** | Parte del agregado Activity *(opción A; embebida en B)* |
 | **WeatherObservation** | Registro interno de monitoreo |
+| **WeatherUsageCounters** | Contador interno de consultas de clima (ADR-046) |
 
 **Regla de referencias:** las FKs (`activityId`, `votingId`, …) apuntan al `id` interno de la entidad referenciada, que la API no expone: en URLs y JSON se usa `externalId`. Las FKs **a usuario** (`organizerId`, `userId`) son la excepción: apuntan al `id` (UUID) de `User`, que es a la vez interno y público (ADR-037). Naming **camelCase** en API y persistencia (ADR-021).
 
@@ -81,7 +82,8 @@ Sesión vía **JWT** (ADR-014, ADR-022, ADR-040): claims `sub` (= `User.id`), `r
 | **Voting** | Instancia de votación (una actividad puede tener varias) |
 | **VotingOption** | Alternativa de fecha/horario (`source`: automática \| manual) |
 | **Vote** | Voto de un participante |
-| **WeatherObservation** | Pronóstico usado en monitoreo (auditoría, stats, idempotencia) |
+| **WeatherObservation** | Pronóstico usado en monitoreo (auditoría reciente, idempotencia). Vence a los 90 días (ADR-046) |
+| **WeatherUsageCounters** | Contador interno acumulado de consultas de clima; fuente de la estadística admin (ADR-046) |
 | **Notification** | Evento a enviar o enviado |
 
 ---
@@ -194,12 +196,26 @@ En **opción B**, estos campos viven en `Activity.participants[]` (salvo `status
 | `id` | string | Identificador interno. |
 | `activityId` | string FK → Activity.id | Actividad evaluada en el ciclo de monitoreo. |
 | `forecastFor` | datetime | Fecha/horario del pronóstico evaluado. |
-| `fetchedAt` | datetime | Momento de obtención del pronóstico. |
+| `fetchedAt` | datetime | Momento de obtención del pronóstico. Mongo elimina el documento a los 90 días de este instante (ADR-046). |
 | `rainProbability` | decimal | Probabilidad de lluvia normalizada usada en evaluación. |
 | `temperature` | decimal | Temperatura normalizada. |
 | `windSpeed` | decimal | Velocidad de viento normalizada. |
 | `evaluationResult` | string | `ACCEPTABLE`, `UNFAVORABLE`, `UNKNOWN` (proveedor no disponible). |
-| `source` | enum | Origen de la consulta: `CACHE`, `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`. La métrica admin de caché es total − suma de proveedores. |
+| `source` | enum | Origen de la consulta: `CACHE`, `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`. |
+
+La métrica admin de consultas no es el `count()` de esta colección. Sale del contador acumulado de abajo.
+
+### WeatherUsageCounters
+
+Documento único interno. No es recurso de API. Colección `weatherUsageCounters` (ADR-046).
+
+| Atributo | Tipo | Descripción |
+|----------|------|-------------|
+| `id` | string | Clave fija del documento de plataforma. |
+| `total` | number | Consultas de clima persistidas, acumuladas. No baja cuando vence una observación. |
+| `bySource` | map | Conteo acumulado por `source` (`CACHE`, `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`). |
+
+`weatherObservationsCached` = `total` − suma de `OPEN_METEO`, `OPENWEATHERMAP` y `VISUALCROSSING`.
 
 ### Notification
 

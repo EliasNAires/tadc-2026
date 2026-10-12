@@ -431,3 +431,41 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Alternativas descartadas por ahora:**
   - Adoptarla solo en Explorar como parte del fix de F-006: deja la SPA inconsistente y es una decisión de equipo, no de una feature.
   - RTK Query: requiere Redux Toolkit, que el proyecto no usa.
+
+---
+
+## FED-032 — Editar actividad desde el detalle
+
+- **Fecha:** 2026-10-12
+- **Estado:** aceptada
+- **Pantallas afectadas:** `activity-detail.html`, `activity-create.html` (el mismo formulario, precargado)
+- **Contexto:** El profesor señaló que un admin no puede editar una actividad creada. El PDF no trae esa historia. Quien puede hacerlo es quien la organiza, o quien tiene rol de administrador.
+- **Decisión:** En el detalle, el organizador y el administrador ven **Editar actividad**. Abre el formulario de alta con los datos de esa actividad y el botón pasa a guardar los cambios. Un participante común no ve la acción. Si hay una votación abierta, el botón no se muestra. El wireframe muestra el botón junto a compartir; en la SPA solo se renderiza para organizador o administrador, y solo sin votación abierta.
+- **Trazabilidad:** F-020. Devolución del profesor. No corresponde a una historia del PDF.
+- **Alternativas descartadas:** Dos pantallas distintas (reglas de clima por un lado y política de reprogramación por el otro). Un editor solo para el rol administrador, que dejaría al organizador sin poder corregir la suya.
+
+---
+
+## FED-033 — Prettier y el `void` de las cargas
+
+- **Fecha:** 2026-10-12
+- **Estado:** aceptada
+- **Pantallas afectadas:** ninguna. Es formato del código de la SPA.
+- **Contexto:** La devolución pidió un formateador estricto (Prettier) para que el frontend no dependa de lo que tenga configurado cada editor. También preguntó por el `void` delante de funciones async en effects.
+- **Decisión:** Agregar Prettier al frontend (config compartida y script de formato). El `void` de `void load()` y `void poll()` se mantiene: la función devuelve una promesa y el effect no la espera; `void` marca ese descarte a propósito. No se borra ni se agrega en los effects que hoy llaman la función sin `void`.
+- **Trazabilidad:** devolución del profesor. Repo `tadc-2026-frontend`.
+- **Alternativas descartadas:** Dejar el formato solo a oxlint, que no formatea. Sacar todos los `void` por considerarlos ruido.
+
+---
+
+## FED-034 — Formularios con react-hook-form (propuesta futura, no implementada)
+
+- **Fecha:** 2026-10-12
+- **Estado:** propuesta — no implementar todavía
+- **Pantallas afectadas:** formularios largos de la SPA, en primer lugar crear actividad (`activity-create.html`).
+- **Contexto:** La devolución sugirió react-hook-form para no tener un `useState` por campo. Al usar refs por dentro, el componente no se vuelve a ejecutar en cada tecla, y los errores del campo se registran junto al input. Crear actividad sigue con estado controlado y `FormField`.
+- **Decisión:** Documentar la intención de adoptarla en un refactor posterior, en los formularios largos. No se migra `CreateActivityPage` ahora. Mismo criterio que FED-031 para react-query: es una decisión de toda la SPA, no de una pantalla suelta.
+- **Qué implicaría adoptarla:** dependencia `react-hook-form`, `register` / `handleSubmit` en el alta, y mensajes de validación asociados al campo. Los tests de formulario pasan a interactuar con el form de la librería.
+- **Trazabilidad:** devolución del profesor; F-005 y F-010 (formulario de alta); FED-015.
+- **Alternativas descartadas por ahora:** Migrar solo el alta en esta pasada y dejar login y registro con `useState`.
+
