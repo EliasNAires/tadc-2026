@@ -4,7 +4,7 @@
 - **Entrega:** 2
 - **Estado:** Done
 - **Casos de uso:** `NotificarClimaDesfavorable`, `AbrirVotacion`, `AgregarAlternativaManual` (HU-08–09)
-- **ADR relacionados:** ADR-003, ADR-004, ADR-011, ADR-019, ADR-020, ADR-032, ADR-044
+- **ADR relacionados:** ADR-003, ADR-004, ADR-011, ADR-019, ADR-020, ADR-032, ADR-044, ADR-046
 
 ## Descripción
 
@@ -36,7 +36,7 @@ Worker `@Scheduled` cada 10 min (ADR-020). Solo considera actividades `CONFIRMAD
 - [x] Clima desfavorable → crea `voting` con ≥1 opción `AUTOMATIC` **y** una `KEEP`
 - [x] `closesAt` = `scheduledAt − votingClosesHoursBefore`; `requiredQuorum` entero copiado de la actividad
 - [x] Organizador puede agregar alternativa manual mientras votación abierta
-- [x] Observaciones append en `weatherObservations`
+- [x] Observaciones append en `weatherObservations` (vencen a los 90 días y suman a `weatherUsageCounters`, F-021)
 - [x] Proveedor caído: failover F-008; si fallan los tres, no abre votación ni corrompe estado (log + reintento en el próximo ciclo)
 - [x] Detalle muestra alert de votación abierta con enlace a `/votings/:id`
 - [x] `WeatherMonitorJob` no se bloquea ni bloquea a otros `@Scheduled` (`VotingCloserJob`, `NotificationDeliveryJob`, `ActivityReminderJob`) aunque uno de ellos cuelgue (pool dedicado, ADR-044)
@@ -177,6 +177,7 @@ Crea `votings` con `options[]` `{ externalId, proposedAt, source }` (`AUTOMATIC`
 - **§10 defaults E2 (implementación):** máx. 3 slots `AUTOMATIC`, granularidad horaria dentro de `[allowedFrom, allowedTo]`, acotados por `maxDaysAfter` (ver `AlternativesGenerator`).
 - 2026-09-20 (ADR-044): `SchedulingConfig` pasa de hilo único (default de Spring Scheduling cuando no se declara un `TaskScheduler`) a un `ThreadPoolTaskScheduler` con **pool size = 4**, uno por cada `@Scheduled` existente (`WeatherMonitorJob`, `VotingCloserJob`, `NotificationDeliveryJob`, `ActivityReminderJob`). Motivo: dos de esos jobs corren cada 60 s, el solapamiento es frecuente, y si `WeatherMonitorJob` se cuelga esperando a un `WeatherProvider` sin timeout (F-008) bloqueaba también el cierre de votaciones y el envío de notificaciones/recordatorios. No cambia contratos, dominio ni modelo de datos — es config de infraestructura (`SchedulingConfig`). No resuelve la falta de timeouts en los adapters de clima (F-008), solo evita que un cuelgue se propague a los otros workers. Implementado; tests en `SchedulingConfigTest` (pool size y ejecución en paralelo sin bloqueo) — 164 tests del proyecto en verde tras el cambio.
 - 2026-10-10 (implementado): la devolución de la Entrega 2 marcó faltante de tests de front de votación; la card de F-012 quedó sin tests tras el refactor de `ActivityDetailPage`. Se testea a nivel componente (`ActivityVotingCard`) con `onAddManualOption` mockeado, cubriendo los casos `VotacionCard_*`. El hook `useActivityDetail` y la conversión de fecha (`localDateTimeToIso`) quedan fuera de alcance de este cambio. Tests en `src/test/ActivityVotingCard.test.tsx` (7, uno por caso) — 88 tests del front en verde; verificado por mutaciones sobre el componente (sin chequeo `isOrganizer`, sin limpiar el input, sin `disabled`, sin limpiar el error, otra ruta en el link, sin guard de fecha vacía): todas detectadas.
+- 2026-10-12 (F-021, ADR-046): las observaciones que escribe `WeatherMonitorJob` en `weatherObservations` expiran por índice TTL sobre `fetchedAt` (90 días, configurable con `plancast.weather.observation-retention`), y cada save incrementa `weatherUsageCounters`. No cambia la lógica del monitor ni sus tests.
 
 ## Trazabilidad
 

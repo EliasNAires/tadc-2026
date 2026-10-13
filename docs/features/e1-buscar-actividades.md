@@ -58,7 +58,7 @@ Listado paginado y autenticado de actividades disponibles con filtros opcionales
 |--|--|
 | **JWT** | sí, requerido |
 | **Request** | query opcional: `type` (uno de `AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036), `location`, `date` (día ISO interpretado en UTC sobre `scheduledAt`), `page` (default 0), `size` (default 20); header Bearer |
-| **Response 200** | `{ "items": [ { "externalId", "title", "scheduledAt", "locationName", "status", "participantsCount", "maxParticipants" } ], "page", "size", "total" }` — `items` vacío si no hay resultados (no 404) |
+| **Response 200** | `{ "items": [ { "externalId", "title", "scheduledAt", "locationName", "status", "participantsCount", "maxParticipants", "activityType", "organizerUsername" } ], "page", "size", "total" }` — `items` vacío si no hay resultados (no 404). `activityType`: `AIRE_LIBRE` \| `TECHADA` \| `MIXTA` (ADR-036). `organizerUsername`: string, nullable — username del organizador. **Pendiente:** la API todavía no devuelve `activityType` ni `organizerUsername` (ver CA abierto y nota técnica 2026-10-12) |
 | **Errores** | 401 si falta o es inválido el JWT; 400 query inválida |
 
 Orden default: `scheduledAt` ascendente.
@@ -76,6 +76,12 @@ Orden default: `scheduledAt` ascendente.
 **Given** actividades de distintos `activityType`
 **When** `GET /api/activities?type=...`
 **Then** 200 solo del tipo pedido
+
+### BuscarActividades_tipoYOrganizador — happy (pendiente de implementación)
+
+**Given** actividades de distintos organizadores y distintos `activityType`
+**When** `GET /api/activities` con JWT
+**Then** 200; cada ítem trae su `activityType` y el `organizerUsername` de su organizador
 
 ### BuscarActividades_vacio — happy
 
@@ -176,12 +182,18 @@ Orden default: `scheduledAt` ascendente.
 **When** una búsqueda nueva responde bien
 **Then** el mensaje de error desaparece y se listan los resultados
 
+### Explorar_tarjetaTipoYOrganizador — happy (pendiente de implementación)
+
+**Given** `searchActivities` devuelve un ítem con `activityType` `TECHADA` y `organizerUsername` "ana"
+**When** se renderiza `ExplorePage`
+**Then** la tarjeta muestra el pill "Techada" y "Organizado por ana"
+
 ## Frontend (React / Vite / shadcn)
 
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/` |
-| Componentes | Filtros por pills de tipo + ubicación/fecha (`ExplorePage`), lista de `ActivityCard`, paginación Anterior / Siguiente (FED-029); botón Buscar. `ExplorePage` mantiene un estado único de filtros aplicados `{ type, location, date, page }` más borradores para ubicación y fecha; un solo `useEffect` busca cuando cambian los filtros aplicados |
+| Componentes | Filtros por pills de tipo + ubicación/fecha (`ExplorePage`), lista de `ActivityCard`, paginación Anterior / Siguiente (FED-029); botón Buscar. `ExplorePage` mantiene un estado único de filtros aplicados `{ type, location, date, page }` más borradores para ubicación y fecha; la búsqueda es `useSearchActivities` (react-query, F-027) con los filtros aplicados como clave de la query |
 | API consumida | `GET /api/activities?...` |
 
 ### Pendiente UI (React)
@@ -195,7 +207,7 @@ Lectura de `activities`; conteo `participants.length` para cupo.
 
 - **Features:** F-005, F-004
 - **Pendientes arquitectura:** —
-- **Pendiente cross-feature:** agregar `activityType`/`organizerUsername` a `ActivitySummaryResponse` (F-006) y a `MyActivityItemResponse` (F-015) — a coordinar con quien tenga F-015, ver CA y Notas técnicas
+- **Pendiente cross-feature:** agregar `activityType`/`organizerUsername` a `ActivitySummaryResponse` (F-006) y a `MyActivityItemResponse` (F-015) — a coordinar con quien tenga F-015, ver CA y Notas técnicas. F-006 lo resuelve de su lado con el criterio de la nota 2026-10-12 (resolución de usernames en lote por página, `null` si no se encuentra), para que F-015 lo replique en `MyActivityItemResponse` y en `MyActivitiesPage` (que hoy no pasa `activityType`/`organizerUsername` a `ActivityCard`)
 
 ## Notas técnicas
 
@@ -217,6 +229,8 @@ Lectura de `activities`; conteo `participants.length` para cupo.
     - La paginación sigue usando **solo** los filtros aplicados, a propósito: en el código viejo tomaba lo escrito en los inputs, así que cambiar el texto y tocar "Siguiente" mostraba la página 2 de otra búsqueda. Eso se considera un bug y no se preserva.
     - Se agrega `aria-pressed` a los pills.
     - Seis líneas del componente se podían romper sin que fallara ningún test (reset de página en pill y en Buscar, `setError(null)`, `disabled={loading}`, condición `totalPages > 1`, límite de "Siguiente"); se agregan los casos de UI de arriba para cubrirlas.
+  - **Actualización 2026-10-12:** con F-027 (`docs/features/e3-react-query.md`) el `useEffect([filters])` + flag `cancelled` se reemplazó por `useSearchActivities({ ...filters, size: PAGE_SIZE })` (`src/hooks/queries/activities.ts`). Las respuestas viejas las descarta react-query por clave de query (`filters` es la clave, como se preveía arriba). La alternativa react-query dejó de ser "a futuro" (ver FED-031 / F-027). El diseño de filtros aplicados + borradores, los handlers con un único `setFilters` y los 17 tests de `ExplorePage.test.tsx` (ahora con `renderWithProviders`) siguen igual.
+- 2026-10-12 (pendiente de implementación): `ActivitySummaryResponse` suma `activityType` y `organizerUsername`. Los usernames se resuelven **en lote por página**: se juntan los `organizerId` distintos de los ítems y se buscan con una sola consulta, no una por ítem (evita N+1). Requiere un método nuevo en el puerto `UserRepository` para buscar varios usuarios por id, implementado en el adaptador Mongo. Si un organizador no se encuentra, `organizerUsername` es `null`. No cambian filtros, paginación ni orden.
 
 ## Trazabilidad
 
