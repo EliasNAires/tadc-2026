@@ -642,3 +642,22 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Seguir sin poda** — la colección crece mientras dure el despliegue.
   - **Borrar observaciones y seguir contando con `count()`** — las estadísticas de la historia 14 bajan con el tiempo.
   - **Job `@Scheduled` que borra a mano** — Mongo ya expira por índice TTL; un job duplica esa tarea.
+
+---
+
+## ADR-047 — Zona horaria de negocio: America/Argentina/Buenos_Aires
+
+- **Fecha:** 2026-10-13
+- **Estado:** aceptada — implementada en el backend (F-012, F-006, F-005, F-017 y Telegram; constante `BusinessTime.ZONE` en `domain/model`)
+- **Contexto:** Los instantes (`scheduledAt`, `closesAt`, `proposedAt`, `createdAt`, etc.) se guardan en UTC y viajan en la API como ISO-8601 con `Z`; eso es correcto. Pero ninguna decisión fijaba en qué zona se interpretan los valores "de reloj", y la implementación tomó UTC por defecto, mientras los usuarios cargan y ven los horarios en hora de Argentina (UTC−3). La consigna pide que las alternativas respeten la franja horaria habilitada; sin una zona definida, esa franja no significa lo que cargó el organizador. Caso real: una actividad con horario permitido 08:00–10:00 generó alternativas que el navegador muestra a las 05, 06 y 07, y una alternativa manual a las 09:00 locales se rechaza como fuera de política. Lugares afectados: generación y validación de alternativas (`allowedFrom`/`allowedTo`), límites de día del filtro de búsqueda, de las actividades del organizador por día y del conteo de "activas hoy", día y hora del chequeo de conflictos al crear, "hoy" de las estadísticas y fechas de los mensajes de Telegram.
+- **Decisión:**
+  - Zona de negocio única: `America/Argentina/Buenos_Aires`, como `ZoneId` (no un offset fijo), definida como constante en el dominio: el dominio no depende de la configuración de Spring (ADR-001).
+  - En esa zona se interpretan todos los valores de reloj: `allowedFrom`/`allowedTo`, días de calendario de filtros y conflictos, "hoy" de las estadísticas y fechas que muestra Telegram.
+  - Los instantes siguen en UTC en persistencia y en la API: el contrato JSON no cambia.
+  - Los adapters de clima siguen en UTC: leen timestamps de los proveedores.
+  - El frontend usa la zona del navegador; se asume que los usuarios están en Argentina. Forzar la zona en el front queda como pendiente opcional, sin implementar.
+- **Consecuencias:** Corrige las alternativas automáticas y la validación de alternativas manuales (F-012), el filtro por fecha (F-006), los conflictos de horario al crear (F-005), "activas hoy" (F-017) y las fechas de Telegram. Datos existentes: no se migran; los horarios permitidos ya se cargaron pensando en hora local, así que pasan a interpretarse bien, y las votaciones ya abiertas conservan las alternativas generadas antes. Si alguien usa el sistema desde otra zona, el front muestra la hora de su navegador mientras el backend interpreta en Buenos Aires (ver pendiente del front). No reemplaza ningún ADR: la interpretación en UTC no estaba decidida, era un default de implementación. Las fichas de F-006 (`e1-buscar-actividades.md`) y F-017 (`e3-estadisticas-admin.md`) todavía dicen "día calendario UTC"; se corrigen al implementar esta decisión.
+- **Alternativas descartadas:**
+  - **Zona configurable por propiedad** — no aporta en el alcance del TP y acopla el dominio a la configuración.
+  - **Guardar la zona por actividad o por usuario** — más correcto a largo plazo, pero cambia el modelo de datos y el contrato de la API.
+  - **Mantener UTC y convertir en el front** — obliga a cada pantalla a convertir valores de reloj que no son instantes (`allowedFrom`/`allowedTo`) y deja igual de desfasados a Telegram y a las estadísticas.

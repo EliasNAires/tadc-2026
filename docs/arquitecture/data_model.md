@@ -92,6 +92,8 @@ Sesión vía **JWT** (ADR-014, ADR-022, ADR-040): claims `sub` (= `User.id`), `r
 
 Los atributos se documentan **por concepto de dominio**. **Implementación:** DER **desnormalizado** (ADR-013) — reglas climáticas, política y `participants[]` viven en `Activity`; `options[]` en `Voting`. Ver [`diagrams/der-denormalized.md`](diagrams/der-denormalized.md).
 
+**Tiempos (ADR-047):** `datetime` es un instante en UTC (persistencia y API). `time` y los días de calendario (filtros por fecha, "hoy") se interpretan en hora de Buenos Aires (`America/Argentina/Buenos_Aires`).
+
 ### User
 
 Documentado en convención de identificadores arriba. Atributos: `id` (UUID, único), `username`, `passwordHash`, `phone`, `email`, `role`, `createdAt`.
@@ -151,8 +153,8 @@ En **opción B**, estos campos viven en `Activity.participants[]` (salvo `status
 | `id` | string | Identificador interno. |
 | `activityId` | string FK → Activity.id | Actividad regida (relación 1:1). |
 | `maxDaysAfter` | int | Días máximos hacia adelante para buscar alternativas. |
-| `allowedFrom` | time | Hora mínima del día para alternativas (p. ej. `10:00`). |
-| `allowedTo` | time | Hora máxima del día para alternativas (p. ej. `20:00`). |
+| `allowedFrom` | time | Hora mínima del día para alternativas, en hora de Buenos Aires (p. ej. `10:00`; ADR-047). |
+| `allowedTo` | time | Hora máxima del día para alternativas, en hora de Buenos Aires (p. ej. `20:00`; ADR-047). |
 
 ### Voting
 

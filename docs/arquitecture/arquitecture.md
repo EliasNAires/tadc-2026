@@ -478,6 +478,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | RB-13 | Plazos join/leave por actividad; cancelación manual antes del leave (ADR-031) | `joinClosesHoursBefore`, `leaveClosesHoursBefore` |
 | RB-14 | Lat/lng obligatorias en el alta (ADR-034) | Validación en CreateActivity |
 | RB-15 | `activityType` restringido a catálogo cerrado: `AIRE_LIBRE` / `TECHADA` / `MIXTA` (ADR-036) | Validación en CreateActivity; filtro exacto en búsqueda (F-006) |
+| RB-16 | Valores de reloj (horarios permitidos, días de calendario, "hoy") en hora de Buenos Aires; instantes en UTC (ADR-047) | Constante de zona en el dominio; generador y validación de alternativas, búsqueda por fecha, conflictos al crear, estadísticas, Telegram |
 | RB-08 | Consistencia actividad–participantes–votaciones–notificaciones | Transacciones o compensación; idempotencia en monitor |
 
 
@@ -712,6 +713,7 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 | Notificaciones | UI in-app + Telegram (ADR-033) |
 | Invitaciones | Link con UUID de actividad (ADR-009/012) |
 | JSON / persistencia | camelCase (Jackson + Mongo default, ADR-021); `id` interno no se expone |
+| Zona horaria | Instantes en UTC (persistencia y API); valores de reloj en `America/Argentina/Buenos_Aires` (ADR-047) |
 | Rutas HTTP | Endpoints funcionales bajo `/api`; excepciones `/actuator/**` y `/man/**` (ADR-023) |
 | Escalabilidad server-side | Server stateless liviano; consultas compuestas por agregación en MongoDB (ADR-028) |
 | Objetos por capa | DTO (api) → Command (application) → agregado/VO (domain) ↔ documento (infra); mappers acotados (ADR-029) |
