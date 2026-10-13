@@ -8,7 +8,7 @@ name: plancast
 
 services:
   api:
-    image: plancast-api:${API_IMAGE_TAG:-local}
+    image: ${API_IMAGE:-plancast-api}:${API_IMAGE_TAG:-local}
     build:
       context: ../spring-boot-app
     restart: unless-stopped
@@ -35,7 +35,7 @@ services:
       start_period: 90s
 
   nginx:
-    image: plancast-nginx:${NGINX_IMAGE_TAG:-local}
+    image: ${NGINX_IMAGE:-plancast-nginx}:${NGINX_IMAGE_TAG:-local}
     build:
       context: ${FRONTEND_CONTEXT:-../../tadc-2026-frontend}
       args:

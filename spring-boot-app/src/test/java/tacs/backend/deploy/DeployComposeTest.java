@@ -1,6 +1,7 @@
 package tacs.backend.deploy;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,6 +18,13 @@ class DeployComposeTest {
 			return nested;
 		}
 		return module.resolve("..").resolve("deploy").normalize();
+	}
+
+	/** Repo hermano; en el CI de este repo no está clonado y los tests que lo leen se saltean. */
+	private static Path frontendDir() {
+		Path frontend = deployDir().resolve("..").resolve("..").resolve("tadc-2026-frontend").normalize();
+		assumeTrue(Files.isDirectory(frontend), "tadc-2026-frontend no está junto a este repo");
+		return frontend;
 	}
 
 	@Test
@@ -62,7 +70,7 @@ class DeployComposeTest {
 
 	@Test
 	void nginxMismoOrigen_frontendDockerfileLeavesApiBaseEmpty() throws IOException {
-		Path frontendDocker = deployDir().resolve("..").resolve("..").resolve("tadc-2026-frontend").resolve("Dockerfile").normalize();
+		Path frontendDocker = frontendDir().resolve("Dockerfile");
 		assertThat(frontendDocker).exists();
 		String docker = Files.readString(frontendDocker);
 		assertThat(docker).contains("ARG VITE_API_BASE_URL=");
@@ -77,7 +85,7 @@ class DeployComposeTest {
 
 	@Test
 	void nginxMismoOrigen_sslConfReusesFrontendLocations() throws IOException {
-		Path frontend = deployDir().resolve("..").resolve("..").resolve("tadc-2026-frontend").normalize();
+		Path frontend = frontendDir();
 		String conf = Files.readString(frontend.resolve("nginx").resolve("nginx.prod.conf"));
 		assertThat(conf).contains("include /etc/nginx/snippets/nginx.common.conf");
 		assertThat(conf).doesNotContain("proxy_pass http://api:8080/api/");

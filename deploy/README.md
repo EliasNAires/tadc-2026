@@ -65,7 +65,7 @@ docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --
 
 Rollback: volver `API_IMAGE_TAG` / `NGINX_IMAGE_TAG` al tag anterior y repetir el `up -d --no-build`.
 
-**Pasar una actualización a producción** (pull en la VM, build, envío, `.env`, verificación, rollback): [`ACTUALIZAR.md`](ACTUALIZAR.md).
+**Pasar una actualización a producción**: automático con GitHub Actions al mergear a `main` (build en GHCR + `deploy-service.sh` por SSH). Configuración inicial, rollback y plan B manual: [`ACTUALIZAR.md`](ACTUALIZAR.md).
 
 ## Oracle Cloud Always Free (alternativa, ADR-043)
 
