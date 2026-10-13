@@ -8,7 +8,7 @@ Cómo llegan los cambios de `tadc-2026` y `tadc-2026-frontend` a la VM de produc
 |---|---|
 | VM | `tp-vm` (grupo `tp-rg`, `chilecentral`), 1 GiB de RAM |
 | IP pública | `57.156.62.34` (estática, `tp-ip`). Si cambia: `az vm list-ip-addresses -g tp-rg -o table` y actualizar el secret `VM_HOST` |
-| Usuario SSH | `azureuser` |
+| Usuario SSH | `azureuser`. Puerto 22 abierto a todo internet (regla `default-allow-ssh` del NSG `tp-vmNSG`) porque los runners de GitHub cambian de IP; la VM solo acepta clave, sin contraseña |
 | Repo en la VM | `~/plancast/tadc-2026` (solo por `deploy/`: compose, `.env`, `deploy-service.sh`) |
 | Compose | `~/plancast/tadc-2026/deploy`: `compose.prod.yml` + `compose.azure.yml` + `.env` |
 | Imágenes | `ghcr.io/eliasnaires/plancast-api` y `ghcr.io/eliasnaires/plancast-nginx` (privadas) |
@@ -31,7 +31,7 @@ Cada repo tiene `.github/workflows/ci-cd.yml`:
 3. espera hasta 5 min a que el servicio quede `healthy`; si no, **vuelve al `.env` anterior** (rollback automático) y el job falla,
 4. borra imágenes sin uso de más de 10 días y deja los últimos 10 backups del `.env`.
 
-Después el job verifica `https://oneprofile.dev/actuator/health`. El historial de deploys queda en GitHub → **Deployments → production**.
+Después el job verifica por SSH la API a través de Nginx y que el túnel de Cloudflare esté `healthy` (desde GitHub no se puede pegarle a `https://oneprofile.dev`: Cloudflare responde 403 a IPs de datacenter). El historial de deploys queda en GitHub → **Deployments → production**.
 
 En el backend solo disparan deploy los push que tocan `spring-boot-app/` o el workflow; en el frontend, todos menos los que solo tocan `docs/` o `*.md`.
 

@@ -114,5 +114,11 @@ jobs:
           # shellcheck disable=SC2029
           printf '%s' "$GHCR_TOKEN" \
             | ssh "$VM" "GHCR_USER=$GITHUB_ACTOR plancast/tadc-2026/deploy/deploy-service.sh api $TAG"
-      - name: Verificar https://oneprofile.dev
-        run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors https://oneprofile.dev/actuator/health
+      # Cloudflare responde 403 a IPs de datacenter (runners y la propia VM): se verifica adentro,
+      # API vía Nginx más el túnel healthy, que es lo que recorre una request a oneprofile.dev.
+      - name: Verificar Nginx → API y túnel
+        env:
+          VM: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+        run: |
+          ssh "$VM" 'docker exec plancast-nginx-1 wget -qO- http://127.0.0.1/actuator/health \
+            && test "$(docker inspect -f "{{.State.Health.Status}}" plancast-cloudflared-1)" = healthy'

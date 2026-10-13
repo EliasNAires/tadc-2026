@@ -42,7 +42,7 @@ El `spring-boot:run` de todos los días **no** usa este compose (sigue ADR-026 /
 
 Paso a paso completo: feature § D. Resumen:
 
-- VM `tp-vm` (`Standard_B2ats_v2`, Ubuntu 24.04 x64) en `tp-rg` / `chilecentral` con IP estática `tp-ip`. NSG: solo SSH 22. **No** se abren 80/443.
+- VM `tp-vm` (`Standard_B2ats_v2`, Ubuntu 24.04 x64) en `tp-rg` / `chilecentral` con IP estática `tp-ip`. NSG: solo SSH 22, abierto a internet para el CI/CD (solo clave). **No** se abren 80/443.
 - Cloudflare termina HTTPS en `https://oneprofile.dev` y llega a `nginx:80` por el túnel `oneprofile` (servicio `cloudflared`). El túnel es gestionado localmente: el ingress está en `cloudflared/config.yml`, el token en `.env`. Nginx usa `nginx.local.conf` y no necesita `certs/`.
 - Atlas M0 `plancast` en AWS `sa-east-1` (MongoDB 8.0, fijado por Atlas), whitelist solo `tp-ip`.
 - 1 GiB de RAM: swap de 2 GiB en la VM, heap acotado (`API_JAVA_OPTS`), imágenes buildeadas **fuera** de la VM.
