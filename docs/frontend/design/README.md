@@ -21,7 +21,7 @@ HTML estático navegable según [`../brandbook.md`](../brandbook.md). Logos: [`.
 | [`activity-create.html`](activity-create.html) | Crear actividad (mapa Leaflet click-only) | `/activities/new` |
 | [`activity-detail.html`](activity-detail.html) | Detalle, clima, plazos, votación; editar si organiza o administra | `/activities/:id` |
 | [`activity-join.html`](activity-join.html) | Landing de invitación | `/activities/:id/join` |
-| [`voting.html`](voting.html) | Votación de alternativas | `/votings/:id` |
+| [`voting.html`](voting.html) | Votación de alternativas; agregar alternativa si organiza y la votación está abierta | `/votings/:id` |
 | [`notifications.html`](notifications.html) | Bandeja (stub mínimo, como React hoy) | `/me/notifications` |
 | [`admin-stats.html`](admin-stats.html) | Panel admin: métricas agregadas (F-017) | `/admin` *(React pendiente)* |
 | [`admin-users.html`](admin-users.html) | Panel admin: asignar/quitar administradores (F-019) | `/admin/users` *(React pendiente)* |

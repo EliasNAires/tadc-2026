@@ -98,6 +98,16 @@
       </div>
     </section>
 
+    <!-- Solo lo ve quien organiza la actividad, mientras la votación está abierta -->
+    <section class="card form-group" style="border-color: #fcd34d; background: #fffbeb;">
+      <h3 style="font-size: 0.875rem; margin: 0 0 0.5rem;">Agregar alternativa (Organizador)</h3>
+      <p class="hint" style="margin: 0 0 0.75rem;">Fechas permitidas: 23/08 al 26/08 (08:00 - 20:00 hs).</p>
+      <label for="manual-option">Fecha y horario de la alternativa</label>
+      <input type="datetime-local" id="manual-option" name="manualOption" value="2025-08-26T22:00">
+      <button type="button" class="btn btn-outline" style="margin-top: 0.5rem;">Agregar alternativa</button>
+      <p class="form-error" role="alert" style="margin-top: 0.5rem;">La alternativa manual queda fuera de la política de reprogramación.</p>
+    </section>
+
     <section class="card form-group">
       <h2>Resultados Parciales</h2>
       <p class="card-description">3 votos registrados</p>

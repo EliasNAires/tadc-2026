@@ -469,3 +469,23 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Trazabilidad:** devolución del profesor; F-005 y F-010 (formulario de alta); FED-015.
 - **Alternativas descartadas por ahora:** Migrar solo el alta en esta pasada y dejar login y registro con `useState`.
 
+---
+
+## FED-035 — Alternativa manual del organizador también en la pantalla de votación
+
+- **Fecha:** 2026-10-13
+- **Estado:** aceptada — pendiente de implementación en React (F-012)
+- **Pantallas afectadas:** `voting.html` (`/votings/:externalId`). `activity-detail.html` no cambia.
+- **Contexto:** Pedido del equipo para la demo. El organizador ve las alternativas cuando entra a votar, y lo natural es proponer otra ahí mismo. Hoy solo puede hacerlo desde la card "Votación abierta" del detalle (FED-025), lo que lo obliga a volver al detalle y después regresar a la votación para ver la opción nueva.
+- **Decisión:**
+  - Debajo de la card "Alternativas Disponibles" va un bloque con el mismo formulario que la card del detalle: título "Agregar alternativa (Organizador)", texto con las fechas y el horario permitidos ("Fechas permitidas: {desde} al {hasta} ({allowedFrom} - {allowedTo} hs)."), input de fecha y hora "Fecha y horario de la alternativa", botón "Agregar alternativa" y mensaje de error si la fecha queda fuera de la política.
+  - Solo lo ve el organizador de la actividad, y solo con la votación abierta. Un participante no lo ve, y con la votación finalizada no se muestra.
+  - Al agregarla, la alternativa aparece en la lista con la etiqueta "Propuesta Organizador" y en los resultados parciales, sin recargar la página.
+  - Estilo ámbar, igual que el bloque del detalle. En la SPA es un solo componente compartido por las dos pantallas (F-012).
+  - El horario del rango (`allowedFrom`–`allowedTo`) y los días se interpretan en hora de Buenos Aires (ADR-047). El input usa la hora del navegador; se asume que el usuario está en Argentina.
+  - El wireframe muestra el bloque en el caso organizador con un error de ejemplo (una fecha a las 22:00, fuera del horario 08:00–20:00 del mock).
+- **Trazabilidad:** F-012 (`AgregarAlternativaManual`, casos `VotacionPagina_*`), F-013 (pantalla de votación), FED-025, FED-007; ADR-047.
+- **Alternativas descartadas:**
+  - Dejarlo solo en el detalle: obliga a ir y volver entre pantallas.
+  - Un modal: más complejo y sin beneficio para un formulario de un solo campo (mismo criterio que FED-025).
+
