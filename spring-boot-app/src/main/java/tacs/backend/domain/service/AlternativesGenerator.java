@@ -4,12 +4,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.BusinessTime;
 import tacs.backend.domain.model.VotingOption;
 import tacs.backend.domain.model.VotingOptionSource;
 
@@ -36,14 +36,14 @@ public final class AlternativesGenerator {
 		}
 
 		Instant scheduledAt = activity.getScheduledAt();
-		LocalDate startDay = scheduledAt.atZone(ZoneOffset.UTC).toLocalDate();
+		LocalDate startDay = scheduledAt.atZone(BusinessTime.ZONE).toLocalDate();
 		int maxDays = Math.max(activity.getMaxDaysAfter(), 0);
 		int automaticCount = 0;
 
 		for (int dayOffset = 0; dayOffset <= maxDays && automaticCount < MAX_AUTOMATIC_OPTIONS; dayOffset++) {
 			LocalDate day = startDay.plusDays(dayOffset);
 			for (LocalTime slot = from; !slot.isAfter(to); slot = slot.plusHours(1)) {
-				Instant proposedAt = LocalDateTime.of(day, slot).toInstant(ZoneOffset.UTC);
+				Instant proposedAt = LocalDateTime.of(day, slot).atZone(BusinessTime.ZONE).toInstant();
 				if (!proposedAt.equals(scheduledAt) && !proposedAt.isBefore(scheduledAt)) {
 					options.add(new VotingOption(UUID.randomUUID(), proposedAt, VotingOptionSource.AUTOMATIC));
 					automaticCount++;
@@ -70,7 +70,7 @@ public final class AlternativesGenerator {
 		if (proposedAt.isAfter(max)) {
 			return false;
 		}
-		LocalTime time = proposedAt.atZone(ZoneOffset.UTC).toLocalTime().withSecond(0).withNano(0);
+		LocalTime time = proposedAt.atZone(BusinessTime.ZONE).toLocalTime().withSecond(0).withNano(0);
 		LocalTime from = activity.getAllowedFrom() != null ? activity.getAllowedFrom() : LocalTime.of(9, 0);
 		LocalTime to = activity.getAllowedTo() != null ? activity.getAllowedTo() : LocalTime.of(20, 0);
 		return !time.isBefore(from) && !time.isAfter(to);

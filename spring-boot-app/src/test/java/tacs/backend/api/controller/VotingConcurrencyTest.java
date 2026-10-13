@@ -11,7 +11,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +38,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import tacs.backend.application.service.VotingService;
 import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.BusinessTime;
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
 import tacs.backend.domain.model.Voting;
@@ -114,9 +114,9 @@ class VotingConcurrencyTest {
 		List<Instant> propuestas = new ArrayList<>();
 		for (int i = 0; i < cantidadHilos; i++) {
 			propuestas.add(LocalDateTime.of(
-				activity.getScheduledAt().atZone(ZoneOffset.UTC).toLocalDate().plusDays(1),
+				activity.getScheduledAt().atZone(BusinessTime.ZONE).toLocalDate().plusDays(1),
 				LocalTime.of(10 + i, 0)
-			).toInstant(ZoneOffset.UTC));
+			).atZone(BusinessTime.ZONE).toInstant());
 		}
 
 		List<Integer> codigosHttp = enParalelo(cantidadHilos, i -> mockMvc.perform(

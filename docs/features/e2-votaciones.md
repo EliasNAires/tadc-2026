@@ -125,7 +125,7 @@ Cierre por job: no es endpoint HTTP.
 | Elemento | Detalle |
 |----------|---------|
 | Ruta(s) | `/votings/:externalId` (pantalla real, `VotingPage`) |
-| Componentes | `VotingPage`, radios por opción (incl. `KEEP` — "mantener fecha original"), `QuorumIndicator` (entero absoluto) |
+| Componentes | `VotingPage`, radios por opción (incl. `KEEP` — "mantener fecha original"), `QuorumIndicator` (entero absoluto). Formulario de alternativa manual del organizador con la votación `OPEN`: especificado en F-012 (`e2-monitor-clima-votacion.md`, casos `VotacionPagina_*`); cambio aditivo, no toca voto ni resultados |
 | API consumida | `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes`, `GET /api/votings/{externalId}/results` — vía hooks de react-query (F-027, `src/hooks/queries/votings.ts`) |
 
 ## Modelo de datos (desnormalizado)

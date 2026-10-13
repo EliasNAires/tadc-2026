@@ -105,6 +105,25 @@ class MongoPersistenceSwitchTest {
 			.contains("C");
 	}
 
+	@Test
+	void findByCriteriaYCountActiveOnDay_cortanElDiaEnBuenosAires() {
+		String type = "DAY_" + UUID.randomUUID().toString().substring(0, 8);
+		// 22:00 del 14/03/2031 en Buenos Aires = 01:00Z del 15/03 (ADR-047)
+		Activity nocturna = newActivity("Nocturna", ActivityStatus.CONFIRMADA, type);
+		nocturna.setScheduledAt(Instant.parse("2031-03-15T01:00:00Z"));
+		// 23:00 del 13/03 en Buenos Aires = 02:00Z del 14/03
+		Activity diaAnterior = newActivity("DiaAnterior", ActivityStatus.CONFIRMADA, type);
+		diaAnterior.setScheduledAt(Instant.parse("2031-03-14T02:00:00Z"));
+		activityRepository.save(nocturna);
+		activityRepository.save(diaAnterior);
+
+		assertThat(activityRepository.findByCriteria(type, null, LocalDate.parse("2031-03-14")))
+			.extracting(Activity::getTitle)
+			.containsExactly("Nocturna");
+		assertThat(activityRepository.countActiveOnDay(LocalDate.parse("2031-03-14"))).isEqualTo(1);
+		assertThat(activityRepository.countActiveOnDay(LocalDate.parse("2031-03-13"))).isEqualTo(1);
+	}
+
 	private static Activity newActivity(String title, UUID participantUserId) {
 		Activity activity = new Activity();
 		activity.setExternalId(UUID.randomUUID());

@@ -4,7 +4,7 @@
 - **Entrega:** 1
 - **Estado:** Done
 - **Casos de uso:** `BuscarActividades` (HU-05)
-- **ADR relacionados:** ADR-008, ADR-013, ADR-036
+- **ADR relacionados:** ADR-008, ADR-013, ADR-036, ADR-047
 
 ## Descripción
 
@@ -26,7 +26,8 @@ Listado paginado y autenticado de actividades disponibles con filtros opcionales
 
 - [x] Sin filtros devuelve actividades en estado `PROPUESTA`, `CONFIRMADA` o `REPROGRAMADA`; excluye `CANCELADA` y `FINALIZADA`
 - [x] Filtro por `activityType` reduce resultados correctamente (comparación exacta sobre el catálogo cerrado `AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036)
-- [x] Filtro por fecha compara el día calendario UTC de `scheduledAt`
+- [x] Filtro por fecha compara el día calendario UTC de `scheduledAt` *(regla reemplazada por ADR-047: ver CA siguiente)*
+- [x] Filtro por fecha compara el día calendario de Buenos Aires (`America/Argentina/Buenos_Aires`) de `scheduledAt`: una actividad a las 22:00 de Buenos Aires del día D aparece al filtrar por D, aunque en UTC sea D+1 (ADR-047)
 - [x] Filtro por ubicación compara `locationName` por coincidencia parcial sin distinguir mayúsculas/minúsculas
 - [x] Cada ítem expone `externalId` y badge-compatible `status`
 - [x] Respuesta vacía → 200 con array vacío, no 404
@@ -57,7 +58,7 @@ Listado paginado y autenticado de actividades disponibles con filtros opcionales
 | | |
 |--|--|
 | **JWT** | sí, requerido |
-| **Request** | query opcional: `type` (uno de `AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036), `location`, `date` (día ISO interpretado en UTC sobre `scheduledAt`), `page` (default 0), `size` (default 20); header Bearer |
+| **Request** | query opcional: `type` (uno de `AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036), `location`, `date` (día ISO `YYYY-MM-DD` interpretado como día calendario de Buenos Aires sobre `scheduledAt`, ADR-047; el formato del parámetro no cambia), `page` (default 0), `size` (default 20); header Bearer |
 | **Response 200** | `{ "items": [ { "externalId", "title", "scheduledAt", "locationName", "status", "participantsCount", "maxParticipants", "activityType", "organizerUsername" } ], "page", "size", "total" }` — `items` vacío si no hay resultados (no 404). `activityType`: `AIRE_LIBRE` \| `TECHADA` \| `MIXTA` (ADR-036). `organizerUsername`: string, nullable — username del organizador. **Pendiente:** la API todavía no devuelve `activityType` ni `organizerUsername` (ver CA abierto y nota técnica 2026-10-12) |
 | **Errores** | 401 si falta o es inválido el JWT; 400 query inválida |
 
@@ -88,6 +89,12 @@ Orden default: `scheduledAt` ascendente.
 **Given** ningún resultado para los filtros
 **When** `GET /api/activities?...`
 **Then** 200 `{ "items": [], "page", "size", "total": 0 }` (no 404)
+
+### BuscarActividades_fechaLocal — happy (ADR-047)
+
+**Given** una actividad activa con `scheduledAt` = `2026-11-15T01:00:00Z` (22:00 del 14/11 en Buenos Aires) y otra con `scheduledAt` = `2026-11-14T02:00:00Z` (23:00 del 13/11 en Buenos Aires)
+**When** `GET /api/activities?date=2026-11-14` con JWT
+**Then** 200; `items` incluye la primera y no la segunda (el día se corta en `2026-11-14T03:00:00Z` – `2026-11-15T03:00:00Z`); `scheduledAt` sigue viniendo en UTC con `Z`
 
 ### BuscarActividades_sinJwt — error
 
@@ -213,7 +220,7 @@ Lectura de `activities`; conteo `participants.length` para cupo.
 
 - Wireframe: `index.html` (FED-003, FED-004).
 - `location` se normaliza con `trim` y se compara parcialmente contra `locationName` sin distinguir mayúsculas/minúsculas.
-- `date` se compara con el día calendario UTC de `scheduledAt`.
+- `date` se compara con el día calendario de Buenos Aires de `scheduledAt` (ADR-047; hasta la nota 2026-10-13 era el día UTC).
 - En MongoDB E2: índices en `activityType`, `scheduledAt`, `locationName`.
 - `type` filtra sobre el catálogo cerrado de `activityType` (`AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036). Un valor fuera del catálogo no es un error de esta feature (F-006 es solo lectura/filtro): simplemente no matchea ninguna actividad y devuelve `items: []`, igual que cualquier otro filtro sin resultados — la validación del catálogo vive en la creación (F-005).
 - 2026-08-29: agregados tests de `ActivityFeaturesControllerTest` que faltaban para los CA ya tildados: filtro `location`, filtro `date`, paginación real (`page`/`size`) y 400 por query inválida.
@@ -231,6 +238,7 @@ Lectura de `activities`; conteo `participants.length` para cupo.
     - Seis líneas del componente se podían romper sin que fallara ningún test (reset de página en pill y en Buscar, `setError(null)`, `disabled={loading}`, condición `totalPages > 1`, límite de "Siguiente"); se agregan los casos de UI de arriba para cubrirlas.
   - **Actualización 2026-10-12:** con F-027 (`docs/features/e3-react-query.md`) el `useEffect([filters])` + flag `cancelled` se reemplazó por `useSearchActivities({ ...filters, size: PAGE_SIZE })` (`src/hooks/queries/activities.ts`). Las respuestas viejas las descarta react-query por clave de query (`filters` es la clave, como se preveía arriba). La alternativa react-query dejó de ser "a futuro" (ver FED-031 / F-027). El diseño de filtros aplicados + borradores, los handlers con un único `setFilters` y los 17 tests de `ExplorePage.test.tsx` (ahora con `renderWithProviders`) siguen igual.
 - 2026-10-12 (pendiente de implementación): `ActivitySummaryResponse` suma `activityType` y `organizerUsername`. Los usernames se resuelven **en lote por página**: se juntan los `organizerId` distintos de los ítems y se buscan con una sola consulta, no una por ítem (evita N+1). Requiere un método nuevo en el puerto `UserRepository` para buscar varios usuarios por id, implementado en el adaptador Mongo. Si un organizador no se encuentra, `organizerUsername` es `null`. No cambian filtros, paginación ni orden.
+- 2026-10-13 (ADR-047, implementado): el filtro `date` pasa a ser un día calendario de Buenos Aires. En `MongoActivityRepository.findByCriteria` los límites del rango pasan de `date.atStartOfDay(ZoneOffset.UTC)` / `date.plusDays(1).atStartOfDay(ZoneOffset.UTC)` a `atStartOfDay` en `America/Argentina/Buenos_Aires`, con la constante `BusinessTime.ZONE` del dominio (ADR-047; el adaptador la importa de `domain`). El parámetro sigue siendo `YYYY-MM-DD` y `scheduledAt` sigue en UTC: el contrato no cambia. El test de filtro `date` de `ActivityFeaturesControllerTest` (2026-08-29) que asumía días UTC se ajusta, y se suma el caso `BuscarActividades_fechaLocal` (`ActivityFeaturesControllerTest.buscarActividades_fechaLocal`; el test de filtro `date` existente no necesitó cambios), más `MongoPersistenceSwitchTest.findByCriteriaYCountActiveOnDay_cortanElDiaEnBuenosAires` sobre el adaptador. El front (`ExplorePage`) no cambia: manda el día que eligió el usuario.
 
 ## Trazabilidad
 

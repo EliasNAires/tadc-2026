@@ -5,7 +5,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -29,6 +28,7 @@ import tacs.backend.domain.DomainException;
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.ActivityParticipant;
 import tacs.backend.domain.model.ActivityStatus;
+import tacs.backend.domain.model.BusinessTime;
 import tacs.backend.domain.model.NotificationType;
 import tacs.backend.domain.model.Role;
 import tacs.backend.domain.model.User;
@@ -471,7 +471,7 @@ public class ActivityService {
 	}
 
 	private void validateScheduleConflicts(CreateActivityCommand command) {
-		LocalDate scheduledDate = command.scheduledAt().atZone(ZoneOffset.UTC).toLocalDate();
+		LocalDate scheduledDate = command.scheduledAt().atZone(BusinessTime.ZONE).toLocalDate();
 		List<Activity> activitiesOnSameDay = activityRepository.findByOrganizerIdAndScheduledDate(
 			command.organizerUserId(),
 			scheduledDate
@@ -482,7 +482,7 @@ public class ActivityService {
 		}
 
 		// Obtener la hora de la nueva actividad
-		LocalTime newActivityTime = command.scheduledAt().atZone(ZoneOffset.UTC).toLocalTime();
+		LocalTime newActivityTime = command.scheduledAt().atZone(BusinessTime.ZONE).toLocalTime();
 		LocalTime newFrom = command.allowedFrom();
 		LocalTime newTo = command.allowedTo();
 
@@ -491,7 +491,7 @@ public class ActivityService {
 			if (existing.getStatus() == ActivityStatus.CANCELADA || existing.getStatus() == ActivityStatus.FINALIZADA) {
 				continue;
 			}
-			LocalTime existingTime = existing.getScheduledAt().atZone(ZoneOffset.UTC).toLocalTime();
+			LocalTime existingTime = existing.getScheduledAt().atZone(BusinessTime.ZONE).toLocalTime();
 			LocalTime existingFrom = existing.getAllowedFrom();
 			LocalTime existingTo = existing.getAllowedTo();
 

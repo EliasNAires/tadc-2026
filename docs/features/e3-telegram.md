@@ -4,7 +4,7 @@
 - **Entrega:** 3
 - **Estado:** Done
 - **Casos de uso:** `VincularSesionTelegram`, `BuscarActividades`, `SumarseAActividad`, `ConsultarPronosticoActividad`, `ObtenerMisActividades`, `NotificarEventoActividad` (HU-05, HU-06, HU-07, HU-12, HU-13)
-- **ADR relacionados:** ADR-001, ADR-006, ADR-011, ADR-014, ADR-023, ADR-029, ADR-033
+- **ADR relacionados:** ADR-001, ADR-006, ADR-011, ADR-014, ADR-023, ADR-029, ADR-033, ADR-047
 
 ## Descripción
 
@@ -63,6 +63,7 @@ API elegida: **Bot API** (HTTPS JSON a `https://api.telegram.org/bot<token>/<MET
 - [x] DTO JSON de Telegram (snake_case de Bot API) no sale de `infrastructure`; el dominio no importa tipos del vendor (ADR-029)
 - [x] OpenAPI documenta `POST /api/telegram/webhook` (401 `INVALID_TELEGRAM_SECRET`, 400 `VALIDATION_ERROR`)
 - [x] El `README.md` del backend explica cómo crear el bot en `@BotFather`, copiar el token, configurar URL HTTPS + secreto de webhook, y el túnel local (ngrok). Sin las tres variables el bot queda apagado; no hay secretos en git.
+- [x] Las fechas que muestra el bot están en hora de Buenos Aires (`America/Argentina/Buenos_Aires`) y sin la leyenda "UTC": una actividad con `scheduledAt` = `2026-11-14T12:00:00Z` se muestra a las 09:00 (ADR-047)
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -464,6 +465,7 @@ No puedo crear actividades, cancelar ni votar desde acá. Eso es en la web.
   6. Cómo probar: `/start` en el chat del bot, `/login` con un usuario de la web, `/buscar`.
 - Tests: `TelegramFeaturesControllerTest`, `TelegramLifecycleTest`, `TelegramWebhookDisabledTest`; Bot API mockeada (no se llama a `api.telegram.org`).
 - Implementación: `telegramChatId` en `User` (memoria + Mongo, índice unique sparse). Pendiente de `architecture-designer` incorporarlo al diccionario.
+- 2026-10-13 (ADR-047, implementado): `TelegramCommand.WHEN_FMT` (`"yyyy-MM-dd HH:mm 'UTC'"` con `withZone(ZoneOffset.UTC)`) pasa a formatear en `America/Argentina/Buenos_Aires`, con la constante `BusinessTime.ZONE` del dominio (ADR-047), y el literal `'UTC'` del patrón pasa a `'hs'` (p. ej. `2026-11-14 09:00 hs`). Los comandos lo usan a través del helper de formato de `TelegramCommand`, así que alcanza con cambiarlo ahí. Ningún test de Telegram afirmaba el texto "UTC". Test nuevo: `TelegramCommandFormatTest` (hora de Buenos Aires, sin "UTC", y cambio de día a las 22:00 de Buenos Aires). Ningún caso GWT ni ejemplo de copy de esta ficha muestra "UTC", así que no hay ejemplos que cambiar.
 
 ## Trazabilidad
 

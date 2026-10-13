@@ -61,7 +61,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-009 | [e2-spa-react-nginx.md](e2-spa-react-nginx.md) | 2 | Done | React + Vite + shadcn + Nginx |
 | F-010 | [e2-ui-actividades-core.md](e2-ui-actividades-core.md) | 2 | Draft | HU-01–07 UI; CA React ok; pendiente polish wireframe |
 | F-011 | [e2-adaptador-nosql.md](e2-adaptador-nosql.md) | 2 | Done | Persistencia MongoDB |
-| F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | Done | HU-08–09; ventana `warningAnticipation` (ADR-032); límites alternativas §10 (defaults E2) |
+| F-012 | [e2-monitor-clima-votacion.md](e2-monitor-clima-votacion.md) | 2 | Done | HU-08–09; ventana `warningAnticipation` (ADR-032); límites alternativas §10 (defaults E2); horarios en hora de Buenos Aires (ADR-047); alternativa manual también en `/votings/:id` (FED-035) |
 | F-013 | [e2-votaciones.md](e2-votaciones.md) | 2 | Done | HU-10–11; empate → cancelar (ADR-030); pendiente UI KEEP |
 | F-014 | [e2-notificaciones.md](e2-notificaciones.md) | 2 | Done | HU-13; UI + Telegram stub (ADR-033); badge unread (`unread-count`) |
 | F-015 | [e2-mis-actividades.md](e2-mis-actividades.md) | 2 | Done | HU-12; `GET /api/users/me/activities` + listado |
@@ -186,7 +186,7 @@ Wireframes HTML en [`../frontend/design/`](../frontend/design/) — migrados a R
 | `activity-detail.html` | F-007, F-008, F-010, F-012, F-020 |
 | `activity-join.html` | F-007, F-010 |
 | `my-activities.html` | F-015 |
-| `voting.html` | F-013 |
+| `voting.html` | F-013, F-012 (alternativa manual del organizador, FED-035) |
 | `notifications.html` | F-014 |
 | `admin-stats.html` | F-017 |
 | `admin-users.html` | F-019 |

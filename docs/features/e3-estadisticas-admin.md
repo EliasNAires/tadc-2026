@@ -4,7 +4,7 @@
 - **Entrega:** 3
 - **Estado:** Done
 - **Casos de uso:** `ObtenerEstadisticas` (HU-14)
-- **ADR relacionados:** ADR-006, ADR-014, ADR-028, ADR-038, ADR-040, ADR-041
+- **ADR relacionados:** ADR-006, ADR-014, ADR-028, ADR-038, ADR-040, ADR-041, ADR-047
 
 ## Descripción
 
@@ -37,6 +37,7 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 - [x] `activitiesTotal` = total de documentos en `activities`
 - [x] `byStatus` incluye las cinco claves `PROPUESTA`, `CONFIRMADA`, `REPROGRAMADA`, `CANCELADA`, `FINALIZADA` (valor `0` si no hay)
 - [x] `activitiesActiveToday` = actividades con `scheduledAt` en el **día calendario UTC actual** y `status` ∉ `{ CANCELADA, FINALIZADA }`
+- [x] `activitiesActiveToday` usa el día calendario actual de Buenos Aires (`America/Argentina/Buenos_Aires`), no el día UTC: a las 22:00 de Buenos Aires cuenta las actividades de ese día, no las del día siguiente (ADR-047)
 - [x] `rescheduledLast7d` = actividades con `status: REPROGRAMADA` y `updatedAt` ≥ instante UTC de hace 7 días
 - [x] `usersTotal`, `weatherObservationsTotal`, `weatherObservationsCached`, `weatherByProvider`, `notificationsTotal` = conteos de sus colecciones (caché = total − suma de proveedores)
 - [x] Conteos coherentes con datos de prueba (`scripts/seed-demo-data.ps1` + promoción admin en Mongo)
@@ -179,6 +180,7 @@ El primer admin de un entorno vacío se crea por seed / `mongosh`. Los siguiente
 - **Persistencia:** agregaciones Mongo (ADR-028); misma forma de respuesta en la API.
 - Datos demo: `scripts/seed-demo-data.ps1` + promoción admin (`mongosh`); password por defecto `password123`.
 - Wireframe y pantalla React alineados: clima total, caché y por proveedor (FED-030).
+- 2026-10-13 (ADR-047, implementado): el "hoy" de `activitiesActiveToday` pasa a ser el día de Buenos Aires. En `AdminStatisticsService`, `now.atZone(ZoneOffset.UTC).toLocalDate()` pasa a `atZone` en `America/Argentina/Buenos_Aires`, con la constante `BusinessTime.ZONE` del dominio (ADR-047). El método del puerto `ActivityRepository` se renombró de `countActiveOnUtcDay` a `countActiveOnDay`, y `MongoActivityRepository` corta el día en esa zona. `rescheduledLast7d` no cambia: es una ventana de instantes, no un día de calendario. El contrato JSON no cambia. Tests: `AdminStatisticsServiceTest.activasHoyUsaElDiaDeBuenosAires` (02:00Z del 11/09 → cuenta el 10/09) y `MongoPersistenceSwitchTest.findByCriteriaYCountActiveOnDay_cortanElDiaEnBuenosAires`.
 
 ## Trazabilidad
 

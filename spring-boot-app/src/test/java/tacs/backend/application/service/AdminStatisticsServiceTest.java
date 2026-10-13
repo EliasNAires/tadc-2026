@@ -56,7 +56,7 @@ class AdminStatisticsServiceTest {
 	void emptyStoreReturnsZerosForEveryStatus() {
 		when(activities.countGroupedByStatus()).thenReturn(Map.of());
 		when(activities.count()).thenReturn(0L);
-		when(activities.countActiveOnUtcDay(TODAY)).thenReturn(0L);
+		when(activities.countActiveOnDay(TODAY)).thenReturn(0L);
 		when(activities.countRescheduledSince(NOW.minus(7, ChronoUnit.DAYS))).thenReturn(0L);
 		when(users.count()).thenReturn(0L);
 		when(notifications.count()).thenReturn(0L);
@@ -88,7 +88,7 @@ class AdminStatisticsServiceTest {
 			ActivityStatus.FINALIZADA, 1L
 		));
 		when(activities.count()).thenReturn(6L);
-		when(activities.countActiveOnUtcDay(TODAY)).thenReturn(1L);
+		when(activities.countActiveOnDay(TODAY)).thenReturn(1L);
 		when(activities.countRescheduledSince(NOW.minus(7, ChronoUnit.DAYS))).thenReturn(1L);
 		when(users.count()).thenReturn(2L);
 		when(notifications.count()).thenReturn(1L);
@@ -122,7 +122,7 @@ class AdminStatisticsServiceTest {
 	void estadisticas_leenContador() {
 		when(activities.countGroupedByStatus()).thenReturn(Map.of());
 		when(activities.count()).thenReturn(0L);
-		when(activities.countActiveOnUtcDay(TODAY)).thenReturn(0L);
+		when(activities.countActiveOnDay(TODAY)).thenReturn(0L);
 		when(activities.countRescheduledSince(NOW.minus(7, ChronoUnit.DAYS))).thenReturn(0L);
 		when(users.count()).thenReturn(0L);
 		when(notifications.count()).thenReturn(0L);
@@ -140,5 +140,25 @@ class AdminStatisticsServiceTest {
 		assertThat(stats.weatherByProvider().get(WeatherSource.OPENWEATHERMAP)).isEqualTo(2);
 		assertThat(stats.weatherByProvider().get(WeatherSource.VISUALCROSSING)).isEqualTo(1);
 		assertThat(stats.weatherObservationsCached()).isEqualTo(1);
+	}
+
+	@Test
+	void activasHoyUsaElDiaDeBuenosAires() {
+		// 02:00Z del 11/09 son las 23:00 del 10/09 en Buenos Aires (ADR-047)
+		Instant lateNight = Instant.parse("2026-09-11T02:00:00Z");
+		AdminStatisticsService lateService = new AdminStatisticsService(
+			activities,
+			users,
+			notifications,
+			observations,
+			Clock.fixed(lateNight, ZoneOffset.UTC)
+		);
+		when(activities.countGroupedByStatus()).thenReturn(Map.of());
+		when(activities.countActiveOnDay(LocalDate.parse("2026-09-10"))).thenReturn(4L);
+		when(observations.getUsageCounters()).thenReturn(new WeatherUsageCounters(0, Map.of()));
+
+		AdminStatistics stats = lateService.get();
+
+		assertThat(stats.activitiesActiveToday()).isEqualTo(4L);
 	}
 }

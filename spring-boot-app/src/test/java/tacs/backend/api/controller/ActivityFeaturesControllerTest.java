@@ -159,6 +159,25 @@ class ActivityFeaturesControllerTest {
 	}
 
 	@Test
+	void buscarActividades_fechaLocal() throws Exception {
+		String token = register();
+		String uniqueLocation = "FechaLocal_" + USER_SEQ.get();
+		// 22:00 del 14/11/2027 en Buenos Aires = 01:00Z del 15/11 (ADR-047)
+		createActivity(token, "Nocturna", "AIRE_LIBRE", uniqueLocation, Instant.parse("2027-11-15T01:00:00Z"));
+		// 23:00 del 13/11 en Buenos Aires = 02:00Z del 14/11
+		createActivity(token, "DiaAnterior", "AIRE_LIBRE", uniqueLocation, Instant.parse("2027-11-14T02:00:00Z"));
+
+		mockMvc.perform(get("/api/activities")
+				.param("date", "2027-11-14")
+				.param("location", uniqueLocation)
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.items[0].title").value("Nocturna"))
+			.andExpect(jsonPath("$.items[0].scheduledAt").value("2027-11-15T01:00:00Z"));
+	}
+
+	@Test
 	void buscarActividades_paginacion() throws Exception {
 		String token = register();
 		// Aislar por location único: type ya no puede ser único (catálogo cerrado, ADR-036).
@@ -549,6 +568,47 @@ class ActivityFeaturesControllerTest {
 			.andExpect(status().isForbidden())
 			.andExpect(jsonPath("$.code").value("SCHEDULE_CONFLICT"))
 			.andExpect(jsonPath("$.message").value("Ya tiene una actividad programada en ese horario."));
+	}
+
+	@Test
+	void crearActividad_conflictoHorarioMismoDiaLocal() throws Exception {
+		String token = register();
+		// 12:00 del 20/11/2027 en Buenos Aires (15:00Z) y 22:00 del mismo día (01:00Z del 21/11):
+		// en UTC caen en días distintos, en Buenos Aires son el mismo día (ADR-047).
+		createActivity(token, "Mediodia", "AIRE_LIBRE", "Parque A", Instant.parse("2027-11-20T15:00:00Z"));
+
+		String body = """
+			{
+			  "title": "Noche",
+			  "description": "desc",
+			  "activityType": "TECHADA",
+			  "locationName": "Parque B",
+			  "latitude": -34.55,
+			  "longitude": -58.40,
+			  "scheduledAt": "2027-11-21T01:00:00Z",
+			  "minParticipants": 1,
+			  "maxParticipants": 10,
+			  "warningAnticipation": "PT24H",
+			  "joinClosesHoursBefore": 24,
+			  "leaveClosesHoursBefore": 24,
+			  "votingClosesHoursBefore": 12,
+			  "requiredQuorum": 1,
+			  "maxRainProbability": 40,
+			  "minTemperature": 10,
+			  "maxTemperature": 35,
+			  "maxWindSpeed": 40,
+			  "maxDaysAfter": 7,
+			  "allowedFrom": "09:00:00",
+			  "allowedTo": "20:00:00"
+			}
+			""";
+
+		mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("SCHEDULE_CONFLICT"));
 	}
 
 	@Test

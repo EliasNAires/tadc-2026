@@ -12,7 +12,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -33,6 +32,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import tacs.backend.application.service.VotingService;
 import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.BusinessTime;
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
 import tacs.backend.domain.model.WeatherSource;
@@ -237,9 +237,9 @@ class VotingFeaturesControllerTest {
 		Voting voting = openVoting(token);
 		Activity activity = activityRepository.findById(voting.getActivityId()).orElseThrow();
 		Instant proposedAt = LocalDateTime.of(
-			activity.getScheduledAt().atZone(ZoneOffset.UTC).toLocalDate().plusDays(1),
+			activity.getScheduledAt().atZone(BusinessTime.ZONE).toLocalDate().plusDays(1),
 			LocalTime.of(10, 0)
-		).toInstant(ZoneOffset.UTC);
+		).atZone(BusinessTime.ZONE).toInstant();
 
 		mockMvc.perform(post("/api/activities/{id}/rescheduling-options", activity.getExternalId())
 				.header("Authorization", "Bearer " + token)
@@ -251,15 +251,43 @@ class VotingFeaturesControllerTest {
 	}
 
 	@Test
+	void agregarOpcionManual_horaLocal() throws Exception {
+		// Política de la actividad: 09:00–20:00 de Buenos Aires (ADR-047).
+		String token = register();
+		Voting voting = openVoting(token);
+		Activity activity = activityRepository.findById(voting.getActivityId()).orElseThrow();
+		var nextDay = activity.getScheduledAt().atZone(BusinessTime.ZONE).toLocalDate().plusDays(1);
+		Instant nueveLocal = LocalDateTime.of(nextDay, LocalTime.of(9, 0)).atZone(BusinessTime.ZONE).toInstant();
+		Instant sieteLocal = LocalDateTime.of(nextDay, LocalTime.of(7, 0)).atZone(BusinessTime.ZONE).toInstant();
+		// 07:00 de Buenos Aires son las 10:00Z: con la interpretación UTC anterior se aceptaba.
+		assertThat(sieteLocal.atZone(java.time.ZoneOffset.UTC).getHour()).isEqualTo(10);
+
+		mockMvc.perform(post("/api/activities/{id}/rescheduling-options", activity.getExternalId())
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"proposedAt\":\"" + nueveLocal + "\"}"))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.option.source").value("MANUAL"))
+			.andExpect(jsonPath("$.option.proposedAt").value(nueveLocal.toString()));
+
+		mockMvc.perform(post("/api/activities/{id}/rescheduling-options", activity.getExternalId())
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"proposedAt\":\"" + sieteLocal + "\"}"))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("RESCHEDULING_OPTION_OUTSIDE_POLICY"));
+	}
+
+	@Test
 	void agregarOpcionManual_noOrganizador() throws Exception {
 		String organizerToken = register();
 		Voting voting = openVoting(organizerToken);
 		Activity activity = activityRepository.findById(voting.getActivityId()).orElseThrow();
 		String otherToken = register();
 		Instant proposedAt = LocalDateTime.of(
-			activity.getScheduledAt().atZone(ZoneOffset.UTC).toLocalDate().plusDays(1),
+			activity.getScheduledAt().atZone(BusinessTime.ZONE).toLocalDate().plusDays(1),
 			LocalTime.of(10, 0)
-		).toInstant(ZoneOffset.UTC);
+		).atZone(BusinessTime.ZONE).toInstant();
 
 		mockMvc.perform(post("/api/activities/{id}/rescheduling-options", activity.getExternalId())
 				.header("Authorization", "Bearer " + otherToken)
@@ -275,9 +303,9 @@ class VotingFeaturesControllerTest {
 		Voting voting = openVoting(token);
 		Activity activity = activityRepository.findById(voting.getActivityId()).orElseThrow();
 		Instant proposedAt = LocalDateTime.of(
-			activity.getScheduledAt().atZone(ZoneOffset.UTC).toLocalDate().plusDays(1),
+			activity.getScheduledAt().atZone(BusinessTime.ZONE).toLocalDate().plusDays(1),
 			LocalTime.of(10, 0)
-		).toInstant(ZoneOffset.UTC);
+		).atZone(BusinessTime.ZONE).toInstant();
 		forceClose(voting);
 
 		mockMvc.perform(post("/api/activities/{id}/rescheduling-options", activity.getExternalId())

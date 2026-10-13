@@ -2,7 +2,6 @@ package tacs.backend.application.telegram.command;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
@@ -13,6 +12,7 @@ import tacs.backend.application.telegram.TelegramBotGateway;
 import tacs.backend.application.telegram.TelegramInlineButton;
 import tacs.backend.domain.DomainException;
 import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.BusinessTime;
 import tacs.backend.domain.model.User;
 import tacs.backend.domain.port.UserRepository;
 
@@ -23,8 +23,8 @@ public abstract class TelegramCommand {
 		Escribí /login. Tenés que haberte registrado antes en la web.
 		""";
 
-	protected static final DateTimeFormatter WHEN_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'")
-		.withZone(ZoneOffset.UTC);
+	protected static final DateTimeFormatter WHEN_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'hs'")
+		.withZone(BusinessTime.ZONE);
 
 	protected final TelegramBotGateway telegramBotGateway;
 	protected final UserRepository userRepository;

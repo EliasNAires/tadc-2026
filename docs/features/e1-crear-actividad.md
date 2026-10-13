@@ -3,7 +3,7 @@
 - **ID:** F-005
 - **Entrega:** 1
 - **Estado:** Done
-- **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021, ADR-024, ADR-031, ADR-032, ADR-034, ADR-035, ADR-036
+- **ADR relacionados:** ADR-008, ADR-012, ADR-013, ADR-014, ADR-019, ADR-021, ADR-024, ADR-031, ADR-032, ADR-034, ADR-035, ADR-036, ADR-047
 
 ## Descripción
 
@@ -30,6 +30,7 @@ Endpoint para crear actividad con reglas climáticas, anticipación de alerta, p
 //- [ ] No debe permitir que se publique mas de 1 vez la misma Actividad. Debe comparar (...) → 403
 - [ ] No permite crear multiples actividades el mismo día en lugares distintos con horarios pisandose → 403 
 - [ ] No permite crear multiples actividades el mismo dia solapandose los horarios → 403 
+- [x] El chequeo de conflicto de horario usa el día y la hora de Buenos Aires (`America/Argentina/Buenos_Aires`) de `scheduledAt`: dos actividades a las 22:00 y a las 23:00 de Buenos Aires del mismo día se comparan como del mismo día aunque en UTC caigan en días distintos (ADR-047)
 - [ ] Si `minParticipants == 1`, se crea directamente con status `CONFIRMADA` (ADR-024)
 - [ ] La actividad se crea con el organizador dentro de `participants[]` y `participantsCount: 1`
 - [ ] Sin JWT → 401
@@ -207,6 +208,7 @@ Documento `activities` según DER-B: campos de WeatherRule y ReschedulingPolicy 
 - `requiredQuorum` debe validarse contra `minParticipants`/`maxParticipants` (inclusive en ambos extremos) al crear la actividad — regla cerrada por ADR-035 (extiende ADR-019); no se revalida en tiempo de votación.
 - `activityType` es catálogo cerrado (`AIRE_LIBRE` \| `TECHADA` \| `MIXTA`, ADR-036) — string plano en persistencia, sin migración si se agrega un valor nuevo a la whitelist más adelante. Reemplaza el string libre documentado antes en `data_model.md`.
 - `organizerUsername` en la respuesta: expone el `username` del organizador (ya público — se usa en JWT, navbar, login) junto al `organizerId` existente. No es dato sensible bajo el NFR de seguridad de la consigna (§11.4, "no exponer información sensible innecesariamente") — a diferencia de `phone`/`email`, que nunca se exponen. No es cambio de modelo de datos ni de persistencia: el mapper de la API resuelve el `User` organizador (ya se hace hoy para el mismo propósito) y agrega el campo al DTO de respuesta.
+- 2026-10-13 (ADR-047, implementado; acordado con el grupo): en `ActivityService.validateScheduleConflicts`, el día (`scheduledDate`) y las horas de la actividad nueva y de las existentes pasan de `atZone(ZoneOffset.UTC)` a `atZone` en `America/Argentina/Buenos_Aires`, con la constante `BusinessTime.ZONE` del dominio (ADR-047). La búsqueda de actividades del organizador por día (`MongoActivityRepository.findByOrganizerIdAndScheduledDate`) corta el día en esa misma zona. `scheduledAt` sigue en UTC en persistencia y API: el contrato no cambia. Test: `ActivityFeaturesControllerTest.crearActividad_conflictoHorarioMismoDiaLocal` (12:00 y 22:00 de Buenos Aires del mismo día → 403 `SCHEDULE_CONFLICT`).
 
 ## Trazabilidad
 

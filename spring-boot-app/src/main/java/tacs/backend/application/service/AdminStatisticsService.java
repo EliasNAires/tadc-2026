@@ -3,7 +3,6 @@ package tacs.backend.application.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,6 +11,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 import tacs.backend.domain.model.ActivityStatus;
+import tacs.backend.domain.model.BusinessTime;
 import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.model.WeatherUsageCounters;
 import tacs.backend.domain.port.ActivityRepository;
@@ -44,7 +44,7 @@ public class AdminStatisticsService {
 
 	public AdminStatistics get() {
 		Instant now = Instant.now(clock);
-		LocalDate todayUtc = now.atZone(ZoneOffset.UTC).toLocalDate();
+		LocalDate today = now.atZone(BusinessTime.ZONE).toLocalDate();
 		Instant sevenDaysAgo = now.minus(7, ChronoUnit.DAYS);
 
 		Map<ActivityStatus, Long> grouped = activityRepository.countGroupedByStatus();
@@ -69,7 +69,7 @@ public class AdminStatisticsService {
 
 		return new AdminStatistics(
 			activityRepository.count(),
-			activityRepository.countActiveOnUtcDay(todayUtc),
+			activityRepository.countActiveOnDay(today),
 			userRepository.count(),
 			activityRepository.countRescheduledSince(sevenDaysAgo),
 			byStatus,

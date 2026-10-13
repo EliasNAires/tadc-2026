@@ -52,8 +52,8 @@ public interface ActivityRepository {
 
 	Map<ActivityStatus, Long> countGroupedByStatus();
 
-	/** Actividades con `scheduledAt` en el día UTC dado y status ∉ {CANCELADA, FINALIZADA}. */
-	long countActiveOnUtcDay(LocalDate utcDay);
+	/** Actividades con `scheduledAt` en el día dado (zona de negocio, ADR-047) y status ∉ {CANCELADA, FINALIZADA}. */
+	long countActiveOnDay(LocalDate day);
 
 	/** Actividades con status REPROGRAMADA y `updatedAt` ≥ {@code since}. */
 	long countRescheduledSince(Instant since);

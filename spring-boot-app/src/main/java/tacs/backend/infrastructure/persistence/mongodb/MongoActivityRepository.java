@@ -2,7 +2,6 @@ package tacs.backend.infrastructure.persistence.mongodb;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
@@ -25,6 +24,7 @@ import org.springframework.util.StringUtils;
 
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.ActivityStatus;
+import tacs.backend.domain.model.BusinessTime;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.infrastructure.persistence.IdGenerator;
 
@@ -109,8 +109,8 @@ public class MongoActivityRepository implements ActivityRepository {
 			query.addCriteria(Criteria.where("locationName").regex(pattern, "i"));
 		}
 		if (date != null) {
-			var start = date.atStartOfDay(ZoneOffset.UTC).toInstant();
-			var end = date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+			var start = date.atStartOfDay(BusinessTime.ZONE).toInstant();
+			var end = date.plusDays(1).atStartOfDay(BusinessTime.ZONE).toInstant();
 			query.addCriteria(Criteria.where("scheduledAt").gte(start).lt(end));
 		}
 
@@ -133,8 +133,8 @@ public class MongoActivityRepository implements ActivityRepository {
 		if (organizerId == null || date == null) {
 			return List.of();
 		}
-		var start = date.atStartOfDay(ZoneOffset.UTC).toInstant();
-		var end = date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+		var start = date.atStartOfDay(BusinessTime.ZONE).toInstant();
+		var end = date.plusDays(1).atStartOfDay(BusinessTime.ZONE).toInstant();
 		
 		Query query = new Query();
 		query.addCriteria(Criteria.where("organizerId").is(organizerId));
@@ -173,12 +173,12 @@ public class MongoActivityRepository implements ActivityRepository {
 	}
 
 	@Override
-	public long countActiveOnUtcDay(LocalDate utcDay) {
-		if (utcDay == null) {
+	public long countActiveOnDay(LocalDate day) {
+		if (day == null) {
 			return 0;
 		}
-		var start = utcDay.atStartOfDay(ZoneOffset.UTC).toInstant();
-		var end = utcDay.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+		var start = day.atStartOfDay(BusinessTime.ZONE).toInstant();
+		var end = day.plusDays(1).atStartOfDay(BusinessTime.ZONE).toInstant();
 		Query query = new Query();
 		query.addCriteria(Criteria.where("scheduledAt").gte(start).lt(end));
 		query.addCriteria(Criteria.where("status").nin(ActivityStatus.CANCELADA, ActivityStatus.FINALIZADA));
