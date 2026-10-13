@@ -488,6 +488,9 @@ public class ActivityService {
 
 		// Verificar solapamiento con cada actividad existente
 		for (Activity existing : activitiesOnSameDay) {
+			if (existing.getStatus() == ActivityStatus.CANCELADA || existing.getStatus() == ActivityStatus.FINALIZADA) {
+				continue;
+			}
 			LocalTime existingTime = existing.getScheduledAt().atZone(ZoneOffset.UTC).toLocalTime();
 			LocalTime existingFrom = existing.getAllowedFrom();
 			LocalTime existingTo = existing.getAllowedTo();
