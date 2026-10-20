@@ -77,6 +77,12 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-025 | [e3-access-log-trace-id.md](e3-access-log-trace-id.md) | 3 | Done | Access log + `traceId` por request (MDC y `X-Trace-Id`) |
 | F-026 | [e3-react-hook-form.md](e3-react-hook-form.md) | 3 | Done | Alta/edición, login y registro con `react-hook-form` (FED-034) |
 | F-027 | [e3-react-query.md](e3-react-query.md) | 3 | Ready | Lecturas y mutaciones de la SPA con TanStack Query + caché (FED-031) |
+| F-028 | [e4-host-proveedor-legacy.md](e4-host-proveedor-legacy.md) | 4 | Draft | Binario en Compose y documento `docs/legacy-weather-provider.md` con lo reproducido |
+| F-029 | [e4-preferencia-proveedor-clima.md](e4-preferencia-proveedor-clima.md) | 4 | Draft | Toggle por usuario: proveedor actual o legacy |
+| F-030 | [e4-adaptador-clima-legacy.md](e4-adaptador-clima-legacy.md) | 4 | Draft | `POST /rpc` → `Forecast`; la consulta usa la preferencia. Monitor bloqueado por ADR |
+| F-031 | [e4-resiliencia-clima-legacy.md](e4-resiliencia-clima-legacy.md) | 4 | Draft | Timeout, retry, breaker, caché, rate limit, validación, fallback. Umbrales por ADR |
+| F-032 | [e4-estadisticas-proveedores-clima.md](e4-estadisticas-proveedores-clima.md) | 4 | Draft | Hit ratio, breaker, errores y estado en el tiempo en `/admin` |
+| F-033 | [e4-load-test-proveedor-legacy.md](e4-load-test-proveedor-legacy.md) | 4 | Draft | k6 con legacy en marcha y con legacy caído |
 
 ## Orden de implementación
 
@@ -124,6 +130,19 @@ Hacer **una feature a la vez**, en este orden. No saltar dependencias (p. ej. cl
 | 26 | **F-026** react-hook-form | Formularios de alta/edición, login y registro; independiente de F-027 |
 | 27 | **F-027** TanStack Query | Caché y refetch de todas las lecturas; migración por pantalla |
 
+### Entrega 4 — Proveedor de clima legacy
+
+Siguen en **Draft**. F-028 se puede hacer ya: es el descubrimiento. El resto no pasa a Ready hasta los ADR que cada una lista (`architecture-designer`). No implementar F-031 con números inventados.
+
+| # | ID | Por qué va acá |
+|---|-----|----------------|
+| 28 | **F-028** Host + documento | Login con `@frba.utn.edu.ar`, Compose, y `docs/legacy-weather-provider.md` con el contrato y las fallas que se reproduzcan. Bloquea los umbrales. |
+| 29 | **F-029** Preferencia | No necesita el binario. Sí necesita el ADR del valor inicial (`CURRENT` o `LEGACY`) para usuarios viejos y para el signup. |
+| 30 | **F-030** Adaptador | Rutea la consulta (SPA y `/clima`) según F-029. El monitor sigue en F-008 hasta el ADR de “de quién es la preferencia”. |
+| 31 | **F-031** Resiliencia | Envuelve solo al legacy. Pasa a Ready cuando el ADR fije timeout, retry, breaker, caché, cupos y fallback (historia 3). |
+| 32 | **F-032** Stats de proveedores | Lee las métricas de F-031 y las muestra en `/admin`. |
+| 33 | **F-033** Load test | Dos corridas k6. El escenario caído demuestra F-031. |
+
 ```mermaid
 flowchart TB
   subgraph E1["Entrega 1"]
@@ -161,6 +180,14 @@ flowchart TB
     F027[F-027 TanStack Query]
   end
 
+  subgraph E4["Entrega 4"]
+    F028[F-028 Host legacy] --> F030[F-030 Adaptador]
+    F029[F-029 Preferencia] --> F030
+    F030 --> F031[F-031 Resiliencia]
+    F031 --> F032[F-032 Stats proveedores]
+    F031 --> F033[F-033 Load test]
+  end
+
   F008 --> F009
   F007 --> F015
   F001 --> F022
@@ -170,7 +197,11 @@ flowchart TB
   F020 --> F026
   F010 --> F027
   F020 --> F027
-  E1 --> E2 --> E3
+  F016 --> F028
+  F008 --> F030
+  F018 --> F030
+  F017 --> F032
+  E1 --> E2 --> E3 --> E4
 ```
 
 ## Trazabilidad UI
@@ -204,6 +235,8 @@ Mantener como **Pendiente UI** en la feature afectada hasta actualizar el HTML:
 | F-008 / F-010 | Badges veredicto clima + estado UNAVAILABLE |
 | F-010 | Wireframe HTML: campos plazos/quórum + cancelar (React: ya implementado) |
 | F-013 | Opción “mantener fecha original” en `voting.html` |
+| F-029 | No hay wireframe del toggle de proveedor (`/settings` es provisorio) |
+| F-032 | Bloque de estado de proveedores sobre `/admin`, sin mock |
 
 ## Pendientes arquitectura (no decidir en features)
 
@@ -211,6 +244,13 @@ Registrar en cada feature afectada; resolver vía `architecture-designer`:
 
 - §10 Reprogramación: cantidad / granularidad / duración de slots automáticos
 - §10 Monitoreo: política si clima falla cerca del horario tras failover
+- Entrega 4 (no decidir en las features; cerrar con `architecture-designer`):
+  - Topología si el binario escucha solo en loopback (F-028)
+  - Valor inicial de `users.weatherProvider` (F-029)
+  - De quién es la preferencia que usa el monitor cuando organizador y participantes difieren (F-030)
+  - Fórmula de `weatherObservationsCached` restando también `LEGACY` (ADR-046, F-030)
+  - Umbrales de timeout, retry, circuit breaker, TTL, rate limit, librería y fallback de la historia 3 (F-031)
+  - Persistencia y granularidad de la serie de estado de cada proveedor (F-032)
 
 ## Convención de nombres
 
