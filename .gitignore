@@ -26,3 +26,6 @@ target/
 
 # TLS Let's Encrypt copiado a la VM (F-016); no versionar PEM
 deploy/certs/*.pem
+
+# Sesión de Google del proveedor legacy. La crea el contenedor en el primer arranque.
+deploy/legacy-weather-session/

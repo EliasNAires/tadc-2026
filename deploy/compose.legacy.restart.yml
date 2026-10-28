@@ -1,0 +1,22 @@
+# Proveedor legacy con reinicio cuando el proceso termina.
+# No usa /healthz ni /readyz: un 503 es un estado normal del binario.
+# La sesión vive en ./legacy-weather-session, la misma carpeta en una VM.
+# Uso (desde este directorio):
+#   docker compose -f compose.legacy.restart.yml up -d --build
+# Primera vez: ./legacy-up.sh compose.legacy.restart.yml
+
+name: plancast-legacy
+
+services:
+  legacy-weather:
+    build: ./weather-provider-bins
+    image: plancast-legacy-weather:local
+    restart: unless-stopped
+    init: true
+    stdin_open: true
+    tty: true
+    environment:
+      HOME: /root
+      XDG_CONFIG_HOME: /session
+    volumes:
+      - ./legacy-weather-session:/session

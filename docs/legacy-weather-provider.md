@@ -1,34 +1,113 @@
 # Proveedor de clima legacy (Humedad, Datos y Pronósticos S.A.)
 
-Documentación del binario heredado de la Entrega 4, escrita **solo con lo que se reprodujo ejecutándolo**. Reemplaza a la documentación heredada (incompleta, ver `docs/sources/TP TACS 2026C2 – Entrega 4_ Proveedor de clima legacy.pdf`). Lo que no se reprodujo no se afirma como hecho.
+Contrato del binario de la Entrega 4, tomado de la reconstrucción en `deploy/weather-provider-bins/recovered/server.go` y `deploy/weather-provider-bins/recovered/forecast.go`. Esa reconstrucción sale del binario (`tacs-windows-amd64.exe`, Go 1.26); no es el fuente original. Los nombres internos pueden diferir. El comportamiento de rutas, estados, errores y pronóstico es el de ese código.
 
-- **Estado:** borrador de hallazgos (exploración local, 2026-10-26). Falta la columna de mitigación, que completa F-031.
+`authenticate` (el chequeo del token) y el login de Google no están en esos dos archivos. Donde el texto del 401 depende de esa función, se marca.
+
 - **Features relacionadas:** F-028 (hosting), F-030 (adaptador), F-031 (resiliencia), load test de la entrega.
-- **Binario explorado:** `tacs-windows-amd64.exe` (15.386.112 bytes), corrido en Windows 11, fuera de contenedor.
+- **Mitigación:** la columna de cómo se mitiga cada falla la completa F-031.
 
 > No incluir en este documento el token de API, `config.json`, `private.json` ni ningún refresh token.
 
-## 1. Puesta en marcha
+## 1. Escucha y rutas
 
-| Dato | Valor |
-|------|-------|
-| Ejecución | sin argumentos |
-| Login | al iniciar pide sesión con una cuenta de Google institucional (`@frba.utn.edu.ar`) |
-| Token | lo imprime tras el login; es de API y va en `Authorization: Bearer <token>` |
-| Puerto | **9977** (respondió en `http://localhost:9977`) |
+El proceso abre `127.0.0.1:9977` y registra solo estas cuatro rutas, con método incluido. Si no puede escuchar, o si el servidor termina con error, imprime el error y sale con código 1.
 
-## 2. Endpoints (reproducidos)
+| Método | Path | Auth | Para qué |
+|--------|------|------|----------|
+| `GET` | `/ping` | sí | liveness autenticado |
+| `GET` | `/healthz` | no | liveness |
+| `GET` | `/readyz` | no | readiness |
+| `POST` | `/rpc` | sí | pronóstico (`weather.forecast`) |
 
-| Método | Path | Auth | Respuesta observada |
-|--------|------|------|---------------------|
-| `GET` | `/healthz` | no | `200`, `text/plain`, cuerpo `ok`; en el estado "unresponsive" (F7) `503` con cuerpo `unresponsive` |
-| `GET` | `/readyz` | no | `200`, `text/plain`, cuerpo `ok`; en el estado "not ready" (F7) `503` con cuerpo `not ready` |
-| `GET` | `/ping` | sí | sin token: `401` `text/plain` `missing bearer token`; con token: `200` `pong` |
-| `POST` | `/rpc` | sí | ver abajo |
+No hay otras rutas. `/debug` y `/pprof` pueden aparecer en el binario por la biblioteca estándar; este servidor no las registra.
 
-### `POST /rpc`
+Con el estado distinto de `unresponsive`:
 
-Request:
+| Request | HTTP | Cuerpo |
+|---------|------|--------|
+| Path no registrado | 404 | `404 page not found` |
+| Método distinto sobre un path registrado | 405 | `Method Not Allowed` |
+
+El `http.Server` no configura `ReadTimeout`, `WriteTimeout` ni `IdleTimeout`.
+
+El log de consola (método, path, status y un texto, o la frase de estado) no modifica la respuesta HTTP. `POST /rpc` no escribe esa línea de request. En `unresponsive`, la línea se escribe para todos los paths salvo `/rpc`.
+
+## 2. Estados del proceso
+
+Hay una variable de estado, atómica, que arranca en **ok**. Una goroutine la reevalúa con un ticker de un minuto. El primer sorteo ocurre a los **60 s** de arrancar el listen (el ticker no dispara al inicio). El resultado queda fijo hasta el tick siguiente. El sorteo no depende de la carga ni de las requests en curso: una request ya adentro del handler sigue con el estado que vio al entrar.
+
+En cada tick, en este orden:
+
+1. Con probabilidad **1/10** el proceso termina. Imprime una de estas frases, al azar y pareja, después `server crashed`, y sale con código 1:
+   - `I don't feel too well...`
+   - `I don't want to do this anymore`
+   - `Tell my goroutines I love them`
+   - `Is it hot in here, or is it just my CPU?`
+   - `Goodbye, cruel localhost`
+2. Si no terminó, sortea un entero de 0 a 99:
+
+| Resultado | Probabilidad en el tick | Probabilidad conjunta | Log | Efecto hasta el tick siguiente |
+|-----------|-------------------------|----------------------|-----|--------------------------------|
+| Crash | 10 % (se evalúa antes) | 10 % | frase de despedida y `server crashed` | el proceso ya no existe; la conexión se rechaza |
+| `unresponsive` (estado 2) | 15 % de los ticks que siguen vivos | 13,5 % | `Unresponsive - every endpoint answers 503` | **toda** request, registrada o no, responde 503 antes de llegar al handler |
+| `not ready` (estado 1) | 15 % de los ticks que siguen vivos | 13,5 % | `Not ready - /readyz answers 503, /healthz still 200` | solo `/readyz` responde 503; el resto sigue |
+| `ok` (estado 0) | 70 % de los ticks que siguen vivos | 63 % | `Everything is going well` | las cuatro rutas responden según sus propias reglas |
+
+Cada tick es independiente. `unresponsive` y `not ready` pueden repetirse varios minutos. La vida media, con el primer crash posible al minuto 1 y probabilidad 1/10 por tick, es de 10 minutos. El primer minuto de vida está siempre en `ok`.
+
+### Qué responde cada ruta en cada estado
+
+`http.Error` manda `Content-Type: text/plain; charset=utf-8` y el texto seguido de un salto de línea. `ok` y `pong` se escriben sin salto de línea.
+
+| Ruta | `ok` | `not ready` | `unresponsive` |
+|------|------|-------------|----------------|
+| `GET /healthz` | 200, cuerpo `ok` | 200, cuerpo `ok` | 503, cuerpo `unresponsive` |
+| `GET /readyz` | 200, cuerpo `ok` | 503, cuerpo `not ready` | 503, cuerpo `unresponsive` |
+| `GET /ping` | 200 `pong`, o 401 si falla la auth | igual que en `ok` | 503 `unresponsive`, sin chequear el token |
+| `POST /rpc` | la sección 4 | igual que en `ok`, incluido el sorteo por request | 503 `unresponsive`, sin auth, sin leer el body y sin el sorteo por request |
+| Cualquier otra | 404 o 405 | 404 o 405 | 503 `unresponsive` |
+
+`/healthz` solo cambia en `unresponsive`. `/readyz` cambia en `not ready` y en `unresponsive`. Ninguno de los dos ve el sorteo por request de `/rpc` (sección 4): un 200 de los probes convive con cuelgues y cuerpos rotos en el pronóstico.
+
+## 3. `GET /healthz`, `GET /readyz`, `GET /ping`
+
+### `GET /healthz`
+
+Sin auth. Si el proceso no está `unresponsive`, responde **200** con cuerpo `ok`.
+
+### `GET /readyz`
+
+Sin auth. En `not ready`, **503** con cuerpo `not ready`. En `ok`, **200** con cuerpo `ok`. En `unresponsive` ni llega a este handler (503 `unresponsive`).
+
+### `GET /ping`
+
+Llama a `authenticate`. Si falla, **401** `text/plain` con `err.Error()` como cuerpo. Si pasa, **200** con cuerpo `pong`.
+
+Textos de `authenticate` vistos al ejecutar el binario (la función no está en los archivos recuperados): `missing bearer token` y `invalid token`.
+
+## 4. `POST /rpc`
+
+Único método JSON-RPC: `weather.forecast`. El handler primero autentica, después lee el body (tope **64 KiB**), arma la respuesta lógica y recién ahí aplica el sorteo de la sección 4.3.
+
+### 4.1 Autenticación
+
+Si `authenticate` falla, la respuesta sale en el momento, siempre entera, y **no** entra al sorteo de cuerpo ni al cuelgue:
+
+- HTTP **401**
+- `Content-Type: application/json`
+- `WWW-Authenticate: Bearer`
+- Cuerpo:
+
+```json
+{ "id": null, "status": "ERROR", "error": { "code": "UNAUTHENTICATED", "message": "<err.Error()>" } }
+```
+
+`message` es el texto de `authenticate`. En las corridas se vieron `missing bearer token` e `invalid token`.
+
+### 4.2 Parámetros y errores lógicos
+
+Body JSON. Tope de lectura: 65536 bytes. El `id` es JSON crudo: se devuelve tal cual (string, número u objeto). Si falta, la respuesta lleva `"id": null`.
 
 ```json
 {
@@ -41,7 +120,72 @@ Request:
 }
 ```
 
-Respuesta exitosa (la forma documentada, cuando llega bien formada):
+| Campo | Regla |
+|-------|--------|
+| `id` | Opcional. Cualquier valor JSON. Se ecoa. Ausente → `null`. |
+| `method` | Tiene que ser exactamente `weather.forecast`. |
+| `params.location.lat` | Número en el intervalo cerrado **[-90, 90]**. `0` es válido. Ausente o `null` no. |
+| `params.location.lon` | Número en el intervalo cerrado **[-180, 180]**. Misma regla de presencia. |
+| `params.timestamp` | String en `time.RFC3339`: fecha y hora con zona `Z` o desfase numérico (`±hh:mm`). Sin zona, o con fracción de segundo, no parsea. |
+
+La validación se corta en el primer fallo, en este orden. El `id` de las filas con "ecoa `id`" es el del request; en las otras es `null` porque el envelope no llegó a interpretarse.
+
+| Orden | Condición | `error.code` | `message` | `id` |
+|------:|-----------|--------------|-----------|------|
+| 1 | El body no se pudo leer, o supera 64 KiB | `INVALID_REQUEST` | `request body unreadable or over 64 KiB` | `null` |
+| 2 | El JSON no entra en el envelope (vacío, array, JSON roto, `lat` string, tipo distinto) | `PARSE_ERROR` | `body is not a valid request envelope` | `null` |
+| 3 | `method` distinto de `weather.forecast`, o ausente | `METHOD_NOT_FOUND` | `the only method is "weather.forecast"` | ecoa `id` |
+| 4 | Falta `lat`, falta `lon`, o alguno es `null` | `INVALID_PARAMS` | `params.location needs both lat and lon` | ecoa `id` |
+| 5 | `lat` fuera de [-90, 90] o `lon` fuera de [-180, 180] | `INVALID_PARAMS` | `params.location is off the map` | ecoa `id` |
+| 6 | `timestamp` ausente o no es RFC 3339 | `INVALID_PARAMS` | `params.timestamp must be RFC 3339, like 2026-09-29T15:00:00Z` | ecoa `id` |
+| 7 | Todo válido | — | `status` `OK` y objeto `result` | ecoa `id` |
+
+Cuando esta respuesta lógica se envía entera, el HTTP es **200** y el `Content-Type` es `application/json`, también para los `ERROR`. El objeto que no corresponde se omite: un error no trae `result`, un OK no trae `error`.
+
+Captura de un `method` distinto, en la rama que manda el JSON entero (`id` `req-42`):
+
+```
+HTTP/1.1 200 OK
+Content-Type: application/json
+Date: Wed, 28 Oct 2026 21:16:28 GMT
+Content-Length: 120
+
+{"id":"req-42","status":"ERROR","error":{"code":"METHOD_NOT_FOUND","message":"the only method is \"weather.forecast\""}}
+```
+
+Ejemplo de `INVALID_PARAMS` entero:
+
+```json
+{ "id": "e5", "status": "ERROR", "error": { "code": "INVALID_PARAMS", "message": "params.location is off the map" } }
+```
+
+Códigos de `error.code`: `UNAUTHENTICATED`, `INVALID_REQUEST`, `PARSE_ERROR`, `METHOD_NOT_FOUND`, `INVALID_PARAMS`.
+
+### 4.3 Sorteo por request
+
+Después de armar la respuesta lógica —el OK y también cualquiera de los errores de la tabla anterior— cada `POST /rpc` ya autenticado sortea:
+
+| Rama | Probabilidad | Qué recibe el cliente |
+|------|--------------|------------------------|
+| Cuerpo roto | 20 % | HTTP **200**, `Content-Type: application/json`, y un cuerpo que no es el JSON armado |
+| Cuelgue | 20 % | Nada. El handler espera a que el cliente cancele el request y ahí aborta. Dura lo que tarde el timeout del cliente. |
+| JSON entero | 60 % | HTTP **200**, `Content-Type: application/json`, y el JSON de la sección 4.2 |
+
+El 401 de la sección 4.1 no entra a este sorteo. En `unresponsive` el handler no corre, así que tampoco.
+
+El 20 % de cuerpo roto se reparte en cinco formas, parejas (4 % de las requests autenticadas cada una):
+
+| Forma | Qué cambia |
+|-------|------------|
+| Prefijo | Se corta el cuerpo en un largo al azar, entre 1 y el largo total menos 1 |
+| Comilla | Se borra una `"` que no sea el primer byte |
+| Cierre | El último byte se reemplaza por `,}`. Si eso siguiera siendo JSON válido, se manda la primera mitad del original |
+| Igual | Un `:` pegado a la comilla de una clave pasa a ser `=` (`"result":` → `"result"=`) |
+| HTML | El cuerpo pasa a ser exactamente `<html><head><title>502 Bad Gateway</title></head><body><h1>502 Bad Gateway</h1></body></html>`, con HTTP 200 y `Content-Type: application/json` |
+
+Ese `Content-Type` va también en el prefijo, en el `=` y en el HTML. El header no alcanza para dar la respuesta por buena.
+
+### 4.4 `result` cuando `status` es `OK`
 
 ```json
 {
@@ -62,146 +206,58 @@ Respuesta exitosa (la forma documentada, cuando llega bien formada):
 }
 ```
 
-Comportamiento confirmado del resultado:
+| Campo | Tipo | Regla |
+|-------|------|--------|
+| `location.lat`, `location.lon` | número | Las coordenadas de entrada, redondeadas a **2 decimales** (mitad se aleja de cero). |
+| `timestamp` | string RFC 3339 | El instante de entrada truncado **a la hora** en la línea de tiempo absoluta, formateado con el desfase horario del request. `2026-11-14T18:25:00Z` vuelve `2026-11-14T18:00:00Z`. |
+| `condition` | string | `clear`, `partly cloudy`, `overcast`, `fog`, `rain`, `thunderstorm` o `snow`. |
+| `temperature_c`, `feels_like_c` | número | Un decimal. |
+| `humidity_pct` | entero | 35–94; con `fog`, 90–100. |
+| `precipitation_probability_pct` | entero | Depende de `condition` (tabla de abajo). |
+| `precipitation_mm` | número | Un decimal. 0 salvo `rain`, `thunderstorm` y `snow`. |
+| `wind_kph` | número | Un decimal. Parte de 5 y queda en 110 como máximo; con `thunderstorm` se le suman 20 después de ese tope. |
+| `wind_direction` | string | Una de `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`. |
 
-- `location.lat` y `location.lon` vuelven **redondeados a 2 decimales**.
-- `timestamp` vuelve **truncado a la hora** (`18:25:00Z` → `18:00:00Z`).
-- El `id` del request vuelve tal cual en las respuestas bien formadas.
-- Con las mismas coordenadas y hora, todas las respuestas válidas traen los mismos valores (28 °C, 15 %, 13,6 km/h).
+El pronóstico es una función de la latitud redondeada, la longitud redondeada y el unix de la hora truncada. Dos requests con esa misma clave, aunque el `id` o los segundos cambien, producen el mismo `result`. La fórmula numérica (estación, hora solar, ruido) está en `forecastFor` dentro de `forecast.go`.
 
-### Errores del protocolo (cuerpo real)
+| `condition` | Peso en el sorteo del pronóstico | `precipitation_probability_pct` | `precipitation_mm` |
+|-------------|----------------------------------|---------------------------------|--------------------|
+| `clear` | 40 % | 0–9 | 0 |
+| `partly cloudy` | 25 % | 10–24 | 0 |
+| `overcast` | 15 % | 20–39 | 0 |
+| `fog` | 5 % | 10–29 | 0. La humedad pasa a 90–100. |
+| `rain` | 10 % | 60–89 | desde 0,2 inclusive hasta 4,2 exclusive, antes de redondear a un decimal |
+| `thunderstorm` | 5 % | 80–100 | desde 5 inclusive hasta 25 exclusive, antes de redondear. El viento suma 20. |
+| `snow` | reemplaza a `rain` o `thunderstorm` | el de la condición que reemplazó | el de esa condición, si la temperatura antes de redondear es ≤ 0,5 °C |
 
-Los errores lógicos viajan con **HTTP 200** y `status: "ERROR"`. Solo la autenticación usa HTTP 401.
+## 5. Fallas que este contrato impone
 
-```json
-{ "id": "e5", "status": "ERROR", "error": { "code": "INVALID_PARAMS", "message": "params.location is off the map" } }
-```
+La mitigación queda para F-031. El mecanismo ya no es una hipótesis de las corridas: es el código de las secciones 2 y 4.
 
-| Entrada | HTTP | `error.code` | `message` / nota |
-|---------|------|--------------|------------------|
-| Token inválido | 401 | `UNAUTHENTICATED` | `invalid token`, `id: null` |
-| Sin token | 401 | `UNAUTHENTICATED` | `missing bearer token`, `id: null` |
-| `method` distinto de `weather.forecast` | 200 | `METHOD_NOT_FOUND` | `the only method is "weather.forecast"` |
-| `lat` fuera de rango (999) | 200 | `INVALID_PARAMS` | `params.location is off the map` |
-| `lat` como string | 200 | `PARSE_ERROR` | `body is not a valid request envelope`, `id: null` |
-| Sin `timestamp` | 200 | `INVALID_PARAMS` | `params.timestamp must be RFC 3339, like 2026-09-29T15:00:00Z` |
-| `timestamp` sin `Z` | 200 | `INVALID_PARAMS` | mismo mensaje |
-| `timestamp` no RFC 3339 (`manana`) | 200 | `INVALID_PARAMS` | a veces; ver intermitencia |
-| Body vacío | 200 | `PARSE_ERROR` | a veces; ver intermitencia |
-| JSON roto (`{"id":`) | 200 | `PARSE_ERROR` | a veces; ver intermitencia |
-| Array `[]` | 200 | `PARSE_ERROR` | `body is not a valid request envelope` |
-| Sin `id` | 200 | (ninguno) | responde `status: "OK"` con **`id: null`** |
+| Falla | Cuándo | Cómo se ve |
+|-------|--------|------------|
+| Cuelgue | 20 % de cada `POST /rpc` autenticado, con el proceso fuera de `unresponsive` | el cliente no recibe bytes; se libera cuando él cancela |
+| Cuerpo inválido con HTTP 200 | 20 % de esas mismas requests (prefijo, comilla, cierre, `=`, o HTML) | HTTP 200 y `Content-Type: application/json`, y el cuerpo no parsea al `result` esperado |
+| Error lógico con HTTP 200 | entrada que cae en la tabla de la sección 4.2, y además sale en la rama del 60 % | `status` `ERROR` y objeto `error`. Las otras dos ramas lo tapan con un cuelgue o un cuerpo roto |
+| `id` null | request sin `id`, o error de las filas 1 y 2 | `"id": null` con `status` `OK` o `ERROR` |
+| `not ready` | 13,5 % de los ticks | `GET /readyz` en 503 `not ready`; `/healthz`, `/ping` y `/rpc` siguen |
+| `unresponsive` | 13,5 % de los ticks | toda request en 503 `unresponsive`, en el acto |
+| Crash | 10 % de los ticks, desde el minuto 1 | el proceso sale con código 1; las conexiones siguientes se rechazan |
 
-Códigos vistos: `UNAUTHENTICATED`, `METHOD_NOT_FOUND`, `INVALID_PARAMS`, `PARSE_ERROR`.
+Para un request **válido** y autenticado, con el proceso en `ok` o en `not ready`: 60 % JSON `OK` usable, 20 % cuerpo inusable, 20 % cuelgue. Un 200 no dice que el pronóstico sirva.
 
-## 3. Fallas descubiertas
-
-Medición: llamadas secuenciales a `POST /rpc` con un request válido y timeout de cliente de 3 s, binario sano al arrancar.
-
-| Corrida | Llamadas | OK | JSON inválido con HTTP 200 | Timeout |
-|---------|----------|----|-----------------------------|---------|
-| A (timeout 3 s) | 89 | ~51 | 19 (~21 %) | 18 (~20 %) |
-| B (timeout 3 s) | 150 | 98 (65 %) | 25 (17 %), 7 de ellos HTML | 27 (18 %) |
-| C (5 min, 2 workers, ~4 req/s, timeout 3 s) | 591 | 390 (66 %) | 103 (17 %), 27 de ellos HTML | 98 (17 %) |
-
-En la corrida C, de unos 5 minutos de tráfico constante, la tasa de fallas fue estable (~34 %) en todas las ventanas de 10 s, `/healthz` respondió `200` en las 29 mediciones, el proceso no murió y no apareció ningún 503 (en esa ventana el log del binario registró solo minutos sanos y `not ready`, y `/healthz` no refleja `not ready`). Es decir: las fallas F1–F3 son un ruido de fondo permanente, y las caídas (F4) y el estado `unresponsive` (F7) son eventos aparte.
-
-Cuando el binario contesta, lo hace rápido (mediana ≈ 3 ms). Las fallas se mezclan al azar con respuestas buenas: no hay una caída sostenida ni un patrón de ráfagas visible en la secuencia.
-
-### F1. Timeouts intermitentes (el proceso no contesta)
-
-- **Qué pasa:** ~1 de cada 5 requests válidos no recibe respuesta dentro de 3 s. En una corrida con timeout de 20 s también aparecieron esperas completas de 20 s, así que el cuelgue puede ser largo.
-- **Cómo se detectó:** script de carga con timeout de cliente; se contó cada llamada que vencía.
-- **Alcance:** no depende de la entrada. Se repitió cada caso 10 veces y los timeouts aparecieron también con el request de control válido (3 de 10) y con entradas válidas de todo tipo.
-- **Mitigación:** _pendiente (F-031)_.
-
-### F2. HTTP 200 con JSON inválido
-
-- **Qué pasa:** ~1 de cada 6 respuestas llega con HTTP 200, `status` aparentemente `OK`, pero el cuerpo **no es JSON válido**. Variantes vistas:
-  - `"result"=` en lugar de `"result":`
-  - `"temperature_c"=28` en lugar de `"temperature_c":28`
-  - comilla de apertura faltante: `...,temperature_c":28,...`
-  - cuerpo cortado a mitad de la respuesta (`{"id":"p-4","status":"OK","res`)
-- **Cómo se detectó:** el `JSON.parse` del script fallaba aun con HTTP 200.
-- **Consecuencia:** el código HTTP y el prefijo `"status":"OK"` no alcanzan para confiar en la respuesta.
-- **Mitigación:** _pendiente (F-031)_.
-
-### F3. HTML con HTTP 200
-
-- **Qué pasa:** algunas respuestas son una página `<html><head><title>502 Bad Gateway</title>...` con **HTTP 200**. Pasó 7 veces en 150 llamadas (corrida B) y también con entradas inválidas (JSON roto, timestamp 2099, `lat=999`).
-- **Cómo se detectó:** el cuerpo no parseaba y empezaba con `<html`.
-- **Mitigación:** _pendiente (F-031)_.
-
-### F4. El proceso se cae solo (y lo avisa en su log)
-
-- **Qué pasa:** el binario termina por su cuenta. Imprime `I don't want to do this anymore` seguido de `✗ server crashed` y el proceso desaparece. Ejemplo capturado (el binario arrancó a las 16:27:48):
-
-  ```
-  16:30:48  Everything is going well
-  16:31:48  Everything is going well
-  16:32:48  Everything is going well
-  16:33:48  I don't want to do this anymore
-  ✗ server crashed
-  ```
-
-- **El mensaje de despedida cambia.** En otra ejecución (arrancó 16:36:34) murió a las 16:50:34 con `Goodbye, cruel localhost` y el mismo `✗ server crashed`. Se vieron tres frases distintas: `I don't want to do this anymore`, `Goodbye, cruel localhost` e `I don't feel too well...` (esta última dos veces: a las 16:53:05 y a las 17:21:41). No se debe depender del texto.
-- **Es parte de la misma evaluación por minuto de F7:** la caída ocurre en el instante de una evaluación (:48 en esa ejecución, el mismo segundo en que arrancó el proceso; en la anterior fue :58). Es decir, el crash es un cuarto resultado posible de ese sorteo cada minuto, no un fallo del sistema operativo ni una consecuencia de la carga.
-- **Frecuencia:** cinco ejecuciones, cinco caídas. Vida de cada ejecución: ~38 minutos (con cargas de hasta 100 requests en paralelo), 6, 14, 1-2 (la que murió a las 16:53:05, a los pocos segundos o un minuto de arrancar) y 25 minutos. Son unas 85 evaluaciones con 5 caídas: del orden de **~6 % por minuto**, con una vida media de unos 15-17 minutos y una variación grande (de 1 a 38 minutos). Es una estimación gruesa por la cantidad de muestras, no un valor confirmado.
-- **Cómo se detectó:** `ECONNREFUSED` en todas las llamadas siguientes, ausencia del proceso `tacs-windows-amd64` y, finalmente, el mensaje del log. Nadie tocó el proceso.
-- **Cuándo ocurrió antes:** se vio al menos cuatro veces durante la exploración (incluida una vez con 5 requests en paralelo). Como el crash es independiente de la carga, esa caída con concurrencia debe leerse como una caída más del sorteo y no como efecto de la concurrencia; 2, 3, 5 (dos veces), 10, 20, 50 y 100 en paralelo no la volvieron a provocar.
-- **Mitigación esperada:** política `restart` del contenedor (F-028) basada en que el proceso termine, no en los probes (ver F7). _Pendiente confirmar el tiempo de recuperación, y que un reinicio recupera el servicio sin intervención._
-
-### F5. Los errores lógicos viajan con HTTP 200
-
-- **Qué pasa:** `METHOD_NOT_FOUND`, `INVALID_PARAMS` y `PARSE_ERROR` llegan con HTTP 200; el único 4xx es 401. Un cliente que solo mire el código HTTP los toma como éxito.
-- **Cómo se detectó:** casos borde manuales.
-- **Mitigación:** _pendiente (F-030/F-031: validar `status`, `error` y la forma del body)_.
-
-### F6. Respuesta `OK` sin `id`
-
-- **Qué pasa:** un request sin `id` obtiene `status: "OK"` con `id: null`. El emparejamiento pedido-respuesta que la consigna menciona no se puede verificar en ese caso.
-- **Cómo se detectó:** caso borde manual.
-- **Mitigación:** _pendiente_ (el cliente siempre manda `id` y valida que coincida).
-
-### F7. El binario cambia de estado de salud solo, cada minuto
-
-- **Qué pasa:** el binario reevalúa su estado **una vez por minuto, en el segundo :58**, y lo imprime en su log con una de tres frases (más una cuarta, el crash de F4). El segundo de la evaluación coincide con el segundo en que arrancó el proceso. El estado dura hasta la siguiente evaluación:
-
-  | Mensaje del log | Efecto observado |
-  |-----------------|------------------|
-  | `Everything is going well` | `/healthz`, `/readyz`, `/ping` y `POST /rpc` responden normal |
-  | `Not ready - /readyz answers 503, /healthz still 200` | `/readyz` responde `503 not ready`; `/healthz` sigue en `200` |
-  | `Unresponsive - every endpoint answers 503` | **todos** los endpoints responden `503 Service Unavailable`, `text/plain`, cuerpo `unresponsive`, en milisegundos |
-
-- **Frecuencia (78 evaluaciones registradas en cuatro ejecuciones, sin contar las que terminaron en crash):** sano 55 (~70 %), `not ready` 14 (~18 %), `unresponsive` 9 (~12 %). Hubo hasta dos minutos `unresponsive` consecutivos (16:12–16:13 y 16:40–16:41), o sea ≥ 2 minutos con todo en 503. El log solo imprime los requests a `/healthz` y los cambios de estado; no imprime los `POST /rpc`.
-- **Cómo se detectó:** primero como 503 inesperados durante las pruebas de carga y en reposo; después se confirmó con el log que imprimió el binario durante la sesión.
-- **Independiente de la carga:** el estado cambia con o sin tráfico (apareció durante cargas y también en minutos sin requests). Las fallas por llamada de F1–F3 tampoco mostraron una diferencia visible entre minutos `not ready` y sanos en la corrida C. Estos dos puntos son observaciones, no una prueba.
-- **Cómo se relaciona con el resto:** el estado de salud es un mecanismo distinto de las fallas por llamada de F1–F3. Con estado sano, `/rpc` igual falla ~34 % de las veces.
-- **Consecuencias:**
-  - `/healthz` solo detecta `unresponsive`; `/readyz` detecta `not ready` y `unresponsive`. Ninguno de los dos detecta las fallas parciales de F1–F3.
-  - Un healthcheck con reinicio automático sobre `/healthz` o `/readyz` reiniciaría el contenedor cientos de veces por día aunque el proceso esté vivo: el 503 es un estado normal y transitorio de este binario, no una caída. Para F-028 el reinicio debe depender de que el proceso muera (política `restart`), no de estos probes, o tolerar al menos varios minutos consecutivos de 503.
-  - Los 503 son rápidos (milisegundos), una señal clara para el circuit breaker y para distinguir "no disponible por estado" de "colgado" (timeout).
-
-## 4. Implicancias para el diseño (para F-030 y F-031)
+## 6. Implicancias para el diseño (para F-030 y F-031)
 
 No son decisiones; son insumos para los ADR.
 
-- Validar siempre: parseo JSON, `Content-Type`, `status == "OK"`, `id` igual al enviado, presencia y tipo de `temperature_c`, `precipitation_probability_pct`, `wind_kph`. Un 200 no es éxito.
-- Con ~20 % de timeouts y ~17 % de cuerpos inválidos, **entre un tercio y 40 % de las llamadas individuales fallan**; los reintentos con backoff y jitter son útiles, pero hay que cuidar la cola de espera porque un timeout largo consume tiempo del request del usuario.
-- El timeout de cliente debe ser corto: cuando el binario contesta lo hace en milisegundos.
-- El circuit breaker no puede abrirse con un solo fallo: la tasa base de falla es alta incluso estando "sano". Los umbrales deben justificarse con estos números (~35-40 % de fallas por llamada) y no con 0 % de base.
-- La caché de respuestas válidas es especialmente valiosa: el resultado es el mismo para las mismas coordenadas y hora (redondeadas a 2 decimales y a la hora), lo que sugiere una clave de caché de esa granularidad.
-- No cachear errores ni respuestas que no pasaron la validación.
-- Los probes sanos no sustituyen una verificación funcional del `POST /rpc` para el estado "degradado" del admin (historia 4).
-- Concurrencia (60 llamadas por nivel): la tasa de fallas no cambia de forma notable al subir de 1 a 5 en paralelo (≈30-45 % de llamadas no OK en todos los niveles) y no se vio back pressure ni rate limit propio (no hubo 429 ni errores de rechazo). Se subió hasta 100 en paralelo (300 llamadas en ~5 s): 190 OK, 40 JSON inválido, 11 HTML, 59 timeout (~37 % de fallas), sin caída ni 503. El tiempo total baja porque los timeouts se solapan. Limitar la concurrencia (bulkhead) sigue siendo prudente por ser un servicio frágil, pero **no hay evidencia de que la concurrencia lo rompa**; el número se fija en el ADR con más pruebas.
-- Distinguir cuatro estados del proveedor para las estadísticas de admin: sano (con fallas parciales por llamada), `not ready` (`/readyz` 503), `unresponsive` (todo 503 rápido) y caído (conexión rechazada).
+- Validar siempre el cuerpo: que parsee, que `status` sea `OK`, que `id` sea el enviado, y que `temperature_c`, `precipitation_probability_pct` y `wind_kph` estén y tengan tipo. El `Content-Type: application/json` va también en el HTML y en el JSON roto.
+- El cuelgue dura lo que el cliente espere. Un timeout corto alcanza: la rama que responde lo hace sin espera propia del servidor.
+- Reintentar cuelgue y cuerpo roto. Si el JSON parseó y `status` es `ERROR`, el reintento con la misma entrada repite el mismo error lógico (cuando sale entero).
+- La tasa base de falla de un request válido, con el proceso vivo y fuera de `unresponsive`, es **40 %**. El circuit breaker tiene que quedar por encima de eso. El 503 de `unresponsive` y la conexión rechazada son otra señal: el proceso está en el otro sorteo, el de cada minuto.
+- Caché por `lat`/`lon` a 2 decimales y timestamp truncado a la hora. Es la misma clave que usa el pronóstico. Guardar solo respuestas que pasaron la validación.
+- `/healthz` y `/readyz` en 503 son estados normales del minuto (13,5 % cada uno). Un healthcheck que reinicie el contenedor los tomaría por caída. El reinicio corresponde al exit del proceso (10 % por minuto).
+- Cuatro estados útiles para el admin: `ok` (con el 40 % de falla por request), `not ready`, `unresponsive` y caído. Los probes en 200 no dicen que `/rpc` esté contestando bien.
 
-## 5. Diagrama de despliegue
+## 7. Diagrama de despliegue
 
-_Pendiente de ADR de topología (F-028)._ Debe mostrar API, Nginx, Mongo/Atlas y `legacy-weather` en red interna, sin puerto publicado.
-
-## 6. Cómo se reprodujo
-
-- El log que imprime el binario por consola (requests a `/healthz` y el estado de salud evaluado una vez por minuto, y el mensaje de cierre) fue la fuente de F7 y F4.
-- Binario corrido a mano desde una carpeta fuera del repo.
-- Pruebas con `curl` y con un script Node de llamadas secuenciales (timeout 3 s) que clasifica cada respuesta en OK, error del protocolo, JSON inválido, HTML, timeout o conexión rechazada. El script no se versiona acá; si se necesita para F-031 se rehace como stub o load test.
+_Pendiente de ADR de topología (F-028)._ El listen de este código es `127.0.0.1:9977`. El diagrama debe mostrar API, Nginx, Mongo/Atlas y `legacy-weather` en red interna, sin puerto publicado.

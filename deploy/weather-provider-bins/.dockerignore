@@ -1,0 +1,6 @@
+__MACOSX
+bin/tacs-darwin-amd64
+bin/tacs-darwin-arm64
+bin/tacs-linux-arm64
+bin/tacs-windows-amd64.exe
+bin/tacs-windows-arm64.exe

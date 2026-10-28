@@ -1,0 +1,26 @@
+# Proveedor legacy, una corrida. Si el proceso se cae, el contenedor queda muerto.
+# La sesión de Google se crea la primera vez y queda en ./legacy-weather-session
+# (carpeta del repo, no se versiona). No usa %AppData%.
+# Uso (desde este directorio):
+#   docker compose -f compose.legacy.yml up --build
+# Primera vez, para completar el login:
+#   powershell -File .\legacy-up.ps1
+#   ./legacy-up.sh
+#
+# Escucha en 127.0.0.1:9977 dentro del contenedor. No se publica el puerto.
+
+name: plancast-legacy
+
+services:
+  legacy-weather:
+    build: ./weather-provider-bins
+    image: plancast-legacy-weather:local
+    restart: "no"
+    init: true
+    stdin_open: true
+    tty: true
+    environment:
+      HOME: /root
+      XDG_CONFIG_HOME: /session
+    volumes:
+      - ./legacy-weather-session:/session
