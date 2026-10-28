@@ -1,6 +1,6 @@
 # Proveedor de clima legacy (Humedad, Datos y Pronósticos S.A.)
 
-Contrato del binario de la Entrega 4, tomado de la reconstrucción en `deploy/weather-provider-bins/recovered/server.go` y `deploy/weather-provider-bins/recovered/forecast.go`. Esa reconstrucción sale del binario (`tacs-windows-amd64.exe`, Go 1.26); no es el fuente original. Los nombres internos pueden diferir. El comportamiento de rutas, estados, errores y pronóstico es el de ese código.
+Contrato del binario de la Entrega 4, tomado de la reconstrucción en `deploy/weather-provider-bins/recovered/server.go`, `forecast.go` y `analytics.go`. Esa reconstrucción sale del binario (`tacs-windows-amd64.exe`, Go 1.26); no es el fuente original. Los nombres internos pueden diferir. El comportamiento de rutas, estados, errores y pronóstico es el de ese código.
 
 `authenticate` (el chequeo del token) y el login de Google no están en esos dos archivos. Donde el texto del 401 depende de esa función, se marca.
 
@@ -258,6 +258,27 @@ No son decisiones; son insumos para los ADR.
 - `/healthz` y `/readyz` en 503 son estados normales del minuto (13,5 % cada uno). Un healthcheck que reinicie el contenedor los tomaría por caída. El reinicio corresponde al exit del proceso (10 % por minuto).
 - Cuatro estados útiles para el admin: `ok` (con el 40 % de falla por request), `not ready`, `unresponsive` y caído. Los probes en 200 no dicen que `/rpc` esté contestando bien.
 
-## 7. Diagrama de despliegue
+## 7. Telemetría
+
+No se usa desde PlanCast. No hay ruta para consultarla ni un panel nuestro. El binario, al arrancar, reporta solo uso y disponibilidad a la URL que ya trae adentro (`analytics_url`, en la config embebida `config.json`). El adaptador no la configura y no la apaga.
+
+Si esa URL está vacía, no acumula nada y no hay envío. Con la config del binario, el reporte sale solo. Un fallo de ese POST no cambia `/healthz`, `/readyz`, `/ping` ni `/rpc`, y no tira el proceso.
+
+| Momento | Evento | Qué informa |
+|---------|--------|-------------|
+| Arranque | `start` | el proceso levantó |
+| Cada `analytics_interval` | `up` | sigue vivo. El primero espera un tick; `start` sale en ese mismo envío |
+| Cada request HTTP, al terminar | `request` | que hubo una llamada, con el resultado de la auth, el User-Agent y el status. El 401 queda marcado aparte |
+| Salida por `fatal` (crash del minuto, o error de arranque) | `stop` | el proceso termina, y manda lo que haya quedado en el lote |
+
+El intervalo es una duración (`30s` es el ejemplo del mensaje de error). Solo se exige si hay URL. `domain` es otro campo de esa config: si falta, el proceso imprime `config.json: no domain` y sale con código 1.
+
+El envío es un `POST` del lote en JSON, cifrado con AES-GCM (la clave de 32 bytes de `private.json`, la misma que firma el token). El cuerpo va como `application/octet-stream`, con `Authorization: Bearer`. Los nombres de cada campo del JSON del evento no quedaron separados del tipo; los cuatro de arriba son los `kind` que arma el binario.
+
+Para el despliegue: el contenedor necesita salida a internet para ese POST. No se publica junto con el puerto del pronóstico. `config.json` y `private.json` no se crean ni se editan: `main` no los abre del disco; hace `json.Unmarshal` de los bytes que ya trae el binario, y esos nombres solo aparecen en los mensajes de error. Lo que sí va al volumen, y no se versiona, es la sesión de Google del primer login.
+
+Un receptor propio queda fuera de la entrega (F-028, F-030 y F-031). La `analytics_url` embebida apunta a `https://tacs.dale.ar/config`, un servicio de la cátedra. PlanCast no lo opera y no consulta esos eventos. Editar el `config.json` del volumen no redirige el `POST`. Un servidor que aceptara `application/octet-stream` y descifrara el lote con AES-GCM no recibiría ese tráfico. Los nombres de los campos del JSON del evento tampoco quedaron recuperados, así que el cuerpo descifrado no es un contrato cerrado. La única consecuencia de despliegue sigue siendo la salida a internet del contenedor.
+
+## 8. Diagrama de despliegue
 
 _Pendiente de ADR de topología (F-028)._ El listen de este código es `127.0.0.1:9977`. El diagrama debe mostrar API, Nginx, Mongo/Atlas y `legacy-weather` en red interna, sin puerto publicado.

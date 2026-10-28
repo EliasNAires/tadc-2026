@@ -1,6 +1,6 @@
 # Proveedor de clima legacy: resumen para diseño
 
-Versión corta de [`legacy-weather-provider.md`](legacy-weather-provider.md), para F-030/F-031 (adaptador y resiliencia) y F-028 (despliegue). El contrato sale de `deploy/weather-provider-bins/recovered/server.go` y `forecast.go`. Ante cualquier duda, manda el documento completo.
+Versión corta de [`legacy-weather-provider.md`](legacy-weather-provider.md), para F-030/F-031 (adaptador y resiliencia) y F-028 (despliegue). El contrato sale de `deploy/weather-provider-bins/recovered/server.go`, `forecast.go` y `analytics.go`. Ante cualquier duda, manda el documento completo.
 
 ## 1. Qué es y cómo se contacta
 
@@ -85,3 +85,4 @@ Sobre esa respuesta lógica, cada `/rpc` ya autenticado sortea: **20 %** HTTP 20
 
 - Restart por fin del proceso: **10 % por minuto** desde el minuto 1. `/healthz` y `/readyz` en 503 son estados normales (13,5 % cada uno); reiniciar por ellos tumba un proceso vivo.
 - El listen es loopback `127.0.0.1:9977`. Topología de red: pendiente del ADR.
+- Telemetría: no se llama ni se configura, y no hace falta un receptor propio. El binario manda solo `start`, `up` (cada `analytics_interval`), `request` y `stop` a `https://tacs.dale.ar/config` (servicio de la cátedra, embebido en el binario). Editar el `config.json` del volumen no redirige ese `POST`. Si el envío falla, la API de clima sigue igual. El contenedor necesita salida a internet. Detalle en la sección 7 del documento completo.

@@ -124,7 +124,7 @@ No toca colecciones.
 - El binario se ejecuta **sin argumentos**. Al primer arranque abre el browser para una cuenta Google con dominio `frba.utn.edu.ar` (OAuth con PKCE, scope `openid email`, callback en `http://localhost:<puerto>/`).
 - En la nube el primer login es manual (el callback es localhost del propio proceso). La sesión tiene que sobrevivir en el volumen: el binario contiene el texto `session restored`.
 - Credenciales y sesión no se commitean. El client id de Google va dentro del binario; no hace falta copiarlo al repo.
-- Telemetría: la consigna dice que el binario reporta uso y disponibilidad. Hay strings `analytics_interval` y `config.json: no domain`. No se desactiva por nuestra cuenta; el tráfico que se observe se anota en `docs/legacy-weather-provider.md`.
+- Telemetría: la consigna dice que el binario reporta uso y disponibilidad. El comportamiento reconstruido está en la sección 7 de `docs/legacy-weather-provider.md`. No se desactiva por nuestra cuenta.
 - Hallazgos, más abajo, es la libreta de esta feature. Al documento pasa solo lo que esté en "Reproducido".
 
 ## Hallazgos
@@ -152,7 +152,7 @@ No son comportamiento confirmado. Hay que reproducir cada uno y moverlo a "repro
 | `auth-guarded liveness check` | Calza con `GET /ping` protegido. |
 | `timestamp must be RFC 3339, like 2026-09-29T15:00:00Z` | El `timestamp` de `weather.forecast` es RFC 3339. |
 | `config.json`, `private.json`, `session restored` | La sesión persiste en archivos. Van al volumen, no al git. |
-| `config.json: analytics_interval must be a duration like "30s"` | Hay configuración de telemetría. El esquema del archivo se documenta cuando aparezca, no se inventa. |
+| `config.json: analytics_interval must be a duration like "30s"` | Telemetría del propio binario. Cómo se usa: sección 7 de `docs/legacy-weather-provider.md`. |
 | `signed in as %s`, `google said:`, `state mismatch`, `ctrl-c to stop` | Mensajes del login. |
 
 ### Reproducido
