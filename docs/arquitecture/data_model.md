@@ -53,8 +53,9 @@ Expuestas como recursos en la API:
 | `email` | string | Correo electrónico, único (UK), normalizado a `trim().toLowerCase()`. Es la credencial de login (ADR-027) y el único dato que el alta exige junto con la contraseña (ADR-039). |
 | `role` | enum | `USER` o `ADMIN` (ADR-038). `USER` por defecto; `ADMIN` solo vía actualización directa en base. |
 | `createdAt` | datetime | Primer alta del usuario en el sistema. |
+| `weatherProvider` | enum | `CURRENT` o `LEGACY` (F-029). Proveedor de clima que la aplicación usa para este usuario: `CURRENT` es la cadena de F-008, `LEGACY` el binario heredado de F-028. El alta lo persiste en `CURRENT` y no lo pide (ADR-039, ADR-048); un documento **sin el campo** se lee como `CURRENT` y no se migra (ADR-048). |
 
-Sesión vía **JWT** (ADR-014, ADR-022, ADR-040): claims `sub` (= `User.id`), `role` e `iat`, sin `exp`. El claim `role` viaja para el front; **el backend no lo lee**: el rol y la identidad se resuelven contra el repositorio en cada request, y ese lookup es el mecanismo de revocación (ADR-041). Alta: **`POST /api/auth/signup`** con solo `email` + `password` (validación: longitud > 2), persistiendo `role: USER` y `passwordHash`. Login: **`email`** + `password` (ADR-027). Esquema simple: sin confirmación de email, sin protección CSRF (ADR-027). Sin cambio/recuperación de contraseña ni update de usuario en estas entregas. Organizador y participante son capacidades contextuales.
+Sesión vía **JWT** (ADR-014, ADR-022, ADR-040): claims `sub` (= `User.id`), `role` e `iat`, sin `exp`. El claim `role` viaja para el front; **el backend no lo lee**: el rol y la identidad se resuelven contra el repositorio en cada request, y ese lookup es el mecanismo de revocación (ADR-041). Alta: **`POST /api/auth/signup`** con solo `email` + `password` (validación: longitud > 2), persistiendo `role: USER`, `passwordHash` y `weatherProvider: CURRENT` (ADR-048). Login: **`email`** + `password` (ADR-027). Esquema simple: sin confirmación de email, sin protección CSRF (ADR-027). Sin cambio/recuperación de contraseña ni update de usuario en estas entregas. Organizador y participante son capacidades contextuales.
 
 ### Entidades solo con `id` interno
 
@@ -96,7 +97,7 @@ Los atributos se documentan **por concepto de dominio**. **Implementación:** DE
 
 ### User
 
-Documentado en convención de identificadores arriba. Atributos: `id` (UUID, único), `username`, `passwordHash`, `phone`, `email`, `role`, `createdAt`.
+Documentado en convención de identificadores arriba. Atributos: `id` (UUID, único), `username`, `passwordHash`, `phone`, `email`, `role`, `createdAt`, `weatherProvider`.
 
 ### Activity
 

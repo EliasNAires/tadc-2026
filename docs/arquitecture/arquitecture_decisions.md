@@ -661,3 +661,23 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Zona configurable por propiedad** — no aporta en el alcance del TP y acopla el dominio a la configuración.
   - **Guardar la zona por actividad o por usuario** — más correcto a largo plazo, pero cambia el modelo de datos y el contrato de la API.
   - **Mantener UTC y convertir en el front** — obliga a cada pantalla a convertir valores de reloj que no son instantes (`allowedFrom`/`allowedTo`) y deja igual de desfasados a Telegram y a las estadísticas.
+
+---
+
+## ADR-048 — Valor inicial de `users.weatherProvider`: `CURRENT`
+
+- **Fecha:** 2026-11-01
+- **Estado:** aceptada
+- **Contexto:** La Entrega 4 incorpora un segundo proveedor de clima, el binario heredado de *Humedad, Datos y Pronósticos S.A.* (F-028), y la historia 1 pide que cada usuario elija cuál usa (F-029, campo `users.weatherProvider` con valores `CURRENT` y `LEGACY`). El proveedor legacy es inestable por diseño: sortea su estado cada 60 s (se cae, deja de responder o se declara no listo) y además `POST /rpc` falla por su cuenta en una fracción alta de los pedidos (`docs/legacy-weather-provider.md`). F-029 no define el valor inicial y lo deja explícitamente pendiente de esta decisión, que afecta a dos poblaciones distintas: los usuarios ya persistidos, cuyos documentos no tienen el campo, y los que se den de alta de ahora en más. MongoDB no tiene esquema (ADR-017), así que un campo que nunca se escribió no existe en el documento: no vale `null` por una migración pendiente, directamente no está. El alta sigue pidiendo solo `email` y `password` (ADR-039).
+- **Decisión:**
+  - El valor inicial es **`CURRENT`**, es decir la cadena Open-Meteo → OpenWeatherMap → Visual Crossing de F-008 con su caché.
+  - El alta persiste `CURRENT` de forma explícita. `POST /api/auth/signup` no gana campos: el valor lo pone el servidor (ADR-039).
+  - Un documento de `users` **sin el campo** se lee como `CURRENT`. La ausencia se resuelve al mapear a dominio, no en la base.
+  - **No se migran los documentos existentes.** El campo aparece en cada documento la primera vez que ese usuario se guarda.
+  - Usar el proveedor legacy es siempre un acto deliberado del usuario, vía el toggle de F-029.
+- **Consecuencias:** El comportamiento previo a la Entrega 4 queda como el de por defecto, así que desplegar F-029 no cambia el clima de ningún usuario. Ningún usuario pasa a depender de un servicio inestable sin haberlo pedido, lo que también acota el tráfico contra el binario a quienes lo eligieron (relevante para el rate limiting de F-031). A cambio, la colección `users` queda con documentos heterogéneos —unos con el campo y otros sin él— durante un tiempo indefinido; el mapper es el único lugar que absorbe esa diferencia, y por eso ningún consumidor debe leer el campo crudo del documento. F-030 lee esta preferencia para rutear la consulta y F-033 necesita crear a mano un usuario con `LEGACY`, ya que ninguno lo tiene por defecto. Con esta decisión F-029 deja de estar bloqueada y pasa a **Ready**.
+- **Alternativas descartadas:**
+  - **`LEGACY` por defecto** — expondría a todos los usuarios a un proveedor que se cae cada pocos minutos y convertiría la resiliencia de F-031 en un requisito para que la aplicación siga siendo usable, en lugar de una red de contención para quienes eligieron el riesgo.
+  - **Migrar la colección escribiendo `CURRENT` en todos los documentos** — mismo resultado funcional a cambio de un script de migración que el proyecto no tiene cómo correr ni versionar, y que habría que repetir en cada entorno. F-029 además pide explícitamente no reescribir los documentos existentes.
+  - **Dejar el campo ausente y decidir en cada consumidor** — repartiría el default por el código, con el riesgo de que dos lugares lo resuelvan distinto.
+  - **Preguntarlo en el alta** — rompe el contrato de ADR-039 y le pide al usuario una decisión técnica sobre proveedores de pronóstico antes de haber visto la aplicación.
