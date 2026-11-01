@@ -17,7 +17,7 @@
 
 | Colección | Contenido embebido |
 |-----------|-------------------|
-| `users` | Perfil: `username`, `passwordHash`, `phone`, `email`, `role` (`USER` \| `ADMIN`) |
+| `users` | Perfil: `username`, `passwordHash`, `phone`, `email`, `role` (`USER` \| `ADMIN`), `weatherProvider` (`CURRENT` \| `LEGACY`, ADR-048) |
 | `activities` | Reglas climáticas, política reprogramación, `participants[]` |
 | `votings` | `options[]` |
 | `votes` | — |
@@ -78,7 +78,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-026 | [e3-react-hook-form.md](e3-react-hook-form.md) | 3 | Done | Alta/edición, login y registro con `react-hook-form` (FED-034) |
 | F-027 | [e3-react-query.md](e3-react-query.md) | 3 | Ready | Lecturas y mutaciones de la SPA con TanStack Query + caché (FED-031) |
 | F-028 | [e4-host-proveedor-legacy.md](e4-host-proveedor-legacy.md) | 4 | Draft | Binario en Compose y documento `docs/legacy-weather-provider.md` con lo reproducido |
-| F-029 | [e4-preferencia-proveedor-clima.md](e4-preferencia-proveedor-clima.md) | 4 | Draft | Toggle por usuario: proveedor actual o legacy |
+| F-029 | [e4-preferencia-proveedor-clima.md](e4-preferencia-proveedor-clima.md) | 4 | Ready | Toggle por usuario: proveedor actual o legacy. Valor inicial `CURRENT` (ADR-048) |
 | F-030 | [e4-adaptador-clima-legacy.md](e4-adaptador-clima-legacy.md) | 4 | Draft | `POST /rpc` → `Forecast`; la consulta usa la preferencia. Monitor bloqueado por ADR |
 | F-031 | [e4-resiliencia-clima-legacy.md](e4-resiliencia-clima-legacy.md) | 4 | Draft | Timeout, retry, breaker, caché, rate limit, validación, fallback. Umbrales por ADR |
 | F-032 | [e4-estadisticas-proveedores-clima.md](e4-estadisticas-proveedores-clima.md) | 4 | Draft | Hit ratio, breaker, errores y estado en el tiempo en `/admin` |
@@ -137,7 +137,7 @@ Siguen en **Draft**. F-028 se puede hacer ya: es el descubrimiento. El resto no 
 | # | ID | Por qué va acá |
 |---|-----|----------------|
 | 28 | **F-028** Host + documento | Login con `@frba.utn.edu.ar`, Compose, y `docs/legacy-weather-provider.md` con el contrato y las fallas que se reproduzcan. Bloquea los umbrales. |
-| 29 | **F-029** Preferencia | No necesita el binario. Sí necesita el ADR del valor inicial (`CURRENT` o `LEGACY`) para usuarios viejos y para el signup. |
+| 29 | **F-029** Preferencia | No necesita el binario. **Ready**: ADR-048 fija `CURRENT` para el alta y para los documentos sin el campo, sin migrar. Campo y persistencia implementados; faltan los dos endpoints y el toggle. |
 | 30 | **F-030** Adaptador | Rutea la consulta (SPA y `/clima`) según F-029. El monitor sigue en F-008 hasta el ADR de “de quién es la preferencia”. |
 | 31 | **F-031** Resiliencia | Envuelve solo al legacy. Pasa a Ready cuando el ADR fije timeout, retry, breaker, caché, cupos y fallback (historia 3). |
 | 32 | **F-032** Stats de proveedores | Lee las métricas de F-031 y las muestra en `/admin`. |
@@ -246,7 +246,6 @@ Registrar en cada feature afectada; resolver vía `architecture-designer`:
 - §10 Monitoreo: política si clima falla cerca del horario tras failover
 - Entrega 4 (no decidir en las features; cerrar con `architecture-designer`):
   - Topología si el binario escucha solo en loopback (F-028)
-  - Valor inicial de `users.weatherProvider` (F-029)
   - De quién es la preferencia que usa el monitor cuando organizador y participantes difieren (F-030)
   - Fórmula de `weatherObservationsCached` restando también `LEGACY` (ADR-046, F-030)
   - Umbrales de timeout, retry, circuit breaker, TTL, rate limit, librería y fallback de la historia 3 (F-031)

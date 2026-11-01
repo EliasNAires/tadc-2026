@@ -2,15 +2,15 @@
 
 - **ID:** F-029
 - **Entrega:** 4
-- **Estado:** Draft
+- **Estado:** Ready
 - **Casos de uso:** `ElegirProveedorClima` (entrega 4, historia 1)
-- **ADR relacionados:** ADR-012, ADR-021, ADR-029, ADR-037, ADR-039. El valor inicial del campo es **pendiente de ADR**.
+- **ADR relacionados:** ADR-012, ADR-021, ADR-029, ADR-037, ADR-039, **ADR-048** (valor inicial `CURRENT`, para el alta y para los documentos sin el campo; sin migración).
 
 ## Descripción
 
 Cada usuario elige, con un toggle, qué proveedor usa la aplicación para él: el proveedor actual (la cadena Open-Meteo → OpenWeatherMap → Visual Crossing de F-008) o el proveedor legacy (F-028 / F-030).
 
-La preferencia es del usuario, no de la actividad. El signup sigue pidiendo solo `email` y `password` (ADR-039); el valor inicial lo pone el servidor.
+La preferencia es del usuario, no de la actividad. El signup sigue pidiendo solo `email` y `password` (ADR-039); el valor inicial lo pone el servidor y es `CURRENT` (ADR-048).
 
 ## Alcance
 
@@ -35,7 +35,8 @@ La preferencia es del usuario, no de la actividad. El signup sigue pidiendo solo
 - [ ] Un usuario no puede leer ni escribir la preferencia de otro: no hay `userId` en el path.
 - [ ] El alta (`POST /api/auth/signup`) no gana campos nuevos.
 - [ ] La UI muestra las dos opciones y, al guardar, el siguiente `GET` devuelve la opción elegida.
-- [ ] El valor para un documento `users` que todavía no tiene el campo queda definido por el ADR (ver Pendientes). Hasta entonces esta feature sigue en Draft.
+- [x] Un documento `users` sin el campo se lee como `CURRENT` y no se reescribe (ADR-048).
+- [x] El alta persiste `weatherProvider: CURRENT` sin cambiar el contrato del signup (ADR-048).
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -118,16 +119,17 @@ No hay mock en `docs/frontend/design/`. La ubicación (ruta propia o control en 
 
 `users.weatherProvider`: `CURRENT` | `LEGACY`.
 
-Usuarios ya persistidos: ver pendiente de ADR. No se borra ni se reescribe el resto del documento.
+Usuarios ya persistidos: no tienen el campo y **no se migran**; se leen como `CURRENT` al mapear a dominio (ADR-048). El campo aparece en el documento la primera vez que ese usuario se guarda. No se borra ni se reescribe el resto del documento.
 
 ## Dependencias
 
 - **Features:** F-002, F-011. F-030 lee este campo.
-- **Pendientes arquitectura:** valor de `weatherProvider` cuando el documento no tiene el campo y cuando el usuario se registra. Esta feature no lo elige. Actualizar `data_model.md` y un ADR vía `architecture-designer`.
+- **Pendientes arquitectura:** ninguno. El valor inicial quedó resuelto en **ADR-048** y `data_model.md` ya documenta el campo.
 
 ## Notas técnicas
 
 - `CURRENT` significa la cadena de F-008, no un vendor suelto.
+- El default vive en un solo lugar: `WeatherProviderPreference.DEFAULT` en el dominio. `User.setWeatherProvider` lo aplica, así que ningún consumidor debe leer el campo crudo del documento ni repetir el default.
 - Tests de controller con Mongo de test, mismo estilo que el resto de `/api/users/me`.
 - Agregar el código al mapeo de `error_catalog.md` cuando se implemente (`VALIDATION_ERROR` ya existe).
 
