@@ -25,6 +25,8 @@ public class User {
 	private Instant createdAt;
 	/** Chat.id de Telegram Bot API; null si el usuario no vinculó el bot. */
 	private Long telegramChatId;
+	/** Proveedor de clima elegido por el usuario (F-029). CURRENT por defecto (ADR-048). */
+	private WeatherProviderPreference weatherProvider = WeatherProviderPreference.DEFAULT;
 
 	public User() {
 	}
@@ -118,6 +120,18 @@ public class User {
 
 	public void setTelegramChatId(Long telegramChatId) {
 		this.telegramChatId = telegramChatId;
+	}
+
+	public WeatherProviderPreference getWeatherProvider() {
+		return weatherProvider;
+	}
+
+	/**
+	 * Un documento sin el campo se rehidrata como {@code CURRENT} (ADR-048): no se migran los
+	 * usuarios existentes, la ausencia se resuelve acá.
+	 */
+	public void setWeatherProvider(WeatherProviderPreference weatherProvider) {
+		this.weatherProvider = WeatherProviderPreference.orDefault(weatherProvider);
 	}
 
 	public static String normalizeEmail(String email) {

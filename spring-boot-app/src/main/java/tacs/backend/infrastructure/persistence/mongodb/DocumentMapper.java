@@ -40,6 +40,7 @@ final class DocumentMapper {
 		doc.setRole(user.getRole());
 		doc.setCreatedAt(user.getCreatedAt());
 		doc.setTelegramChatId(user.getTelegramChatId());
+		doc.setWeatherProvider(user.getWeatherProvider());
 		return doc;
 	}
 
@@ -53,6 +54,8 @@ final class DocumentMapper {
 		user.setRole(doc.getRole());
 		user.setCreatedAt(doc.getCreatedAt());
 		user.setTelegramChatId(doc.getTelegramChatId());
+		// Documentos anteriores a la entrega 4 no tienen el campo: se leen como CURRENT (ADR-048).
+		user.setWeatherProvider(doc.getWeatherProvider());
 		return user;
 	}
 

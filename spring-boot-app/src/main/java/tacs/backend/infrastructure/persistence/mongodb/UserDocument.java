@@ -7,6 +7,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import tacs.backend.domain.model.Role;
+import tacs.backend.domain.model.WeatherProviderPreference;
 
 @Document(collection = "users")
 public class UserDocument {
@@ -21,6 +22,8 @@ public class UserDocument {
 	private Role role;
 	private Instant createdAt;
 	private Long telegramChatId;
+	/** F-029. Ausente en los documentos anteriores a la entrega 4; se lee como CURRENT (ADR-048). */
+	private WeatherProviderPreference weatherProvider;
 
 	public UUID getId() {
 		return id;
@@ -84,5 +87,13 @@ public class UserDocument {
 
 	public void setTelegramChatId(Long telegramChatId) {
 		this.telegramChatId = telegramChatId;
+	}
+
+	public WeatherProviderPreference getWeatherProvider() {
+		return weatherProvider;
+	}
+
+	public void setWeatherProvider(WeatherProviderPreference weatherProvider) {
+		this.weatherProvider = weatherProvider;
 	}
 }
