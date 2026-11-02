@@ -89,7 +89,9 @@ export function handleSummary(data) {
 	const line = (label, value) => `  ${label.padEnd(34)} ${value}`;
 	const metric = (name, field = "rate") => {
 		const m = data.metrics[name];
-		if (!m) return "sin datos";
+		// Un contador sin muestras no aparece en data.metrics: para "cuantas veces paso X"
+		// la respuesta correcta es 0, no "sin datos".
+		if (!m) return field === "count" ? "0" : "sin datos";
 		if (field === "rate") return `${(m.values.rate * 100).toFixed(1)}%`;
 		if (field === "count") return String(m.values.count);
 		return `${m.values[field].toFixed(0)} ms`;

@@ -29,3 +29,7 @@ deploy/certs/*.pem
 
 # Sesión de Google del proveedor legacy. La crea el contenedor en el primer arranque.
 deploy/legacy-weather-session/
+
+# Salida cruda de cada corrida de k6 (F-033). El resultado que importa se anota
+# en la tabla de deploy/README.md, no en el repo.
+k6-*.json
