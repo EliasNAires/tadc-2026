@@ -10,6 +10,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -44,7 +45,7 @@ public class WeatherMonitorJob {
 	public WeatherMonitorJob(
 		ActivityRepository activityRepository,
 		VotingRepository votingRepository,
-		WeatherProvider weatherProvider,
+		@Qualifier("weatherProvider") WeatherProvider weatherProvider,
 		WeatherObservationRepository weatherObservationRepository,
 		VotingService votingService,
 		Clock clock

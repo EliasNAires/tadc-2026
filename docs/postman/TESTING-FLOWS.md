@@ -333,7 +333,7 @@ Authorization: Bearer {{adminToken}}
 - `byStatus` (PROPUESTA, CONFIRMADA, etc.)
 - `weatherObservationsTotal`
 - `weatherObservationsCached` (total − suma de proveedores)
-- `weatherByProvider` (`OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`)
+- `weatherByProvider` (`OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`, `LEGACY`)
 - `notificationsTotal`
 
 ### Paso 5: Probar con Usuario No Admin (403)

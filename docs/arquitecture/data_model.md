@@ -204,7 +204,7 @@ En **opción B**, estos campos viven en `Activity.participants[]` (salvo `status
 | `temperature` | decimal | Temperatura normalizada. |
 | `windSpeed` | decimal | Velocidad de viento normalizada. |
 | `evaluationResult` | string | `ACCEPTABLE`, `UNFAVORABLE`, `UNKNOWN` (proveedor no disponible). |
-| `source` | enum | Origen de la consulta: `CACHE`, `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`. |
+| `source` | enum | Origen de la consulta: `CACHE`, `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`, `LEGACY`. |
 
 La métrica admin de consultas no es el `count()` de esta colección. Sale del contador acumulado de abajo.
 
@@ -216,9 +216,9 @@ Documento único interno. No es recurso de API. Colección `weatherUsageCounters
 |----------|------|-------------|
 | `id` | string | Clave fija del documento de plataforma. |
 | `total` | number | Consultas de clima persistidas, acumuladas. No baja cuando vence una observación. |
-| `bySource` | map | Conteo acumulado por `source` (`CACHE`, `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`). |
+| `bySource` | map | Conteo acumulado por `source` (`CACHE`, `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`, `LEGACY`). |
 
-`weatherObservationsCached` = `total` − suma de `OPEN_METEO`, `OPENWEATHERMAP` y `VISUALCROSSING`.
+`weatherObservationsCached` = `total` − suma de `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING` y `LEGACY`.
 
 ### Notification
 

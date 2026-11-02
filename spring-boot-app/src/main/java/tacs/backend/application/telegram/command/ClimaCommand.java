@@ -1,5 +1,6 @@
 package tacs.backend.application.telegram.command;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -13,6 +14,7 @@ import tacs.backend.application.telegram.TelegramBotGateway;
 import tacs.backend.application.telegram.TelegramHtml;
 import tacs.backend.domain.DomainException;
 import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.User;
 import tacs.backend.domain.model.WeatherEvaluationResult;
 import tacs.backend.domain.port.UserRepository;
 
@@ -58,17 +60,18 @@ public class ClimaCommand extends TelegramCommand {
 
 	@Override
 	public void execute(long chatId, String argument) {
-		if (requireLinked(chatId).isEmpty()) {
+		Optional<User> user = requireLinked(chatId);
+		if (user.isEmpty()) {
 			return;
 		}
 		if (argument == null || argument.isBlank()) {
 			activityBrowser.listOpen(chatId, PICK, true);
 			return;
 		}
-		show(chatId, argument);
+		show(chatId, argument, user.get());
 	}
 
-	void show(long chatId, String rawId) {
+	void show(long chatId, String rawId, User user) {
 		UUID externalId = parseUuid(rawId);
 		if (externalId == null) {
 			reply(chatId, USAGE);
@@ -76,7 +79,7 @@ public class ClimaCommand extends TelegramCommand {
 		}
 		try {
 			Activity activity = activityService.getByExternalId(externalId);
-			WeatherService.WeatherResult weather = weatherService.getForecast(externalId);
+			WeatherService.WeatherResult weather = weatherService.getForecast(externalId, user);
 			reply(chatId, """
 				Clima para <b>%s</b> (%s):
 

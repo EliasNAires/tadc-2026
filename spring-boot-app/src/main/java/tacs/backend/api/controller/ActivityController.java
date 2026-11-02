@@ -276,8 +276,8 @@ public class ActivityController {
 			content = @Content(mediaType = "application/json",
 				schema = @Schema(implementation = ApiErrorResponse.class)))
 	})
-	public WeatherForecastResponse weather(@PathVariable UUID externalId) {
-		return ActivityMapper.toWeatherResponse(weatherService.getForecast(externalId));
+	public WeatherForecastResponse weather(@PathVariable UUID externalId, @CurrentUser User user) {
+		return ActivityMapper.toWeatherResponse(weatherService.getForecast(externalId, user));
 	}
 
 	@PostMapping("/{externalId}/rescheduling-options")

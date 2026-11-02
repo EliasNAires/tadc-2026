@@ -34,6 +34,6 @@ public class ClimaCallback extends TelegramCommand {
 
 	@Override
 	public void executeCallback(long chatId, String data, User user) {
-		climaCommand.show(chatId, data.substring(PREFIX.length()).trim());
+		climaCommand.show(chatId, data.substring(PREFIX.length()).trim(), user);
 	}
 }

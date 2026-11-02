@@ -79,7 +79,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-027 | [e3-react-query.md](e3-react-query.md) | 3 | Ready | Lecturas y mutaciones de la SPA con TanStack Query + caché (FED-031) |
 | F-028 | [e4-host-proveedor-legacy.md](e4-host-proveedor-legacy.md) | 4 | Draft | Binario en Compose y documento `docs/legacy-weather-provider.md` con lo reproducido |
 | F-029 | [e4-preferencia-proveedor-clima.md](e4-preferencia-proveedor-clima.md) | 4 | Ready | Toggle por usuario: proveedor actual o legacy. Valor inicial `CURRENT` (ADR-048) |
-| F-030 | [e4-adaptador-clima-legacy.md](e4-adaptador-clima-legacy.md) | 4 | Draft | `POST /rpc` → `Forecast`; la consulta usa la preferencia. Monitor bloqueado por ADR |
+| F-030 | [e4-adaptador-clima-legacy.md](e4-adaptador-clima-legacy.md) | 4 | Done | `POST /rpc` → `Forecast`; la consulta usa la preferencia. Monitor bloqueado por ADR |
 | F-031 | [e4-resiliencia-clima-legacy.md](e4-resiliencia-clima-legacy.md) | 4 | Draft | Timeout, retry, breaker, caché, rate limit, validación, fallback. Umbrales por ADR |
 | F-032 | [e4-estadisticas-proveedores-clima.md](e4-estadisticas-proveedores-clima.md) | 4 | Draft | Hit ratio, breaker, errores y estado en el tiempo en `/admin` |
 | F-033 | [e4-load-test-proveedor-legacy.md](e4-load-test-proveedor-legacy.md) | 4 | Draft | k6 con legacy en marcha y con legacy caído |
@@ -247,7 +247,6 @@ Registrar en cada feature afectada; resolver vía `architecture-designer`:
 - Entrega 4 (no decidir en las features; cerrar con `architecture-designer`):
   - Topología si el binario escucha solo en loopback (F-028)
   - De quién es la preferencia que usa el monitor cuando organizador y participantes difieren (F-030)
-  - Fórmula de `weatherObservationsCached` restando también `LEGACY` (ADR-046, F-030)
   - Umbrales de timeout, retry, circuit breaker, TTL, rate limit, librería y fallback de la historia 3 (F-031)
   - Persistencia y granularidad de la serie de estado de cada proveedor (F-032)
 

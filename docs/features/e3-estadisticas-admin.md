@@ -104,7 +104,7 @@ El guard de `/api/admin/**` ya existe (F-002); esta feature **reemplaza el stub*
 | `byStatus` | object | Conteo por cada valor de `Activity.status` |
 | `weatherObservationsTotal` | number | `count(weatherObservations)` — consultas persistidas por monitor y bajo demanda (F-012, F-008) |
 | `weatherObservationsCached` | number | `weatherObservationsTotal − sum(weatherByProvider)` — hits de caché (y observaciones sin `source`) |
-| `weatherByProvider` | object | Conteos `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING` (siempre presentes; 0 si no hay) |
+| `weatherByProvider` | object | Conteos `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING`, `LEGACY` (siempre presentes; 0 si no hay) |
 | `notificationsTotal` | number | `count(notifications)` — avisos generados (F-014) |
 
 ## Casos de uso (Given / When / Then)

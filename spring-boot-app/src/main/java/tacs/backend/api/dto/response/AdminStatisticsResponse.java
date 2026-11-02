@@ -29,7 +29,7 @@ public record AdminStatisticsResponse(
 	@Schema(description = "Observaciones servidas desde cache: total menos las de proveedores", example = "780")
 	long weatherObservationsCached,
 
-	@Schema(description = "Conteo por proveedor que respondio; claves OPEN_METEO, OPENWEATHERMAP, VISUALCROSSING")
+	@Schema(description = "Conteo por proveedor que respondio; claves OPEN_METEO, OPENWEATHERMAP, VISUALCROSSING, LEGACY")
 	Map<WeatherSource, Long> weatherByProvider,
 
 	@Schema(description = "Total de notificaciones emitidas", example = "1203")

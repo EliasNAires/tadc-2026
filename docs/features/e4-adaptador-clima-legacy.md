@@ -2,7 +2,7 @@
 
 - **ID:** F-030
 - **Entrega:** 4
-- **Estado:** Draft
+- **Estado:** Done
 - **Casos de uso:** `ConsultarPronosticoActividad` (HU-07) cuando el usuario eligió legacy; monitoreo (HU-08) **bloqueado** por el pendiente de abajo
 - **ADR relacionados:** ADR-001, ADR-005, ADR-006, ADR-020, ADR-029, ADR-034. Quién define el proveedor del monitor es **pendiente de ADR**.
 
@@ -33,15 +33,15 @@ El monitor (F-012) no tiene un usuario llamador. La historia 2 pide que el monit
 
 ## Criterios de aceptación
 
-- [ ] Usuario con `LEGACY`: el caso de uso llama al adaptador legacy y no a Open-Meteo / OpenWeatherMap / Visual Crossing.
-- [ ] Usuario con `CURRENT`: el camino es el de F-008, incluida la caché geohash 5 / TTL 1 h (ADR-020).
-- [ ] El `Forecast` lleva `rainProbability` = `precipitation_probability_pct`, `temperature` = `temperature_c`, `windSpeed` = `wind_kph`, `source` = `LEGACY`. Esas escalas coinciden con Open-Meteo (probabilidad 0–100, °C, km/h).
-- [ ] `condition`, `feels_like_c`, `humidity_pct`, `precipitation_mm` y `wind_direction` no salen del adaptador hacia dominio ni hacia el JSON público (ADR-005).
-- [ ] `timestamp` del request es RFC 3339 en UTC (el binario lo exige así).
-- [ ] `status` distinto de `OK`, HTTP de error o body que no trae los tres números → `WeatherProviderException`. El endpoint de PlanCast sigue respondiendo 200 `evaluation: UNAVAILABLE` (F-008).
-- [ ] La observación persistida usa `source: LEGACY`. `weatherByProvider` del admin incluye la clave `LEGACY`. `weatherObservationsCached` resta también `LEGACY`.
-- [ ] Tests del adaptador y del ruteo usan un stub HTTP. Ningún test abre el binario.
-- [ ] El monitor, con esta feature sola, sigue consultando el proveedor de F-008.
+- [x] Usuario con `LEGACY`: el caso de uso llama al adaptador legacy y no a Open-Meteo / OpenWeatherMap / Visual Crossing.
+- [x] Usuario con `CURRENT`: el camino es el de F-008, incluida la caché geohash 5 / TTL 1 h (ADR-020).
+- [x] El `Forecast` lleva `rainProbability` = `precipitation_probability_pct`, `temperature` = `temperature_c`, `windSpeed` = `wind_kph`, `source` = `LEGACY`. Esas escalas coinciden con Open-Meteo (probabilidad 0–100, °C, km/h).
+- [x] `condition`, `feels_like_c`, `humidity_pct`, `precipitation_mm` y `wind_direction` no salen del adaptador hacia dominio ni hacia el JSON público (ADR-005).
+- [x] `timestamp` del request es RFC 3339 en UTC (el binario lo exige así).
+- [x] `status` distinto de `OK`, HTTP de error o body que no trae los tres números → `WeatherProviderException`. El endpoint de PlanCast sigue respondiendo 200 `evaluation: UNAVAILABLE` (F-008).
+- [x] La observación persistida usa `source: LEGACY`. `weatherByProvider` del admin incluye la clave `LEGACY`. `weatherObservationsCached` resta también `LEGACY`.
+- [x] Tests del adaptador y del ruteo usan un stub HTTP. Ningún test abre el binario.
+- [x] El monitor, con esta feature sola, sigue consultando el proveedor de F-008.
 
 ## Backend (Java 21 / Spring Boot)
 

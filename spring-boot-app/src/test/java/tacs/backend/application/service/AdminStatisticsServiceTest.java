@@ -73,6 +73,7 @@ class AdminStatisticsServiceTest {
 		assertThat(stats.weatherByProvider()).containsEntry(WeatherSource.OPEN_METEO, 0L);
 		assertThat(stats.weatherByProvider()).containsEntry(WeatherSource.OPENWEATHERMAP, 0L);
 		assertThat(stats.weatherByProvider()).containsEntry(WeatherSource.VISUALCROSSING, 0L);
+		assertThat(stats.weatherByProvider()).containsEntry(WeatherSource.LEGACY, 0L);
 		assertThat(stats.notificationsTotal()).isZero();
 		assertThat(stats.byStatus()).containsOnlyKeys(ActivityStatus.values());
 		assertThat(stats.byStatus().values()).allMatch(count -> count == 0L);
@@ -109,6 +110,7 @@ class AdminStatisticsServiceTest {
 		assertThat(stats.weatherByProvider().get(WeatherSource.OPEN_METEO)).isEqualTo(1);
 		assertThat(stats.weatherByProvider().get(WeatherSource.OPENWEATHERMAP)).isZero();
 		assertThat(stats.weatherByProvider().get(WeatherSource.VISUALCROSSING)).isZero();
+		assertThat(stats.weatherByProvider().get(WeatherSource.LEGACY)).isZero();
 		assertThat(stats.byStatus().get(ActivityStatus.PROPUESTA)).isEqualTo(1);
 		assertThat(stats.byStatus().get(ActivityStatus.CONFIRMADA)).isEqualTo(1);
 		assertThat(stats.byStatus().get(ActivityStatus.REPROGRAMADA)).isEqualTo(2);
@@ -126,19 +128,21 @@ class AdminStatisticsServiceTest {
 		when(activities.countRescheduledSince(NOW.minus(7, ChronoUnit.DAYS))).thenReturn(0L);
 		when(users.count()).thenReturn(0L);
 		when(notifications.count()).thenReturn(0L);
-		when(observations.getUsageCounters()).thenReturn(new WeatherUsageCounters(10, Map.of(
+		when(observations.getUsageCounters()).thenReturn(new WeatherUsageCounters(11, Map.of(
 			WeatherSource.OPEN_METEO, 6L,
 			WeatherSource.OPENWEATHERMAP, 2L,
 			WeatherSource.VISUALCROSSING, 1L,
+			WeatherSource.LEGACY, 1L,
 			WeatherSource.CACHE, 1L
 		)));
 
 		AdminStatistics stats = service.get();
 
-		assertThat(stats.weatherObservationsTotal()).isEqualTo(10);
+		assertThat(stats.weatherObservationsTotal()).isEqualTo(11);
 		assertThat(stats.weatherByProvider().get(WeatherSource.OPEN_METEO)).isEqualTo(6);
 		assertThat(stats.weatherByProvider().get(WeatherSource.OPENWEATHERMAP)).isEqualTo(2);
 		assertThat(stats.weatherByProvider().get(WeatherSource.VISUALCROSSING)).isEqualTo(1);
+		assertThat(stats.weatherByProvider().get(WeatherSource.LEGACY)).isEqualTo(1);
 		assertThat(stats.weatherObservationsCached()).isEqualTo(1);
 	}
 

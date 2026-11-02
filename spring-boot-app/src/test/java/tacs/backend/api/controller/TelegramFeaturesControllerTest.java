@@ -12,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -29,6 +30,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -46,6 +49,7 @@ import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.UserRepository;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.weather.LegacyWeatherHttpStub;
 
 @SpringBootTest(properties = {
 	"plancast.telegram.bot-token=test-token",
@@ -58,6 +62,16 @@ class TelegramFeaturesControllerTest {
 
 	private static final AtomicInteger SEQ = new AtomicInteger(1);
 	private static final String SECRET = "test-secret";
+	private static final LegacyWeatherHttpStub LEGACY = LegacyWeatherHttpStub.start();
+	private static final String LEGACY_OK = """
+		{"id":"other-id","status":"OK","result":{"temperature_c":22,"precipitation_probability_pct":10,"wind_kph":8,"condition":"clear"}}
+		""";
+
+	@DynamicPropertySource
+	static void legacyWeather(DynamicPropertyRegistry registry) {
+		registry.add("plancast.weather.legacy.base-url", LEGACY::baseUrl);
+		registry.add("plancast.weather.legacy.token", () -> "test-token");
+	}
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -82,6 +96,7 @@ class TelegramFeaturesControllerTest {
 
 	@BeforeEach
 	void stubWeather() {
+		LEGACY.reset();
 		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
 			.thenReturn(new Forecast(
 				Instant.now().plus(2, ChronoUnit.DAYS),
@@ -251,6 +266,43 @@ class TelegramFeaturesControllerTest {
 		postUpdate(8010, chatId, "private", "/clima " + activityId).andExpect(status().isOk());
 		verify(telegramBotGateway).sendMessage(eq(chatId), contains("Acorde · Condiciones óptimas"), anyList());
 		verify(telegramBotGateway).sendMessage(eq(chatId), contains("Clima para"), anyList());
+		assertThat(LEGACY.calls()).isZero();
+	}
+
+	@Test
+	void consultarPronostico_telegram_legacy() throws Exception {
+		String token = signup(nextEmail(), "secret123");
+		UUID activityId = createActivity(token, "Clima Legacy", Instant.now().plus(3, ChronoUnit.DAYS), 2, 10);
+		String email = nextEmail();
+		String legacyToken = signup(email, "secret123");
+		chooseLegacy(legacyToken);
+		long chatId = 8300L;
+		link(8301, chatId, email, "secret123");
+		LEGACY.respond(200, LEGACY_OK);
+
+		clearInvocations(telegramBotGateway);
+		postUpdate(8310, chatId, "private", "/clima " + activityId).andExpect(status().isOk());
+		verify(telegramBotGateway).sendMessage(eq(chatId), contains("Acorde · Condiciones óptimas"), anyList());
+		verify(weatherProvider, never()).getForecast(any(Location.class), any(Instant.class));
+		assertThat(LEGACY.calls()).isEqualTo(1);
+	}
+
+	@Test
+	void consultarPronostico_telegram_callback_legacy() throws Exception {
+		String token = signup(nextEmail(), "secret123");
+		UUID activityId = createActivity(token, "Callback Legacy", Instant.now().plus(3, ChronoUnit.DAYS), 2, 10);
+		String email = nextEmail();
+		String legacyToken = signup(email, "secret123");
+		chooseLegacy(legacyToken);
+		long chatId = 8400L;
+		link(8401, chatId, email, "secret123");
+		LEGACY.respond(200, LEGACY_OK);
+
+		clearInvocations(telegramBotGateway);
+		postCallback(8410, chatId, "cb-clima-legacy", "clima:" + activityId).andExpect(status().isOk());
+		verify(telegramBotGateway).sendMessage(eq(chatId), contains("Acorde · Condiciones óptimas"), anyList());
+		verify(weatherProvider, never()).getForecast(any(Location.class), any(Instant.class));
+		assertThat(LEGACY.calls()).isEqualTo(1);
 	}
 
 	@Test
@@ -417,6 +469,16 @@ class TelegramFeaturesControllerTest {
 			  }
 			}
 			""".formatted(updateId, chatId, type, chatId, text);
+	}
+
+	private void chooseLegacy(String token) throws Exception {
+		mockMvc.perform(put("/api/users/me/weather-provider")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{ "provider": "LEGACY" }
+					"""))
+			.andExpect(status().isOk());
 	}
 
 	private String signup(String email, String password) throws Exception {

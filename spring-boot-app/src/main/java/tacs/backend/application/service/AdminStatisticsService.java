@@ -60,7 +60,8 @@ public class AdminStatisticsService {
 		for (WeatherSource source : List.of(
 			WeatherSource.OPEN_METEO,
 			WeatherSource.OPENWEATHERMAP,
-			WeatherSource.VISUALCROSSING
+			WeatherSource.VISUALCROSSING,
+			WeatherSource.LEGACY
 		)) {
 			long count = weatherCounters.countFor(source);
 			weatherByProvider.put(source, count);

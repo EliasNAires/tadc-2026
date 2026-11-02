@@ -636,7 +636,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
 - **Decisión:**
   - Las observaciones crudas vencen a los **90 días** de `fetchedAt`, con un índice TTL de Mongo (`expireAfterSeconds` derivado de `plancast.weather.observation-retention`, default `90d`).
   - Al persistir una observación se incrementa un documento interno `weatherUsageCounters` (total y por `source`). La poda no lo toca.
-  - `GET /api/admin/statistics` lee esos contadores. `weatherObservationsCached` sigue siendo total menos la suma de los tres proveedores.
+  - `GET /api/admin/statistics` lee esos contadores. `weatherObservationsCached` es el total menos la suma de `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING` y, desde F-030, `LEGACY`. `CACHE` no entra en esa suma.
 - **Consecuencias:** La colección `weatherObservations` deja de ser la fuente de la métrica admin. Hace falta el documento de contadores en el modelo (no se expone en la API). Un reinicio no reconstruye el histórico: el contador solo sube en cada `save` posterior a esta decisión. ADR-020 (caché geohash 5, TTL 1 h, monitor cada 10 min) sigue igual.
 - **Alternativas descartadas:**
   - **Seguir sin poda** — la colección crece mientras dure el despliegue.

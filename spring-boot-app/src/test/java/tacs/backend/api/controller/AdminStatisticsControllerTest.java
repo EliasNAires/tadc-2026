@@ -112,6 +112,7 @@ class AdminStatisticsControllerTest {
 			.andExpect(jsonPath("$.weatherByProvider.OPEN_METEO").isNumber())
 			.andExpect(jsonPath("$.weatherByProvider.OPENWEATHERMAP").isNumber())
 			.andExpect(jsonPath("$.weatherByProvider.VISUALCROSSING").isNumber())
+			.andExpect(jsonPath("$.weatherByProvider.LEGACY").isNumber())
 			.andExpect(jsonPath("$.notificationsTotal").isNumber())
 			.andExpect(jsonPath("$.byStatus.PROPUESTA").isNumber())
 			.andExpect(jsonPath("$.byStatus.CONFIRMADA").isNumber())
@@ -137,7 +138,8 @@ class AdminStatisticsControllerTest {
 		long weatherCached = body.get("weatherObservationsCached").asLong();
 		long weatherFromProviders = body.get("weatherByProvider").get("OPEN_METEO").asLong()
 			+ body.get("weatherByProvider").get("OPENWEATHERMAP").asLong()
-			+ body.get("weatherByProvider").get("VISUALCROSSING").asLong();
+			+ body.get("weatherByProvider").get("VISUALCROSSING").asLong()
+			+ body.get("weatherByProvider").get("LEGACY").asLong();
 		assertThat(weatherTotal).isGreaterThanOrEqualTo(0);
 		assertThat(weatherCached).isGreaterThanOrEqualTo(0);
 		assertThat(weatherCached + weatherFromProviders).isEqualTo(weatherTotal);

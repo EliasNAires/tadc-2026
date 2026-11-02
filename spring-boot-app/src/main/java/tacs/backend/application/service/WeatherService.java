@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -12,38 +13,44 @@ import tacs.backend.domain.DomainException;
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
+import tacs.backend.domain.model.User;
 import tacs.backend.domain.model.WeatherEvaluationResult;
 import tacs.backend.domain.model.WeatherObservation;
+import tacs.backend.domain.model.WeatherProviderPreference;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.WeatherObservationRepository;
 import tacs.backend.domain.port.WeatherProvider;
 import tacs.backend.domain.service.WeatherEvaluator;
+import tacs.backend.infrastructure.weather.LegacyWeatherAdapter;
 import tacs.backend.infrastructure.weather.WeatherProviderException;
 
 @Service
 public class WeatherService {
 
 	private final ActivityRepository activityRepository;
-	private final WeatherProvider weatherProvider;
+	private final WeatherProvider currentWeatherProvider;
+	private final LegacyWeatherAdapter legacyWeatherProvider;
 	private final WeatherObservationRepository weatherObservationRepository;
 	private final Clock clock;
 	private final int forecastHorizonDays;
 
 	public WeatherService(
 		ActivityRepository activityRepository,
-		WeatherProvider weatherProvider,
+		@Qualifier("weatherProvider") WeatherProvider currentWeatherProvider,
+		LegacyWeatherAdapter legacyWeatherProvider,
 		WeatherObservationRepository weatherObservationRepository,
 		Clock clock,
 		@Value("${plancast.weather.forecast-horizon-days:16}") int forecastHorizonDays
 	) {
 		this.activityRepository = activityRepository;
-		this.weatherProvider = weatherProvider;
+		this.currentWeatherProvider = currentWeatherProvider;
+		this.legacyWeatherProvider = legacyWeatherProvider;
 		this.weatherObservationRepository = weatherObservationRepository;
 		this.clock = clock;
 		this.forecastHorizonDays = forecastHorizonDays;
 	}
 
-	public WeatherResult getForecast(UUID activityExternalId) {
+	public WeatherResult getForecast(UUID activityExternalId, User user) {
 		Activity activity = activityRepository.findByExternalId(activityExternalId)
 			.orElseThrow(() -> new DomainException("ACTIVITY_NOT_FOUND", "No se encontró la actividad solicitada.", 404));
 
@@ -59,7 +66,10 @@ public class WeatherService {
 				activity.getLatitude(),
 				activity.getLongitude()
 			);
-			Forecast forecast = weatherProvider.getForecast(location, forecastFor);
+			WeatherProvider provider = WeatherProviderPreference.orDefault(user.getWeatherProvider()) == WeatherProviderPreference.LEGACY
+				? legacyWeatherProvider
+				: currentWeatherProvider;
+			Forecast forecast = provider.getForecast(location, forecastFor);
 			WeatherEvaluationResult evaluation = WeatherEvaluator.evaluate(forecast, activity);
 			persistObservation(activity, forecast, evaluation);
 			return new WeatherResult(

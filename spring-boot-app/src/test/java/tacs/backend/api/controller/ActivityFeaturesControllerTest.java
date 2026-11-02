@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,11 +15,14 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -28,16 +32,21 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
+import tacs.backend.domain.model.WeatherObservation;
 import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.Voting;
 import tacs.backend.domain.model.VotingStatus;
 import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.VotingRepository;
+import tacs.backend.domain.port.WeatherObservationRepository;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.weather.LegacyWeatherHttpStub;
 import tacs.backend.infrastructure.weather.WeatherProviderException;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest
@@ -45,6 +54,16 @@ import static org.mockito.Mockito.when;
 class ActivityFeaturesControllerTest {
 
 	private static final AtomicInteger USER_SEQ = new AtomicInteger(1);
+	private static final LegacyWeatherHttpStub LEGACY = LegacyWeatherHttpStub.start();
+	private static final String LEGACY_OK = """
+		{"id":"other-id","status":"OK","result":{"temperature_c":22,"precipitation_probability_pct":10,"wind_kph":8,"condition":"clear","feels_like_c":21,"humidity_pct":40,"precipitation_mm":0,"wind_direction":"N"}}
+		""";
+
+	@DynamicPropertySource
+	static void legacyWeather(DynamicPropertyRegistry registry) {
+		registry.add("plancast.weather.legacy.base-url", LEGACY::baseUrl);
+		registry.add("plancast.weather.legacy.token", () -> "test-token");
+	}
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -58,8 +77,16 @@ class ActivityFeaturesControllerTest {
 	@Autowired
 	private ActivityRepository activityRepository;
 
+	@Autowired
+	private WeatherObservationRepository weatherObservationRepository;
+
 	@MockitoBean
 	private WeatherProvider weatherProvider;
+
+	@BeforeEach
+	void resetLegacy() {
+		LEGACY.reset();
+	}
 
 	@Test
 	void buscarActividades_happy() throws Exception {
@@ -470,6 +497,71 @@ class ActivityFeaturesControllerTest {
 			.andExpect(jsonPath("$.evaluation").value("ACCEPTABLE"))
 			.andExpect(jsonPath("$.rainProbability").value(10))
 			.andExpect(jsonPath("$.provider").doesNotExist());
+		assertThat(LEGACY.calls()).isZero();
+	}
+
+	@Test
+	void consultarPronostico_legacy() throws Exception {
+		String token = register();
+		UUID externalId = createActivity(token, "WeatherLegacy", "AIRE_LIBRE", "Parque", Instant.now().plus(2, ChronoUnit.DAYS));
+		chooseLegacy(token);
+		LEGACY.respond(200, LEGACY_OK);
+
+		mockMvc.perform(get("/api/activities/{id}/weather", externalId)
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.evaluation").value("ACCEPTABLE"))
+			.andExpect(jsonPath("$.rainProbability").value(10))
+			.andExpect(jsonPath("$.temperature").value(22))
+			.andExpect(jsonPath("$.windSpeed").value(8))
+			.andExpect(jsonPath("$.condition").doesNotExist())
+			.andExpect(jsonPath("$.feels_like_c").doesNotExist())
+			.andExpect(jsonPath("$.humidity_pct").doesNotExist())
+			.andExpect(jsonPath("$.precipitation_mm").doesNotExist())
+			.andExpect(jsonPath("$.wind_direction").doesNotExist())
+			.andExpect(jsonPath("$.provider").doesNotExist());
+
+		verify(weatherProvider, never()).getForecast(any(Location.class), any(Instant.class));
+		assertThat(LEGACY.calls()).isEqualTo(1);
+		Activity activity = activityRepository.findByExternalId(externalId).orElseThrow();
+		assertThat(weatherObservationRepository.findByActivityId(activity.getId()))
+			.singleElement()
+			.extracting(WeatherObservation::getSource)
+			.isEqualTo(WeatherSource.LEGACY);
+	}
+
+	@Test
+	void consultarPronostico_legacyCaido() throws Exception {
+		String token = register();
+		UUID externalId = createActivity(token, "WeatherLegacyDown", "AIRE_LIBRE", "Parque", Instant.now().plus(2, ChronoUnit.DAYS));
+		chooseLegacy(token);
+		LEGACY.respond(500, "nope");
+
+		mockMvc.perform(get("/api/activities/{id}/weather", externalId)
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.evaluation").value("UNAVAILABLE"));
+
+		Activity activity = activityRepository.findByExternalId(externalId).orElseThrow();
+		assertThat(weatherObservationRepository.findByActivityId(activity.getId())).isEmpty();
+	}
+
+	@Test
+	void consultarPronostico_legacyStatusNoOk() throws Exception {
+		String token = register();
+		UUID externalId = createActivity(token, "WeatherLegacyError", "AIRE_LIBRE", "Parque", Instant.now().plus(2, ChronoUnit.DAYS));
+		chooseLegacy(token);
+		LEGACY.respond(200, """
+			{"id":"req-1","status":"ERROR","error":{"code":"INVALID_PARAMS","message":"params.timestamp must be RFC 3339, like 2026-09-29T15:00:00Z"}}
+			""");
+
+		mockMvc.perform(get("/api/activities/{id}/weather", externalId)
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.evaluation").value("UNAVAILABLE"));
+
+		Activity activity = activityRepository.findByExternalId(externalId).orElseThrow();
+		assertThat(weatherObservationRepository.findByActivityId(activity.getId())).isEmpty();
 	}
 
 	@Test
@@ -663,6 +755,16 @@ class ActivityFeaturesControllerTest {
 			.andExpect(jsonPath("$.organizerId").exists())
 			.andExpect(jsonPath("$.organizerUsername").isNotEmpty())
 			.andExpect(jsonPath("$.organizerUsername").value(startsWith("user")));
+	}
+
+	private void chooseLegacy(String token) throws Exception {
+		mockMvc.perform(put("/api/users/me/weather-provider")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{ "provider": "LEGACY" }
+					"""))
+			.andExpect(status().isOk());
 	}
 
 	private String register() throws Exception {
