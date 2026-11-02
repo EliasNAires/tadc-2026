@@ -218,10 +218,24 @@ corto en pantalla.
 
 | Fecha | Escenario | VUs / duración | clima 200 | p(95) clima | no climático 200 | Nota |
 |-------|-----------|----------------|-----------|-------------|------------------|------|
-| | | | | | | |
+| 2026-11-02 | `legacy-down` (sin configurar) | 5 / 30 s | 100 % | 38 ms | 100 % | 150 iteraciones, 0 errores. Las 150 respondieron con pronóstico y ninguna `UNAVAILABLE`: actuó el fallback de F-031. **No ejercita timeout, reintentos ni circuit breaker**: con `PLANCAST_LEGACY_WEATHER_BASE_URL` vacío el adaptador falla sin tocar la red, por eso 38 ms. |
+| 2026-11-02 | `legacy-timeout` (base-url a una IP que descarta) | 5 / 30 s | 100 % | 2580 ms | 100 % | 100 iteraciones, 0 errores, 0 `UNAVAILABLE`, máximo 8042 ms. Primer escenario que **sí** ejercita timeout (2 s), reintentos (3) y fallback. El máximo coincide con 3 intentos más las esperas. El p(95) alto sugiere que el breaker (`minimum-number-of-calls=20`) tarda casi toda la corrida en juntar sus 20 muestras, porque cada falla es lenta: ver nota abajo. |
 
-Se completa con cada corrida. Las previas a F-031 sirven de línea de base para mostrar qué
-cambió al agregar timeouts, reintentos y circuit breaker.
+Se completa con cada corrida.
+
+> **Hallazgo (corrida del 02/11):** el circuit breaker está configurado con
+> `minimum-number-of-calls=20`, y con fallas lentas (2 s de timeout, hasta 3 intentos) juntar
+> esas 20 muestras lleva casi los 30 s de la corrida: el breaker tarda más en proteger
+> justamente cuando las fallas son lentas, que es cuando más haría falta. El costo medido
+> para el usuario es un p(95) de 2,58 s y un máximo de 8 s por pedido de clima. Queda para
+> revisar junto con F-031 si ese umbral, o el número de reintentos, conviene bajarlo.
+>
+> **Pendiente:** el escenario `legacy-down` sólo demuestra la historia 3 de punta a punta
+> cuando la API apunta de verdad al binario (`PLANCAST_LEGACY_WEATHER_BASE_URL`) y éste se
+> detiene. Con la variable vacía el adaptador corta antes de abrir la conexión, así que el
+> fallback se mide pero el timeout, los reintentos y el circuit breaker de F-031 no se
+> ejercitan. Queda a la espera de que F-028 ponga el servicio `legacy-weather` en la misma
+> red que la API dentro de `compose.local.yml`.
 
 ## Variables
 

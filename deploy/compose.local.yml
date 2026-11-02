@@ -41,6 +41,10 @@ services:
       OPENWEATHERMAP_API_KEY: ${OPENWEATHERMAP_API_KEY:-}
       VISUALCROSSING_API_KEY: ${VISUALCROSSING_API_KEY:-}
       PLANCAST_HTTP_TIMEOUT: ${PLANCAST_HTTP_TIMEOUT:-10s}
+      # Proveedor legacy (F-030). Vacias, una preferencia LEGACY cae al fallback de F-031
+      # sin intentar la llamada: el adaptador corta antes de abrir la conexion.
+      PLANCAST_LEGACY_WEATHER_BASE_URL: ${PLANCAST_LEGACY_WEATHER_BASE_URL:-}
+      PLANCAST_LEGACY_WEATHER_TOKEN: ${PLANCAST_LEGACY_WEATHER_TOKEN:-}
     depends_on:
       mongo:
         condition: service_healthy
