@@ -16,6 +16,8 @@ import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
 import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.http.HttpClientPolicyRegistry;
+import tacs.backend.infrastructure.http.OutboundHttp;
 import tacs.backend.infrastructure.http.RestClientFactory;
 
 public class VisualCrossingWeatherAdapter implements WeatherProvider {
@@ -23,15 +25,19 @@ public class VisualCrossingWeatherAdapter implements WeatherProvider {
 	private static final DateTimeFormatter DATETIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
 		.withZone(ZoneOffset.UTC);
 
-	private final RestClient restClient;
+	private final OutboundHttp http;
 	private final String apiKey;
 
 	public VisualCrossingWeatherAdapter(String apiKey, RestClientFactory restClients) {
-		this(restClients.create("https://weather.visualcrossing.com"), apiKey);
+		this(restClients.outbound(HttpClientPolicyRegistry.VISUAL_CROSSING, "https://weather.visualcrossing.com"), apiKey);
 	}
 
 	VisualCrossingWeatherAdapter(RestClient restClient, String apiKey) {
-		this.restClient = restClient;
+		this(OutboundHttp.direct(restClient), apiKey);
+	}
+
+	private VisualCrossingWeatherAdapter(OutboundHttp http, String apiKey) {
+		this.http = http;
 		this.apiKey = apiKey;
 	}
 
@@ -46,7 +52,7 @@ public class VisualCrossingWeatherAdapter implements WeatherProvider {
 		String locationParam = location.latitude() + "," + location.longitude();
 
 		try {
-			Map<String, Object> body = restClient.get()
+			Map<String, Object> body = http.execute(client -> client.get()
 				.uri(uriBuilder -> uriBuilder
 					.path("/VisualCrossingWebServices/rest/services/timeline/{location}/{datetime}")
 					.queryParam("unitGroup", "metric")
@@ -56,7 +62,7 @@ public class VisualCrossingWeatherAdapter implements WeatherProvider {
 					.build(locationParam, datetime))
 				.retrieve()
 				.body(new ParameterizedTypeReference<>() {
-				});
+				}));
 
 			if (body == null || !(body.get("currentConditions") instanceof Map<?, ?> current)) {
 				throw new WeatherProviderException("Visual Crossing returned invalid body");

@@ -531,29 +531,44 @@ class ActivityFeaturesControllerTest {
 	}
 
 	@Test
-	void consultarPronostico_legacyCaido() throws Exception {
+	void consultarPronostico_legacyCaido_usaLaCadenaActual() throws Exception {
 		String token = register();
-		UUID externalId = createActivity(token, "WeatherLegacyDown", "AIRE_LIBRE", "Parque", Instant.now().plus(2, ChronoUnit.DAYS));
+		UUID externalId = createActivity(token, "WeatherLegacyDown", "AIRE_LIBRE", "Parque", Instant.now().plus(3, ChronoUnit.DAYS));
 		chooseLegacy(token);
 		LEGACY.respond(500, "nope");
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenReturn(new Forecast(
+				Instant.now().plus(2, ChronoUnit.DAYS),
+				BigDecimal.valueOf(10),
+				BigDecimal.valueOf(22),
+				BigDecimal.valueOf(5),
+				WeatherSource.OPEN_METEO
+			));
 
 		mockMvc.perform(get("/api/activities/{id}/weather", externalId)
 				.header("Authorization", "Bearer " + token))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.evaluation").value("UNAVAILABLE"));
+			.andExpect(jsonPath("$.evaluation").value("ACCEPTABLE"))
+			.andExpect(jsonPath("$.rainProbability").value(10));
 
+		assertThat(LEGACY.calls()).isEqualTo(1);
 		Activity activity = activityRepository.findByExternalId(externalId).orElseThrow();
-		assertThat(weatherObservationRepository.findByActivityId(activity.getId())).isEmpty();
+		assertThat(weatherObservationRepository.findByActivityId(activity.getId()))
+			.singleElement()
+			.extracting(WeatherObservation::getSource)
+			.isEqualTo(WeatherSource.OPEN_METEO);
 	}
 
 	@Test
-	void consultarPronostico_legacyStatusNoOk() throws Exception {
+	void consultarPronostico_legacyStatusNoOk_sinCadenaActual() throws Exception {
 		String token = register();
-		UUID externalId = createActivity(token, "WeatherLegacyError", "AIRE_LIBRE", "Parque", Instant.now().plus(2, ChronoUnit.DAYS));
+		UUID externalId = createActivity(token, "WeatherLegacyError", "AIRE_LIBRE", "Parque", Instant.now().plus(4, ChronoUnit.DAYS));
 		chooseLegacy(token);
 		LEGACY.respond(200, """
 			{"id":"req-1","status":"ERROR","error":{"code":"INVALID_PARAMS","message":"params.timestamp must be RFC 3339, like 2026-09-29T15:00:00Z"}}
 			""");
+		when(weatherProvider.getForecast(any(Location.class), any(Instant.class)))
+			.thenThrow(new WeatherProviderException("current down"));
 
 		mockMvc.perform(get("/api/activities/{id}/weather", externalId)
 				.header("Authorization", "Bearer " + token))

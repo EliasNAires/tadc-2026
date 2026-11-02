@@ -681,3 +681,25 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Migrar la colección escribiendo `CURRENT` en todos los documentos** — mismo resultado funcional a cambio de un script de migración que el proyecto no tiene cómo correr ni versionar, y que habría que repetir en cada entorno. F-029 además pide explícitamente no reescribir los documentos existentes.
   - **Dejar el campo ausente y decidir en cada consumidor** — repartiría el default por el código, con el riesgo de que dos lugares lo resuelvan distinto.
   - **Preguntarlo en el alta** — rompe el contrato de ADR-039 y le pide al usuario una decisión técnica sobre proveedores de pronóstico antes de haber visto la aplicación.
+
+---
+
+## ADR-049 — Resiliencia de cada cliente HTTP y fallback del legacy
+
+- **Fecha:** 2026-11-02
+- **Estado:** aceptada
+- **Contexto:** F-031 pedía timeout, reintentos, circuit breaker, rate limit, caché y fallback para el binario legacy, con los números pendientes. El catálogo de F-028 ya midió el comportamiento: un request válido, con el proceso vivo y fuera de `unresponsive`, falla el 40 % (20 % cuelga hasta que el cliente corta, 20 % vuelve con el cuerpo roto). El 503 inmediato y la conexión rechazada son el sorteo de cada 60 s, otra señal. Un `status: ERROR` ya parseado depende de la entrada y repetirlo no lo cambia. La cadena actual (Open-Meteo, OpenWeatherMap, Visual Crossing) y Telegram también salen por HTTP y se benefician de la misma contención, cada uno con su propio estado.
+- **Decisión:**
+  - Cada cliente HTTP saliente (`open-meteo`, `openweathermap`, `visualcrossing`, `legacy-weather`, `telegram`) tiene su timeout, retry, circuit breaker y rate limit. Los defaults son: timeout 2 s, 3 intentos, backoff exponencial desde 200 ms con tope 500 ms y jitter, breaker con ventana de 20 llamadas, umbral 70 %, mínimo 20 llamadas y 30 s abierto, rate limit de 5 llamadas por segundo. Cada valor se pisa con `plancast.http.clients.<nombre>.*`; si no está, vale `plancast.http.*`.
+  - El orden de una llamada es circuit breaker, después rate limit, después el HTTP con timeout, y el retry envuelve ese conjunto. El breaker abierto no consume cupo. Se reintenta y cuenta para el breaker un cuelgue, una conexión rechazada, un HTTP 5xx y un cuerpo que no parsea. Un HTTP 4xx no se reintenta ni abre el breaker.
+  - En el legacy, un `status` distinto de `OK` no se reintenta. Un `id` distinto o un número ausente en una respuesta `OK` sí, porque puede ser el cuerpo roto que igual parseó.
+  - El legacy tiene además un cupo de 10 consultas por minuto por usuario (`plancast.weather.legacy.per-user-limit`) y una caché propia, separada de la de ADR-020. La clave es `LEGACY` + lat/lon a 2 decimales + hora truncada. TTL 1 h. Solo se guarda una respuesta ya validada. Un hit se persiste con `source: CACHE`.
+  - Si el legacy falla o el usuario no tiene cupo, la consulta sigue por la cadena actual. El JSON de `GET .../weather` no cambia y no informa que se usó el otro camino. La observación queda con el `source` de quien respondió.
+  - El monitor sigue en la cadena de F-008.
+- **Consecuencias:** Un proceso legacy sano no abre el breaker: el 70 % está por encima del 40 % de falla normal. El peor caso de una consulta legacy, con los tres intentos, queda en unos 7 s y después prueba la cadena actual. Los números de cada cliente se cambian por configuración, sin recompilar. F-032 todavía habla de un único breaker `NOT_APPLICABLE` para `CURRENT`; ahora hay uno por cliente.
+- **Alternativas descartadas:**
+  - **Aplicar la policy solo al legacy** — deja a Open-Meteo, OpenWeatherMap, Visual Crossing y Telegram sin timeout corto, retry ni breaker.
+  - **Umbral del breaker en 50 % o menos** — se abre con el ruido normal del binario.
+  - **Reintentar un `ERROR` ya parseado** — gasta el cupo y no cambia la respuesta.
+  - **Avisar en el JSON que el legacy no está disponible** — la consulta igual obtiene pronóstico por la cadena actual; un campo nuevo no hace falta.
+  - **Reusar la caché geohash 5** — mezcla celdas que el binario distingue a 2 decimales.

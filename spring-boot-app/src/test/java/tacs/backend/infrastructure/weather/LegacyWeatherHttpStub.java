@@ -3,8 +3,11 @@ package tacs.backend.infrastructure.weather;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -21,6 +24,8 @@ public final class LegacyWeatherHttpStub {
 	private final AtomicReference<String> responseBody = new AtomicReference<>(OK_BODY);
 	private final AtomicReference<String> lastAuthorization = new AtomicReference<>();
 	private final AtomicReference<String> lastBody = new AtomicReference<>();
+	private final AtomicBoolean echoRequestId = new AtomicBoolean(true);
+	private static final Pattern REQUEST_ID = Pattern.compile("\"id\"\\s*:\\s*\"([^\"]*)\"");
 
 	private LegacyWeatherHttpStub(HttpServer server) {
 		this.server = server;
@@ -34,8 +39,19 @@ public final class LegacyWeatherHttpStub {
 				byte[] request = exchange.getRequestBody().readAllBytes();
 				stub.calls.incrementAndGet();
 				stub.lastAuthorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
-				stub.lastBody.set(new String(request, StandardCharsets.UTF_8));
-				byte[] payload = stub.responseBody.get().getBytes(StandardCharsets.UTF_8);
+				String requestText = new String(request, StandardCharsets.UTF_8);
+				stub.lastBody.set(requestText);
+				String responseText = stub.responseBody.get();
+				if (stub.echoRequestId.get()) {
+					Matcher id = REQUEST_ID.matcher(requestText);
+					if (id.find()) {
+						responseText = responseText.replaceFirst(
+							"\"id\"\\s*:\\s*\"[^\"]*\"",
+							"\"id\":\"" + id.group(1) + "\""
+						);
+					}
+				}
+				byte[] payload = responseText.getBytes(StandardCharsets.UTF_8);
 				exchange.getResponseHeaders().set("Content-Type", "application/json");
 				exchange.sendResponseHeaders(stub.status.get(), payload.length);
 				exchange.getResponseBody().write(payload);
@@ -71,6 +87,11 @@ public final class LegacyWeatherHttpStub {
 		responseBody.set(OK_BODY);
 		lastAuthorization.set(null);
 		lastBody.set(null);
+		echoRequestId.set(true);
+	}
+
+	public void echoRequestId(boolean echo) {
+		echoRequestId.set(echo);
 	}
 
 	public void respond(int httpStatus, String body) {

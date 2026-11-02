@@ -21,7 +21,7 @@ import tacs.backend.domain.port.ActivityRepository;
 import tacs.backend.domain.port.WeatherObservationRepository;
 import tacs.backend.domain.port.WeatherProvider;
 import tacs.backend.domain.service.WeatherEvaluator;
-import tacs.backend.infrastructure.weather.LegacyWeatherAdapter;
+import tacs.backend.infrastructure.weather.LegacyForecastGateway;
 import tacs.backend.infrastructure.weather.WeatherProviderException;
 
 @Service
@@ -29,7 +29,7 @@ public class WeatherService {
 
 	private final ActivityRepository activityRepository;
 	private final WeatherProvider currentWeatherProvider;
-	private final LegacyWeatherAdapter legacyWeatherProvider;
+	private final LegacyForecastGateway legacyForecastGateway;
 	private final WeatherObservationRepository weatherObservationRepository;
 	private final Clock clock;
 	private final int forecastHorizonDays;
@@ -37,14 +37,14 @@ public class WeatherService {
 	public WeatherService(
 		ActivityRepository activityRepository,
 		@Qualifier("weatherProvider") WeatherProvider currentWeatherProvider,
-		LegacyWeatherAdapter legacyWeatherProvider,
+		LegacyForecastGateway legacyForecastGateway,
 		WeatherObservationRepository weatherObservationRepository,
 		Clock clock,
 		@Value("${plancast.weather.forecast-horizon-days:16}") int forecastHorizonDays
 	) {
 		this.activityRepository = activityRepository;
 		this.currentWeatherProvider = currentWeatherProvider;
-		this.legacyWeatherProvider = legacyWeatherProvider;
+		this.legacyForecastGateway = legacyForecastGateway;
 		this.weatherObservationRepository = weatherObservationRepository;
 		this.clock = clock;
 		this.forecastHorizonDays = forecastHorizonDays;
@@ -66,10 +66,7 @@ public class WeatherService {
 				activity.getLatitude(),
 				activity.getLongitude()
 			);
-			WeatherProvider provider = WeatherProviderPreference.orDefault(user.getWeatherProvider()) == WeatherProviderPreference.LEGACY
-				? legacyWeatherProvider
-				: currentWeatherProvider;
-			Forecast forecast = provider.getForecast(location, forecastFor);
+			Forecast forecast = forecastFor(user, location, forecastFor);
 			WeatherEvaluationResult evaluation = WeatherEvaluator.evaluate(forecast, activity);
 			persistObservation(activity, forecast, evaluation);
 			return new WeatherResult(
@@ -83,6 +80,18 @@ public class WeatherService {
 		}
 		catch (WeatherProviderException ex) {
 			return WeatherResult.unavailable(activity.getExternalId(), forecastFor);
+		}
+	}
+
+	private Forecast forecastFor(User user, Location location, Instant forecastFor) {
+		if (WeatherProviderPreference.orDefault(user.getWeatherProvider()) != WeatherProviderPreference.LEGACY) {
+			return currentWeatherProvider.getForecast(location, forecastFor);
+		}
+		try {
+			return legacyForecastGateway.getForecast(user.getId(), location, forecastFor);
+		}
+		catch (WeatherProviderException ex) {
+			return currentWeatherProvider.getForecast(location, forecastFor);
 		}
 	}
 

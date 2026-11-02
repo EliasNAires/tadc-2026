@@ -272,7 +272,7 @@ class TelegramFeaturesControllerTest {
 	@Test
 	void consultarPronostico_telegram_legacy() throws Exception {
 		String token = signup(nextEmail(), "secret123");
-		UUID activityId = createActivity(token, "Clima Legacy", Instant.now().plus(3, ChronoUnit.DAYS), 2, 10);
+		UUID activityId = createActivity(token, "Clima Legacy", Instant.now().plus(5, ChronoUnit.DAYS), 2, 10);
 		String email = nextEmail();
 		String legacyToken = signup(email, "secret123");
 		chooseLegacy(legacyToken);

@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Primary;
 
 import tacs.backend.domain.port.WeatherCache;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.weather.InMemoryWeatherCache;
 import tacs.backend.infrastructure.http.RestClientFactory;
 import tacs.backend.infrastructure.weather.CachingWeatherProvider;
 import tacs.backend.infrastructure.weather.FailoverWeatherProvider;
@@ -36,8 +37,13 @@ public class WeatherConfig {
 		return new CachingWeatherProvider(failover, weatherCache);
 	}
 
+	@Bean(name = "legacyWeatherCache")
+	WeatherCache legacyWeatherCache() {
+		return new InMemoryWeatherCache();
+	}
+
 	@Bean
-	LegacyWeatherAdapter legacyWeatherProvider(
+	LegacyWeatherAdapter legacyWeatherAdapter(
 		RestClientFactory restClientFactory,
 		@Value("${plancast.weather.legacy.base-url:}") String baseUrl,
 		@Value("${plancast.weather.legacy.token:}") String token

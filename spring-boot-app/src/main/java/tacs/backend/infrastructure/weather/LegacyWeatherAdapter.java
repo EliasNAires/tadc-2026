@@ -19,12 +19,16 @@ import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
 import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.http.HttpClientPolicyRegistry;
+import tacs.backend.infrastructure.http.OutboundHttp;
 import tacs.backend.infrastructure.http.RestClientFactory;
 
 /**
  * Cliente de {@code POST /rpc} del binario legacy (F-030).
- * Traduce solo los tres números que evalúa el dominio. Timeouts, reintentos y
- * correlación del {@code id} quedan en F-031.
+ * Traduce solo los tres números que evalúa el dominio. El retry, el breaker y el
+ * rate limit los aplica el cliente HTTP (ADR-049). Un {@code id} distinto o un
+ * número ausente en una respuesta {@code OK} se reintenta; un {@code status}
+ * distinto de {@code OK} no.
  */
 public class LegacyWeatherAdapter implements WeatherProvider {
 
@@ -34,44 +38,59 @@ public class LegacyWeatherAdapter implements WeatherProvider {
 	private static final ParameterizedTypeReference<Map<String, Object>> JSON_MAP = new ParameterizedTypeReference<>() {
 	};
 
-	private final RestClient restClient;
+	private final OutboundHttp http;
 	private final String token;
 
 	public LegacyWeatherAdapter(String baseUrl, String token, RestClientFactory restClients) {
-		this(StringUtils.hasText(baseUrl) ? restClients.create(baseUrl) : null, token);
+		this(StringUtils.hasText(baseUrl)
+			? restClients.outbound(HttpClientPolicyRegistry.LEGACY_WEATHER, baseUrl)
+			: null, token);
 	}
 
 	LegacyWeatherAdapter(RestClient restClient, String token) {
-		this.restClient = restClient;
+		this(restClient == null ? null : OutboundHttp.direct(restClient), token);
+	}
+
+	private LegacyWeatherAdapter(OutboundHttp http, String token) {
+		this.http = http;
 		this.token = token;
 	}
 
 	@Override
 	public Forecast getForecast(Location location, Instant forecastFor) {
-		if (restClient == null || !StringUtils.hasText(token)) {
+		if (http == null || !StringUtils.hasText(token)) {
 			throw new WeatherProviderException("Legacy weather provider is not configured");
 		}
 
 		Instant hour = forecastFor.truncatedTo(ChronoUnit.HOURS);
+		String requestId = "req-" + UUID.randomUUID();
 		Map<String, Object> body;
 		try {
-			body = restClient.post()
-				.uri("/rpc")
-				.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
-				.contentType(MediaType.APPLICATION_JSON)
-				.body(Map.of(
-					"id", "req-" + UUID.randomUUID(),
-					"method", "weather.forecast",
-					"params", Map.of(
-						"location", Map.of(
-							"lat", location.latitude(),
-							"lon", location.longitude()
-						),
-						"timestamp", RFC_3339_UTC.format(forecastFor)
-					)
-				))
-				.retrieve()
-				.body(JSON_MAP);
+			body = http.execute(client -> {
+				Map<String, Object> parsed = client.post()
+					.uri("/rpc")
+					.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+					.contentType(MediaType.APPLICATION_JSON)
+					.body(Map.of(
+						"id", requestId,
+						"method", "weather.forecast",
+						"params", Map.of(
+							"location", Map.of(
+								"lat", location.latitude(),
+								"lon", location.longitude()
+							),
+							"timestamp", RFC_3339_UTC.format(forecastFor)
+						)
+					))
+					.retrieve()
+					.body(JSON_MAP);
+				if (parsed != null && "OK".equals(parsed.get("status"))) {
+					if (!requestId.equals(parsed.get("id")) || !hasForecastNumbers(parsed.get("result"))) {
+						throw new RestClientException("Legacy weather response is not usable");
+					}
+				}
+				return parsed;
+			});
 		}
 		catch (RestClientException ex) {
 			throw new WeatherProviderException("Legacy weather request failed", ex);
@@ -81,14 +100,22 @@ public class LegacyWeatherAdapter implements WeatherProvider {
 			throw new WeatherProviderException("Legacy weather status is not OK");
 		}
 
-		BigDecimal temperature = decimal(result.get("temperature_c"));
-		BigDecimal rainProbability = decimal(result.get("precipitation_probability_pct"));
-		BigDecimal windSpeed = decimal(result.get("wind_kph"));
-		if (temperature == null || rainProbability == null || windSpeed == null) {
-			throw new WeatherProviderException("Legacy weather missing forecast values");
-		}
+		return new Forecast(
+			hour,
+			decimal(result.get("precipitation_probability_pct")),
+			decimal(result.get("temperature_c")),
+			decimal(result.get("wind_kph")),
+			WeatherSource.LEGACY
+		);
+	}
 
-		return new Forecast(hour, rainProbability, temperature, windSpeed, WeatherSource.LEGACY);
+	private static boolean hasForecastNumbers(Object result) {
+		if (!(result instanceof Map<?, ?> values)) {
+			return false;
+		}
+		return decimal(values.get("temperature_c")) != null
+			&& decimal(values.get("precipitation_probability_pct")) != null
+			&& decimal(values.get("wind_kph")) != null;
 	}
 
 	private static BigDecimal decimal(Object value) {

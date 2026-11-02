@@ -16,6 +16,8 @@ import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
 import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.http.HttpClientPolicyRegistry;
+import tacs.backend.infrastructure.http.OutboundHttp;
 import tacs.backend.infrastructure.http.RestClientFactory;
 
 public class OpenMeteoWeatherAdapter implements WeatherProvider {
@@ -23,14 +25,18 @@ public class OpenMeteoWeatherAdapter implements WeatherProvider {
 	private static final DateTimeFormatter HOUR_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:00")
 		.withZone(ZoneOffset.UTC);
 
-	private final RestClient restClient;
+	private final OutboundHttp http;
 
 	public OpenMeteoWeatherAdapter(RestClientFactory restClients) {
-		this(restClients.create("https://api.open-meteo.com"));
+		this(restClients.outbound(HttpClientPolicyRegistry.OPEN_METEO, "https://api.open-meteo.com"));
 	}
 
 	OpenMeteoWeatherAdapter(RestClient restClient) {
-		this.restClient = restClient;
+		this(OutboundHttp.direct(restClient));
+	}
+
+	private OpenMeteoWeatherAdapter(OutboundHttp http) {
+		this.http = http;
 	}
 
 	@Override
@@ -38,7 +44,7 @@ public class OpenMeteoWeatherAdapter implements WeatherProvider {
 		Instant hour = forecastFor.truncatedTo(ChronoUnit.HOURS);
 		String hourParam = HOUR_FMT.format(hour);
 		try {
-			Map<String, Object> body = restClient.get()
+			Map<String, Object> body = http.execute(client -> client.get()
 				.uri(uriBuilder -> uriBuilder
 					.path("/v1/forecast")
 					.queryParam("latitude", location.latitude())
@@ -50,7 +56,7 @@ public class OpenMeteoWeatherAdapter implements WeatherProvider {
 					.build())
 				.retrieve()
 				.body(new ParameterizedTypeReference<>() {
-				});
+				}));
 
 			if (body == null || !(body.get("hourly") instanceof Map<?, ?> hourly)) {
 				throw new WeatherProviderException("Open-Meteo returned invalid body");

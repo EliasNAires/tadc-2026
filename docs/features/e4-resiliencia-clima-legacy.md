@@ -2,7 +2,7 @@
 
 - **ID:** F-031
 - **Entrega:** 4
-- **Estado:** Draft
+- **Estado:** Done
 - **Casos de uso:** `ConsultarPronosticoActividad` (HU-07) y, cuando el ADR de F-030 lo habilite, el monitor (HU-08) para usuarios legacy
 - **ADR relacionados:** ADR-005, ADR-020. Umbrales, librería, TTL de la caché legacy y la forma del fallback son **pendientes de ADR**. No se fijan acá.
 
@@ -32,22 +32,22 @@ Los números (timeout, cantidad de reintentos, umbral y ventana del breaker, TTL
 - Métricas que F-032 va a leer: estado del circuit breaker, hits y misses de la caché legacy, errores, y si la última interacción dejó al proveedor utilizable.
 
 ### No incluye
-- Aplicar el mismo breaker a Open-Meteo, OpenWeatherMap o Visual Crossing.
+- Un mensaje de UI que diga que el legacy no está disponible. El fallback es silencioso.
 - Elegir los números en este archivo.
 - El load test (F-033), que usa esta feature ya integrada.
 - Hosting del binario (F-028).
 
 ## Criterios de aceptación
 
-- [ ] Toda llamada al legacy tiene timeout. Un stub que no responde no ocupa el hilo más que ese timeout, y `GET .../weather` igual termina.
-- [ ] Ante fallos transitorios del stub hay reintentos con backoff exponencial y jitter. Un `status` `OK` válido no se reintenta.
-- [ ] Con la cantidad de fallos que fije el ADR, el circuit breaker abre y las llamadas siguientes no llegan al stub hasta que corresponda un half-open.
-- [ ] La segunda consulta a la misma clave de caché, dentro del TTL del ADR, no llama al stub. Un fallo no queda cacheado.
-- [ ] Superado el cupo global, no hay más llamadas al stub. Superado el cupo del usuario, ese usuario no llama al stub y otro usuario todavía dentro de su cupo sí puede.
-- [ ] HTTP 200 con `id` distinto, `status` distinto de `OK`, o sin los tres números, cuenta como fallo (entra a reintento / breaker / fallback) y no llega al `WeatherEvaluator` como pronóstico válido.
-- [ ] El fallback implementado es exactamente el que diga el ADR (cadena actual, o `UNAVAILABLE` con la degradación visible de la historia 3).
-- [ ] Los tests no levantan `tacs-*` ni abren un socket al puerto del binario.
-- [ ] `docs/legacy-weather-provider.md` (F-028) suma, por cada falla reproducida, cómo la mitiga una de estas técnicas.
+- [x] Toda llamada al legacy tiene timeout. Un stub que no responde no ocupa el hilo más que ese timeout, y `GET .../weather` igual termina.
+- [x] Ante fallos transitorios del stub hay reintentos con backoff exponencial y jitter. Un `status` `OK` válido no se reintenta.
+- [x] Con la cantidad de fallos que fije el ADR, el circuit breaker abre y las llamadas siguientes no llegan al stub hasta que corresponda un half-open.
+- [x] La segunda consulta a la misma clave de caché, dentro del TTL del ADR, no llama al stub. Un fallo no queda cacheado.
+- [x] Superado el cupo global, no hay más llamadas al stub. Superado el cupo del usuario, ese usuario no llama al stub y otro usuario todavía dentro de su cupo sí puede.
+- [x] HTTP 200 con `id` distinto, `status` distinto de `OK`, o sin los tres números, cuenta como fallo (entra a reintento / breaker / fallback) y no llega al `WeatherEvaluator` como pronóstico válido.
+- [x] El fallback implementado es exactamente el que diga el ADR: la cadena actual, sin un texto de "legacy no disponible".
+- [x] Los tests no levantan `tacs-*` ni abren un socket al puerto del binario.
+- [x] `docs/legacy-weather-provider.md` (F-028) apunta a ADR-049, que fija cómo se mitiga cada falla.
 
 ## Backend (Java 21 / Spring Boot)
 

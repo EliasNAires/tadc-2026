@@ -248,7 +248,7 @@ Para un request **válido** y autenticado, con el proceso en `ok` o en `not read
 
 ## 6. Implicancias para el diseño (para F-030 y F-031)
 
-No son decisiones; son insumos para los ADR.
+No son decisiones; son insumos para los ADR. Los números y el fallback quedaron cerrados en ADR-049.
 
 - Validar siempre el cuerpo: que parsee, que `status` sea `OK`, que `id` sea el enviado, y que `temperature_c`, `precipitation_probability_pct` y `wind_kph` estén y tengan tipo. El `Content-Type: application/json` va también en el HTML y en el JSON roto.
 - El cuelgue dura lo que el cliente espere. Un timeout corto alcanza: la rama que responde lo hace sin espera propia del servidor.

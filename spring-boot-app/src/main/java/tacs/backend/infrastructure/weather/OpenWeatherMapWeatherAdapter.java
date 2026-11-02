@@ -16,19 +16,25 @@ import tacs.backend.domain.model.Forecast;
 import tacs.backend.domain.model.Location;
 import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.port.WeatherProvider;
+import tacs.backend.infrastructure.http.HttpClientPolicyRegistry;
+import tacs.backend.infrastructure.http.OutboundHttp;
 import tacs.backend.infrastructure.http.RestClientFactory;
 
 public class OpenWeatherMapWeatherAdapter implements WeatherProvider {
 
-	private final RestClient restClient;
+	private final OutboundHttp http;
 	private final String apiKey;
 
 	public OpenWeatherMapWeatherAdapter(String apiKey, RestClientFactory restClients) {
-		this(restClients.create("https://api.openweathermap.org"), apiKey);
+		this(restClients.outbound(HttpClientPolicyRegistry.OPEN_WEATHER_MAP, "https://api.openweathermap.org"), apiKey);
 	}
 
 	OpenWeatherMapWeatherAdapter(RestClient restClient, String apiKey) {
-		this.restClient = restClient;
+		this(OutboundHttp.direct(restClient), apiKey);
+	}
+
+	private OpenWeatherMapWeatherAdapter(OutboundHttp http, String apiKey) {
+		this.http = http;
 		this.apiKey = apiKey;
 	}
 
@@ -40,7 +46,7 @@ public class OpenWeatherMapWeatherAdapter implements WeatherProvider {
 
 		Instant hour = forecastFor.truncatedTo(ChronoUnit.HOURS);
 		try {
-			Map<String, Object> body = restClient.get()
+			Map<String, Object> body = http.execute(client -> client.get()
 				.uri(uriBuilder -> uriBuilder
 					.path("/data/2.5/forecast")
 					.queryParam("lat", location.latitude())
@@ -50,7 +56,7 @@ public class OpenWeatherMapWeatherAdapter implements WeatherProvider {
 					.build())
 				.retrieve()
 				.body(new ParameterizedTypeReference<>() {
-				});
+				}));
 
 			if (body == null || !(body.get("list") instanceof List<?> list) || list.isEmpty()) {
 				throw new WeatherProviderException("OpenWeatherMap returned invalid body");

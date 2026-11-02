@@ -19,6 +19,8 @@ import tacs.backend.application.telegram.TelegramBotCommand;
 import tacs.backend.application.telegram.TelegramBotGateway;
 import tacs.backend.application.telegram.TelegramInlineButton;
 import tacs.backend.config.TelegramProperties;
+import tacs.backend.infrastructure.http.HttpClientPolicyRegistry;
+import tacs.backend.infrastructure.http.OutboundHttp;
 import tacs.backend.infrastructure.http.RestClientFactory;
 
 @Component
@@ -28,17 +30,20 @@ public class TelegramBotClient implements TelegramBotGateway {
 	private static final String BASE_URL = "https://api.telegram.org";
 
 	private final TelegramProperties properties;
-	private final RestClient restClient;
+	private final OutboundHttp http;
 
 	@Autowired
 	public TelegramBotClient(TelegramProperties properties, RestClientFactory restClients) {
-		this.properties = properties;
-		this.restClient = restClients.create(BASE_URL);
+		this(properties, restClients.outbound(HttpClientPolicyRegistry.TELEGRAM, BASE_URL));
 	}
 
 	TelegramBotClient(TelegramProperties properties, RestClient restClient) {
+		this(properties, OutboundHttp.direct(restClient));
+	}
+
+	private TelegramBotClient(TelegramProperties properties, OutboundHttp http) {
 		this.properties = properties;
-		this.restClient = restClient;
+		this.http = http;
 	}
 
 	@Override
@@ -105,11 +110,11 @@ public class TelegramBotClient implements TelegramBotGateway {
 
 	private <T> T post(String method, Map<String, ?> body, Class<T> responseType) {
 		try {
-			return restClient.post()
+			return http.execute(client -> client.post()
 				.uri("/bot{token}/{method}", properties.getBotToken(), method)
 				.body(body)
 				.retrieve()
-				.body(responseType);
+				.body(responseType));
 		}
 		catch (RestClientException ex) {
 			log.warn("Telegram Bot API {} failed: {}", method, ex.getMessage());

@@ -57,11 +57,11 @@ class LegacyWeatherAdapterTest {
 	}
 
 	@Test
-	void acceptsResponseWhoseIdDoesNotMatch() {
-		Forecast forecast = adapter.getForecast(BUENOS_AIRES, WHEN);
+	void rejectsResponseWhoseIdDoesNotMatch() {
+		stub.echoRequestId(false);
 
-		assertThat(forecast.source()).isEqualTo(WeatherSource.LEGACY);
-		assertThat(stub.lastBody()).contains("req-");
+		assertThatThrownBy(() -> adapter.getForecast(BUENOS_AIRES, WHEN))
+			.isInstanceOf(WeatherProviderException.class);
 	}
 
 	@Test
