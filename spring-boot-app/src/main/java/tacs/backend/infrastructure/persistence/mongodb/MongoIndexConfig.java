@@ -65,6 +65,9 @@ public class MongoIndexConfig {
 
 		IndexOperations weatherObservations = mongoTemplate.indexOps(WeatherObservationDocument.class);
 		weatherObservations.createIndex(new Index().on("activityId", Sort.Direction.ASC));
+
+		IndexOperations httpClientStatus = mongoTemplate.indexOps(HttpClientStatusPointDocument.class);
+		httpClientStatus.createIndex(new Index().on("at", Sort.Direction.ASC));
 		ensureObservationRetentionIndex(observationRetention);
 
 		// Dos transacciones que crean la colección implícitamente al mismo tiempo chocan con WriteConflict.

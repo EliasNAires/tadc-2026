@@ -1,6 +1,7 @@
 package tacs.backend.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -8,6 +9,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -20,8 +22,11 @@ import tacs.backend.domain.model.ActivityStatus;
 import tacs.backend.domain.model.WeatherSource;
 import tacs.backend.domain.model.WeatherUsageCounters;
 import tacs.backend.domain.port.ActivityRepository;
+import tacs.backend.domain.port.HttpClientMetrics;
+import tacs.backend.domain.port.HttpClientStatusRepository;
 import tacs.backend.domain.port.NotificationRepository;
 import tacs.backend.domain.port.UserRepository;
+import tacs.backend.domain.port.WeatherCacheStats;
 import tacs.backend.domain.port.WeatherObservationRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,16 +43,28 @@ class AdminStatisticsServiceTest {
 	private NotificationRepository notifications;
 	@Mock
 	private WeatherObservationRepository observations;
+	@Mock
+	private HttpClientMetrics httpClientMetrics;
+	@Mock
+	private WeatherCacheStats weatherCacheStats;
+	@Mock
+	private HttpClientStatusRepository httpClientStatusRepository;
 
 	private AdminStatisticsService service;
 
 	@BeforeEach
 	void setUp() {
+		lenient().when(httpClientMetrics.list()).thenReturn(List.of());
+		lenient().when(weatherCacheStats.currentHitRatio()).thenReturn(0d);
+		lenient().when(weatherCacheStats.legacyHitRatio()).thenReturn(0d);
 		service = new AdminStatisticsService(
 			activities,
 			users,
 			notifications,
 			observations,
+			httpClientMetrics,
+			weatherCacheStats,
+			httpClientStatusRepository,
 			Clock.fixed(NOW, ZoneOffset.UTC)
 		);
 	}
@@ -155,6 +172,9 @@ class AdminStatisticsServiceTest {
 			users,
 			notifications,
 			observations,
+			httpClientMetrics,
+			weatherCacheStats,
+			httpClientStatusRepository,
 			Clock.fixed(lateNight, ZoneOffset.UTC)
 		);
 		when(activities.countGroupedByStatus()).thenReturn(Map.of());

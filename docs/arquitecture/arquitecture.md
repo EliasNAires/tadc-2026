@@ -520,7 +520,7 @@ JSON de request/response y documentos Mongo: **camelCase** con Jackson / Spring 
 | Reprogramación | `POST /api/activities/{externalId}/rescheduling-options`. La política se edita con `PUT /api/activities/{externalId}` (F-020) |
 | Votaciones     | `GET /api/votings/open`, `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes`, `GET /api/votings/{externalId}/results` |
 | Notificaciones | `GET /api/users/me/notifications`, `GET /api/users/me/notifications/unread-count`, `PATCH /api/users/me/notifications/{externalId}/read` |
-| Admin          | `GET /api/admin/statistics` — requiere `role: ADMIN` (authority `ROLE_ADMIN`)                 |
+| Admin          | `GET /api/admin/statistics`, `GET /api/admin/weather-providers/history` — requiere `role: ADMIN` (authority `ROLE_ADMIN`) |
 
 
 ### Criterios de aceptación arquitectónicos

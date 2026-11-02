@@ -9,4 +9,8 @@ public interface WeatherCache {
 	Optional<Forecast> get(String key);
 
 	void put(String key, Forecast forecast);
+
+	long hitCount();
+
+	long missCount();
 }

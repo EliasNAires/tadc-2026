@@ -1,6 +1,8 @@
 package tacs.backend.infrastructure.http;
 
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import org.springframework.web.client.RestClientException;
@@ -15,6 +17,8 @@ import io.github.resilience4j.ratelimiter.RateLimiterConfig;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryConfig;
+import tacs.backend.domain.model.HttpCircuitState;
+import tacs.backend.domain.model.HttpClientMetric;
 
 /**
  * Timeout, retry, circuit breaker y rate limit de un cliente HTTP saliente (ADR-049).
@@ -22,16 +26,26 @@ import io.github.resilience4j.retry.RetryConfig;
  */
 public final class HttpClientPolicy {
 
+	private final String name;
 	private final Duration timeout;
 	private final CircuitBreaker circuitBreaker;
 	private final Retry retry;
 	private final RateLimiter rateLimiter;
+	private final AtomicLong errors = new AtomicLong();
 
-	private HttpClientPolicy(Duration timeout, CircuitBreaker circuitBreaker, Retry retry, RateLimiter rateLimiter) {
+	private HttpClientPolicy(
+		String name,
+		Duration timeout,
+		CircuitBreaker circuitBreaker,
+		Retry retry,
+		RateLimiter rateLimiter
+	) {
+		this.name = name;
 		this.timeout = timeout;
 		this.circuitBreaker = circuitBreaker;
 		this.retry = retry;
 		this.rateLimiter = rateLimiter;
+		circuitBreaker.getEventPublisher().onError(event -> errors.incrementAndGet());
 	}
 
 	public static HttpClientPolicy create(String name, Settings settings) {
@@ -61,11 +75,28 @@ public final class HttpClientPolicy {
 			.limitRefreshPeriod(settings.limitRefreshPeriod())
 			.timeoutDuration(Duration.ZERO)
 			.build());
-		return new HttpClientPolicy(settings.timeout(), circuitBreaker, retry, rateLimiter);
+		return new HttpClientPolicy(name, settings.timeout(), circuitBreaker, retry, rateLimiter);
 	}
 
 	public Duration timeout() {
 		return timeout;
+	}
+
+	public HttpClientMetric metric() {
+		HttpCircuitState state = map(circuitBreaker.getState());
+		if (state == null) {
+			state = HttpCircuitState.CLOSED;
+		}
+		return new HttpClientMetric(name, state, errors.get());
+	}
+
+	public void onStateTransition(Consumer<HttpCircuitState> listener) {
+		circuitBreaker.getEventPublisher().onStateTransition(event -> {
+			HttpCircuitState state = map(event.getStateTransition().getToState());
+			if (state != null) {
+				listener.accept(state);
+			}
+		});
 	}
 
 	public <T> T execute(Supplier<T> call) {
@@ -101,6 +132,15 @@ public final class HttpClientPolicy {
 			return true;
 		}
 		return ex instanceof RestClientResponseException response && response.getStatusCode().is4xxClientError();
+	}
+
+	private static HttpCircuitState map(CircuitBreaker.State state) {
+		return switch (state) {
+			case CLOSED -> HttpCircuitState.CLOSED;
+			case OPEN -> HttpCircuitState.OPEN;
+			case HALF_OPEN -> HttpCircuitState.HALF_OPEN;
+			default -> null;
+		};
 	}
 
 	private static Throwable unwrap(Throwable throwable) {

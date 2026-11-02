@@ -20,6 +20,7 @@ import jakarta.validation.Valid;
 import tacs.backend.api.dto.request.AssignUserRoleRequest;
 import tacs.backend.api.dto.response.AdminStatisticsResponse;
 import tacs.backend.api.dto.response.ApiErrorResponse;
+import tacs.backend.api.dto.response.HttpClientStatusHistoryResponse;
 import tacs.backend.api.dto.response.PageResponse;
 import tacs.backend.api.dto.response.UserResponse;
 import tacs.backend.api.mapper.AdminMapper;
@@ -67,6 +68,32 @@ public class AdminController {
 	})
 	public AdminStatisticsResponse statistics() {
 		return AdminMapper.toResponse(adminStatisticsService.get());
+	}
+
+	@GetMapping("/weather-providers/history")
+	@Operation(summary = "Serie de estado de los clientes HTTP de clima (solo ADMIN)")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Cambios de estado del circuit breaker",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = HttpClientStatusHistoryResponse.class))),
+		@ApiResponse(responseCode = "400", description = "INVALID_QUERY_PARAMETER",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "403", description = "ADMIN_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "401", description = "AUTHENTICATION_REQUIRED",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class))),
+		@ApiResponse(responseCode = "500", description = "INTERNAL_ERROR",
+			content = @Content(mediaType = "application/json",
+				schema = @Schema(implementation = ApiErrorResponse.class)))
+	})
+	public HttpClientStatusHistoryResponse weatherProviderHistory(
+		@RequestParam(required = false) String from,
+		@RequestParam(required = false) String to
+	) {
+		return AdminMapper.toHistory(adminStatisticsService.history(from, to));
 	}
 
 	@GetMapping("/users")

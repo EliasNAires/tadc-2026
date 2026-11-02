@@ -1,5 +1,6 @@
 package tacs.backend.api.dto.response;
 
+import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -33,6 +34,12 @@ public record AdminStatisticsResponse(
 	Map<WeatherSource, Long> weatherByProvider,
 
 	@Schema(description = "Total de notificaciones emitidas", example = "1203")
-	long notificationsTotal
+	long notificationsTotal,
+
+	@Schema(description = "Circuit breaker, estado y errores de cada cliente HTTP saliente")
+	List<HttpClientStatisticsResponse> httpClients,
+
+	@Schema(description = "Hit ratio de la cache de la cadena actual y de la cache legacy")
+	WeatherCachesResponse weatherCaches
 ) {
 }

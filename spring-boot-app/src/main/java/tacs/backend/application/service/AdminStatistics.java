@@ -1,5 +1,6 @@
 package tacs.backend.application.service;
 
+import java.util.List;
 import java.util.Map;
 
 import tacs.backend.domain.model.ActivityStatus;
@@ -14,6 +15,9 @@ public record AdminStatistics(
 	long weatherObservationsTotal,
 	long weatherObservationsCached,
 	Map<WeatherSource, Long> weatherByProvider,
-	long notificationsTotal
+	long notificationsTotal,
+	List<HttpClientStatistics> httpClients,
+	double currentCacheHitRatio,
+	double legacyCacheHitRatio
 ) {
 }

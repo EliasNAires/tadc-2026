@@ -111,6 +111,7 @@ Reglas:
 | `PATCH /api/users/me/notifications/{externalId}/read` | `NOTIFICATION_NOT_FOUND` |
 | `POST /api/users/me/notifications/read` | `VALIDATION_ERROR`, `NOTIFICATION_NOT_FOUND` |
 | `GET /api/admin/statistics` | `ADMIN_REQUIRED` |
+| `GET /api/admin/weather-providers/history` | `ADMIN_REQUIRED`, `INVALID_QUERY_PARAMETER` |
 | `GET /api/admin/users` | `ADMIN_REQUIRED`, `INVALID_QUERY_PARAMETER` |
 | `PATCH /api/admin/users/{id}/role` | `ADMIN_REQUIRED`, `VALIDATION_ERROR`, `USER_NOT_FOUND`, `CANNOT_CHANGE_OWN_ROLE` |
 | `POST /api/telegram/webhook` | `VALIDATION_ERROR`, `INVALID_TELEGRAM_SECRET` |

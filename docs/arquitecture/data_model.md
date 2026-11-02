@@ -220,6 +220,18 @@ Documento único interno. No es recurso de API. Colección `weatherUsageCounters
 
 `weatherObservationsCached` = `total` − suma de `OPEN_METEO`, `OPENWEATHERMAP`, `VISUALCROSSING` y `LEGACY`.
 
+### HttpClientStatusPoint
+
+Colección `httpClientStatusPoints` (F-032). No es recurso de API. Un documento por cada cambio de estado del circuit breaker de un cliente HTTP.
+
+| Atributo | Tipo | Descripción |
+|----------|------|-------------|
+| `at` | datetime | Momento de la transición. |
+| `client` | string | `open-meteo`, `openweathermap`, `visualcrossing`, `legacy-weather` o `telegram`. |
+| `circuitBreaker` | string | `CLOSED`, `OPEN` o `HALF_OPEN` después del cambio. |
+
+El estado actual, los errores y el hit ratio de las cachés no se persisten: viven en el proceso.
+
 ### Notification
 
 | Atributo | Tipo | Descripción |

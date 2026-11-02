@@ -696,7 +696,7 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - El legacy tiene además un cupo de 10 consultas por minuto por usuario (`plancast.weather.legacy.per-user-limit`) y una caché propia, separada de la de ADR-020. La clave es `LEGACY` + lat/lon a 2 decimales + hora truncada. TTL 1 h. Solo se guarda una respuesta ya validada. Un hit se persiste con `source: CACHE`.
   - Si el legacy falla o el usuario no tiene cupo, la consulta sigue por la cadena actual. El JSON de `GET .../weather` no cambia y no informa que se usó el otro camino. La observación queda con el `source` de quien respondió.
   - El monitor sigue en la cadena de F-008.
-- **Consecuencias:** Un proceso legacy sano no abre el breaker: el 70 % está por encima del 40 % de falla normal. El peor caso de una consulta legacy, con los tres intentos, queda en unos 7 s y después prueba la cadena actual. Los números de cada cliente se cambian por configuración, sin recompilar. F-032 todavía habla de un único breaker `NOT_APPLICABLE` para `CURRENT`; ahora hay uno por cliente.
+- **Consecuencias:** Un proceso legacy sano no abre el breaker: el 70 % está por encima del 40 % de falla normal. El peor caso de una consulta legacy, con los tres intentos, queda en unos 7 s y después prueba la cadena actual. Los números de cada cliente se cambian por configuración, sin recompilar. F-032 muestra un breaker por cliente HTTP, no uno solo para el legacy.
 - **Alternativas descartadas:**
   - **Aplicar la policy solo al legacy** — deja a Open-Meteo, OpenWeatherMap, Visual Crossing y Telegram sin timeout corto, retry ni breaker.
   - **Umbral del breaker en 50 % o menos** — se abre con el ruido normal del binario.
