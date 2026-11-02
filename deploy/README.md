@@ -174,6 +174,55 @@ k6 run -e BASE_URL=https://TU_DOMINIO deploy/k6/health.js
 
 Local: `k6 run -e BASE_URL=http://localhost deploy/k6/health.js`.
 
+### Load test del proveedor legacy (F-033)
+
+`deploy/k6/legacy-weather.js` corre los dos escenarios que pide la entrega 4. Verifica que la
+aplicación siga respondiendo con el proveedor legacy sano **y** caído; no fija un umbral de
+latencia, porque la consigna no pide uno.
+
+Hace falta, una sola vez:
+
+1. Un usuario con `weatherProvider = LEGACY` (se elige en `/settings`, F-029) y su JWT.
+2. Una actividad de ese usuario con latitud y longitud, dentro del horizonte de pronóstico
+   (16 días).
+
+El JWT y el id de la actividad van por entorno; **no se commitean**.
+
+**Escenario `legacy-up`** — con el servicio legacy respondiendo:
+
+```bash
+k6 run -e BASE_URL=http://localhost -e TOKEN=<jwt> -e ACTIVITY_ID=<externalId> \
+       -e SCENARIO=legacy-up deploy/k6/legacy-weather.js
+```
+
+**Escenario `legacy-down`** — se detiene sólo ese contenedor, el resto del stack queda en pie:
+
+```bash
+docker compose -f compose.legacy.yml stop legacy-weather
+
+k6 run -e BASE_URL=http://localhost -e TOKEN=<jwt> -e ACTIVITY_ID=<externalId> \
+       -e SCENARIO=legacy-down deploy/k6/legacy-weather.js
+
+docker compose -f compose.legacy.yml start legacy-weather
+```
+
+Mientras `PLANCAST_LEGACY_WEATHER_BASE_URL` esté vacío, la API responde `UNAVAILABLE` a los
+usuarios `LEGACY` sin llamar a nadie: eso equivale al escenario caído y se puede correr sin
+tener el binario conectado a la red de la API (pendiente de F-028).
+
+`VUS` y `DURATION` se pueden pasar por entorno; por defecto son los mismos de `health.js`
+(5 VUs, 30 s). Cada corrida deja un `k6-<escenario>.json` con el detalle y escribe un resumen
+corto en pantalla.
+
+#### Resultados de las corridas
+
+| Fecha | Escenario | VUs / duración | clima 200 | p(95) clima | no climático 200 | Nota |
+|-------|-----------|----------------|-----------|-------------|------------------|------|
+| | | | | | | |
+
+Se completa con cada corrida. Las previas a F-031 sirven de línea de base para mostrar qué
+cambió al agregar timeouts, reintentos y circuit breaker.
+
 ## Variables
 
 Ver tabla en `docs/features/e3-despliegue-nube.md`. Perfil `prod`: sin `PLANCAST_JWT_SECRET` la API no arranca; `spring.docker.compose.enabled=false`.
