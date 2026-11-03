@@ -2,7 +2,7 @@
 
 - **ID:** F-028
 - **Entrega:** 4
-- **Estado:** Draft
+- **Estado:** Done
 - **Casos de uso:** operación del binario heredado (entrega 4, hosting)
 - **ADR relacionados:** ADR-011, ADR-016 (secretos fuera del repo), ADR-045, ADR-050 (topología de red: réplicas detrás de HAProxy).
 
@@ -35,17 +35,17 @@ Descubrir cómo falla es parte de esta feature. El resultado de esa exploración
 
 ## Criterios de aceptación
 
-- [ ] `docker compose -f compose.local.yml` levanta `legacy-weather` junto con Mongo, API y Nginx.
-- [ ] El mismo servicio existe en el Compose de la nube (F-016).
-- [ ] El puerto del binario no está en `ports:` publicado al host ni en la config de Nginx.
-- [ ] Si se mata el proceso, el contenedor vuelve a estar en ejecución sin un `compose up` manual.
-- [ ] El healthcheck usa `/healthz` o `/readyz` y el documento explica cuál y por qué.
-- [ ] `deploy/.env.example` tiene el placeholder del token; `deploy/.env` sigue en `.gitignore`. Un test de `DeployComposeTest` cubre que el ejemplo no trae un token real.
-- [ ] Existe `docs/legacy-weather-provider.md` y `deploy/README.md` apunta a ese archivo.
-- [ ] El documento cubre, solo con lo reproducido: puesta en marcha y cuenta `@frba.utn.edu.ar` usada, dirección y puerto, autenticación, cada endpoint, el body real de error de `POST /rpc`, el significado de los campos de `result`, y las fallas (qué pasó y cómo se detectó).
-- [ ] El documento no afirma un comportamiento que siga en "indicios" de Hallazgos.
-- [ ] El documento incluye el diagrama de despliegue con API, Nginx, Mongo/Atlas y `legacy-weather` en red interna.
-- [ ] No contiene el token, `config.json`, `private.json` ni el refresh token.
+- [x] `docker compose -f compose.local.yml` levanta `legacy-weather` junto con Mongo, API y Nginx.
+- [x] El mismo servicio existe en el Compose de la nube (F-016).
+- [x] El puerto del binario no está en `ports:` publicado al host ni en la config de Nginx.
+- [x] Si se mata el proceso, el contenedor vuelve a estar en ejecución sin un `compose up` manual.
+- [x] El healthcheck usa `/healthz` o `/readyz` y el documento explica cuál y por qué.
+- [x] `deploy/.env.example` tiene el placeholder del token; `deploy/.env` sigue en `.gitignore`. Un test de `DeployComposeTest` cubre que el ejemplo no trae un token real.
+- [x] Existe `docs/legacy-weather-provider.md` y `deploy/README.md` apunta a ese archivo.
+- [x] El documento cubre, solo con lo reproducido: puesta en marcha y cuenta `@frba.utn.edu.ar` usada, dirección y puerto, autenticación, cada endpoint, el body real de error de `POST /rpc`, el significado de los campos de `result`, y las fallas (qué pasó y cómo se detectó).
+- [x] El documento no afirma un comportamiento que siga en "indicios" de Hallazgos.
+- [x] El documento incluye el diagrama de despliegue con API, Nginx, Mongo/Atlas y `legacy-weather` en red interna.
+- [x] No contiene el token, `config.json`, `private.json` ni el refresh token.
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -158,7 +158,13 @@ No son comportamiento confirmado. Hay que reproducir cada uno y moverlo a "repro
 
 ### Reproducido
 
-_Vacío hasta completar el login y ejercer `/ping`, `/healthz`, `/readyz` y `POST /rpc`._
+2026-11-02, stack local (`compose.local.yml`, 3 réplicas + `legacy-lb`), cuenta `eaires@frba.utn.edu.ar`:
+
+- Login una vez con `./legacy-up.sh`; las réplicas arrancan con `session restored` desde `/seed`, sin volver a pedir Google.
+- `GET /healthz` por `legacy-lb` y por una réplica (`:9978`): `ok`.
+- 10 `POST /rpc` por `legacy-lb`: 8 JSON `OK`, 2 cuerpos rotos (un `=` y el HTML `502 Bad Gateway`), ningún cuelgue: HAProxy reintentó en otra réplica.
+- `kill -9` del proceso `tacs` en una réplica: el contenedor volvió a `running` en menos de 2 s y restauró la sesión.
+- k6 `legacy-up` y `legacy-down`: resultados en `deploy/README.md`.
 
 ## Trazabilidad
 

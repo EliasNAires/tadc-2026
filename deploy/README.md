@@ -175,7 +175,7 @@ cd deploy
 ./legacy-up.sh
 ```
 
-Login con la cuenta institucional `<cuenta>@frba.utn.edu.ar`. Al terminar, la sesión queda en `deploy/legacy-weather-session` y el script imprime el token: copiarlo a `PLANCAST_LEGACY_WEATHER_TOKEN` en `deploy/.env`.
+Login con la cuenta institucional `eaires@frba.utn.edu.ar`. Al terminar, la sesión queda en `deploy/legacy-weather-session` y el script imprime el token: copiarlo a `PLANCAST_LEGACY_WEATHER_TOKEN` en `deploy/.env`.
 
 **Arrancar el stack con las réplicas**, una vez sembrada la sesión: cada réplica de `legacy-weather` la copia desde `deploy/legacy-weather-session` (montado `:ro` como `/seed`) al arrancar, así que ninguna vuelve a pedir login.
 

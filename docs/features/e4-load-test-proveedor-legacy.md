@@ -2,7 +2,7 @@
 
 - **ID:** F-033
 - **Entrega:** 4
-- **Estado:** Draft
+- **Estado:** Done
 - **Casos de uso:** prueba de carga de la entrega 4 (dos escenarios)
 - **ADR relacionados:** ADR-045 (k6 ya usado en el deploy). No define un SLO de latencia nuevo.
 
@@ -27,11 +27,11 @@ La consigna no fija VUs, duración ni percentil. El script deja escritos los que
 
 ## Criterios de aceptación
 
-- [ ] Escenario `legacy-up`: con el servicio `legacy-weather` sano y usuarios `LEGACY`, k6 termina con los checks en verde.
-- [ ] Escenario `legacy-down`: con ese contenedor detenido y la API / Nginx / Mongo siguen arriba, los mismos checks siguen en verde (el clima responde 200, aunque `evaluation` sea `UNAVAILABLE` o venga del fallback).
-- [ ] En `legacy-down` no hace falta reiniciar la API para que vuelva a contestar.
-- [ ] El README muestra los dos comandos y el resultado de la corrida (fecha, VUs, duración, checks).
-- [ ] El script no lleva tokens reales. Los recibe por entorno (`BASE_URL`, `TOKEN`, `ACTIVITY_ID`).
+- [x] Escenario `legacy-up`: con el servicio `legacy-weather` sano y usuarios `LEGACY`, k6 termina con los checks en verde.
+- [x] Escenario `legacy-down`: con ese contenedor detenido y la API / Nginx / Mongo siguen arriba, los mismos checks siguen en verde (el clima responde 200, aunque `evaluation` sea `UNAVAILABLE` o venga del fallback).
+- [x] En `legacy-down` no hace falta reiniciar la API para que vuelva a contestar.
+- [x] El README muestra los dos comandos y el resultado de la corrida (fecha, VUs, duración, checks).
+- [x] El script no lleva tokens reales. Los recibe por entorno (`BASE_URL`, `TOKEN`, `ACTIVITY_ID`).
 
 ## Backend (Java 21 / Spring Boot)
 

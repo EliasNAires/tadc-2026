@@ -77,12 +77,12 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-025 | [e3-access-log-trace-id.md](e3-access-log-trace-id.md) | 3 | Done | Access log + `traceId` por request (MDC y `X-Trace-Id`) |
 | F-026 | [e3-react-hook-form.md](e3-react-hook-form.md) | 3 | Done | Alta/edición, login y registro con `react-hook-form` (FED-034) |
 | F-027 | [e3-react-query.md](e3-react-query.md) | 3 | Ready | Lecturas y mutaciones de la SPA con TanStack Query + caché (FED-031) |
-| F-028 | [e4-host-proveedor-legacy.md](e4-host-proveedor-legacy.md) | 4 | Draft | Réplicas del binario detrás de `legacy-lb` (ADR-050) y documento `docs/legacy-weather-provider.md` con lo reproducido |
+| F-028 | [e4-host-proveedor-legacy.md](e4-host-proveedor-legacy.md) | 4 | Done | Réplicas del binario detrás de `legacy-lb` (ADR-050) y documento `docs/legacy-weather-provider.md` con lo reproducido |
 | F-029 | [e4-preferencia-proveedor-clima.md](e4-preferencia-proveedor-clima.md) | 4 | Ready | Toggle por usuario: proveedor actual o legacy. Valor inicial `CURRENT` (ADR-048) |
 | F-030 | [e4-adaptador-clima-legacy.md](e4-adaptador-clima-legacy.md) | 4 | Done | `POST /rpc` → `Forecast`; la consulta usa la preferencia. Monitor bloqueado por ADR |
 | F-031 | [e4-resiliencia-clima-legacy.md](e4-resiliencia-clima-legacy.md) | 4 | Done | Timeout, retry, breaker y rate limit por cliente HTTP (ADR-049); el legacy cae a la cadena actual |
 | F-032 | [e4-estadisticas-proveedores-clima.md](e4-estadisticas-proveedores-clima.md) | 4 | Done | Breaker por cliente HTTP, hit ratio de las dos cachés y serie en `/admin` |
-| F-033 | [e4-load-test-proveedor-legacy.md](e4-load-test-proveedor-legacy.md) | 4 | Draft | k6 con legacy en marcha y con legacy caído |
+| F-033 | [e4-load-test-proveedor-legacy.md](e4-load-test-proveedor-legacy.md) | 4 | Done | k6 con legacy en marcha y con legacy caído |
 
 ## Orden de implementación
 
