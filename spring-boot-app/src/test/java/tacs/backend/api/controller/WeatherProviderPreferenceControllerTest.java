@@ -104,6 +104,18 @@ class WeatherProviderPreferenceControllerTest {
 	}
 
 	@Test
+	void guardarPreferencia_jsonInvalido() throws Exception {
+		String token = signup();
+
+		mockMvc.perform(put("/api/users/me/weather-provider")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"provider\": "))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+	}
+
+	@Test
 	void guardarPreferencia_noAfectaAOtroUsuario() throws Exception {
 		String tokenA = signup();
 		String tokenB = signup();

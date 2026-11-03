@@ -36,7 +36,7 @@ Reglas:
 
 | HTTP | Código | Condición | Mensaje orientativo |
 |------|--------|-----------|---------------------|
-| 400 | `VALIDATION_ERROR` | Body incompleto, JSON válido pero datos inválidos o lista requerida vacía. | `La solicitud contiene datos inválidos.` |
+| 400 | `VALIDATION_ERROR` | Body incompleto, JSON que no parsea, JSON válido pero datos inválidos o lista requerida vacía. | `La solicitud contiene datos inválidos.` |
 | 400 | `INVALID_QUERY_PARAMETER` | Query param desconocido, mal formado o con valor no admitido. | `Uno o más parámetros de búsqueda son inválidos.` |
 | 401 | `AUTHENTICATION_REQUIRED` | No hay usuario autenticado en una ruta que lo exige: falta el header `Authorization: Bearer`, el JWT está mal formado o su firma es inválida, o el usuario del token ya no existe. | `Se requiere autenticación.` |
 | 403 | `ADMIN_REQUIRED` | Hay usuario autenticado, pero su `role` no es `ADMIN`. | `Se requiere acceso de administrador.` |
@@ -110,6 +110,8 @@ Reglas:
 | `GET /api/votings/{externalId}/results` | `VOTING_NOT_FOUND`, `PARTICIPANT_REQUIRED` |
 | `PATCH /api/users/me/notifications/{externalId}/read` | `NOTIFICATION_NOT_FOUND` |
 | `POST /api/users/me/notifications/read` | `VALIDATION_ERROR`, `NOTIFICATION_NOT_FOUND` |
+| `GET /api/users/me/weather-provider` | — |
+| `PUT /api/users/me/weather-provider` | `VALIDATION_ERROR` |
 | `GET /api/admin/statistics` | `ADMIN_REQUIRED` |
 | `GET /api/admin/weather-providers/history` | `ADMIN_REQUIRED`, `INVALID_QUERY_PARAMETER` |
 | `GET /api/admin/users` | `ADMIN_REQUIRED`, `INVALID_QUERY_PARAMETER` |

@@ -2,7 +2,7 @@
 
 - **ID:** F-029
 - **Entrega:** 4
-- **Estado:** Ready
+- **Estado:** Done
 - **Casos de uso:** `ElegirProveedorClima` (entrega 4, historia 1)
 - **ADR relacionados:** ADR-012, ADR-021, ADR-029, ADR-037, ADR-039, **ADR-048** (valor inicial `CURRENT`, para el alta y para los documentos sin el campo; sin migración).
 
@@ -28,13 +28,13 @@ La preferencia es del usuario, no de la actividad. El signup sigue pidiendo solo
 
 ## Criterios de aceptación
 
-- [ ] Con JWT, `GET` devuelve `{ "provider": "CURRENT" }` o `{ "provider": "LEGACY" }`.
-- [ ] `PUT` con uno de esos dos valores lo persiste y lo devuelve.
-- [ ] `PUT` con otro valor, body vacío o JSON inválido → 400 `VALIDATION_ERROR`.
-- [ ] Sin JWT → 401 `AUTHENTICATION_REQUIRED`.
-- [ ] Un usuario no puede leer ni escribir la preferencia de otro: no hay `userId` en el path.
-- [ ] El alta (`POST /api/auth/signup`) no gana campos nuevos.
-- [ ] La UI muestra las dos opciones y, al guardar, el siguiente `GET` devuelve la opción elegida.
+- [x] Con JWT, `GET` devuelve `{ "provider": "CURRENT" }` o `{ "provider": "LEGACY" }`.
+- [x] `PUT` con uno de esos dos valores lo persiste y lo devuelve.
+- [x] `PUT` con otro valor, body vacío o JSON inválido → 400 `VALIDATION_ERROR`. El JSON que no parsea respondía 500 `INTERNAL_ERROR` en todos los endpoints con body: `GlobalExceptionHandler` lo mapea ahora a `VALIDATION_ERROR`.
+- [x] Sin JWT → 401 `AUTHENTICATION_REQUIRED`.
+- [x] Un usuario no puede leer ni escribir la preferencia de otro: no hay `userId` en el path.
+- [x] El alta (`POST /api/auth/signup`) no gana campos nuevos.
+- [x] La UI muestra las dos opciones y, al guardar, el siguiente `GET` devuelve la opción elegida.
 - [x] Un documento `users` sin el campo se lee como `CURRENT` y no se reescribe (ADR-048).
 - [x] El alta persiste `weatherProvider: CURRENT` sin cambiar el contrato del signup (ADR-048).
 
@@ -131,7 +131,7 @@ Usuarios ya persistidos: no tienen el campo y **no se migran**; se leen como `CU
 - `CURRENT` significa la cadena de F-008, no un vendor suelto.
 - El default vive en un solo lugar: `WeatherProviderPreference.DEFAULT` en el dominio. `User.setWeatherProvider` lo aplica, así que ningún consumidor debe leer el campo crudo del documento ni repetir el default.
 - Tests de controller con Mongo de test, mismo estilo que el resto de `/api/users/me`.
-- Agregar el código al mapeo de `error_catalog.md` cuando se implemente (`VALIDATION_ERROR` ya existe).
+- Los dos endpoints están en el mapeo de `error_catalog.md` (`VALIDATION_ERROR` ya existía).
 
 ## Trazabilidad
 

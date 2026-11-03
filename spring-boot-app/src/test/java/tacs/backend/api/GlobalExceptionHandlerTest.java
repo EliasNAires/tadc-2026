@@ -168,6 +168,25 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
+	void JsonInvalido_esErrorDeValidacion() throws Exception {
+		mockMvc.perform(post("/test/validation")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\": "))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+			.andExpect(jsonPath("$.message").value("La solicitud contiene datos inválidos."));
+
+		assertThat(appender.list).hasSize(1);
+		ILoggingEvent event = appender.list.get(0);
+		assertThat(event.getLevel()).isEqualTo(Level.WARN);
+		assertThat(event.getFormattedMessage())
+			.contains("POST /test/validation")
+			.contains("400")
+			.contains("VALIDATION_ERROR");
+		assertThat(event.getThrowableProxy()).isNull();
+	}
+
+	@Test
 	void RecursoInexistente_logueaWarn() throws Exception {
 		mockMvc.perform(get("/test/missing"))
 			.andExpect(status().isNotFound())
