@@ -235,9 +235,10 @@ k6 run -e BASE_URL=http://localhost -e TOKEN=<jwt> -e ACTIVITY_ID=<externalId> \
 docker compose -f compose.local.yml start legacy-weather
 ```
 
-Mientras `PLANCAST_LEGACY_WEATHER_BASE_URL` esté vacío, la API responde `UNAVAILABLE` a los
-usuarios `LEGACY` sin llamar a nadie: eso equivale al escenario caído y se puede correr sin
-tener el binario conectado a la red de la API (pendiente de F-028).
+Si `PLANCAST_LEGACY_WEATHER_BASE_URL` está vacío, la API no llama al binario y responde con el
+fallback (o `UNAVAILABLE`) a los usuarios `LEGACY`. Sirve como prueba rápida, pero no ejercita
+timeout, reintentos ni circuit breaker; las corridas válidas son con la variable apuntando a
+`legacy-lb` (F-028).
 
 `VUS` y `DURATION` se pueden pasar por entorno; por defecto son los mismos de `health.js`
 (5 VUs, 30 s). Cada corrida deja un `k6-<escenario>.json` con el detalle y escribe un resumen
@@ -261,12 +262,17 @@ Se completa con cada corrida.
 > para el usuario es un p(95) de 2,58 s y un máximo de 8 s por pedido de clima. Queda para
 > revisar junto con F-031 si ese umbral, o el número de reintentos, conviene bajarlo.
 >
-> **Pendiente:** el escenario `legacy-down` sólo demuestra la historia 3 de punta a punta
-> cuando la API apunta de verdad al binario (`PLANCAST_LEGACY_WEATHER_BASE_URL`) y éste se
-> detiene. Con la variable vacía el adaptador corta antes de abrir la conexión, así que el
-> fallback se mide pero el timeout, los reintentos y el circuit breaker de F-031 no se
-> ejercitan. Queda a la espera de que F-028 ponga el servicio `legacy-weather` en la misma
-> red que la API dentro de `compose.local.yml`.
+> **Limitación de las corridas con el binario (02/11):** las dos usan una sola actividad. La
+> caché legacy de F-031 (en memoria, TTL 1 h, clave = lat/lng redondeadas + hora) responde casi
+> todos los pedidos, así que en `legacy-down` la API prácticamente no llega a tocar el binario
+> caído: se demuestra que la app sigue en pie, pero no el camino timeout → reintentos →
+> breaker con el binario real. Además el cupo por usuario (`per-user-limit=10` por minuto)
+> corta los misses de un único usuario antes de llegar al adaptador.
+>
+> Para repetir `legacy-down` sin la caché: reiniciar la API (vacía la caché en memoria) **o**
+> crear una actividad nueva en otra ubicación/hora y no consultarle el clima antes; después
+> `stop legacy-weather` y correr k6 con ese `ACTIVITY_ID`. Si se hace, se agrega la fila a la
+> tabla.
 
 ## Variables
 

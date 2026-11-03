@@ -86,6 +86,7 @@ No cambia el modelo. Hace falta un usuario con `weatherProvider = LEGACY` (F-029
 - Partir de `deploy/k6/health.js` (5 VUs, 30 s) y subir solo si hace falta para que se note el breaker o el rate limit. Esos números se anotan en el README junto con el resultado; no son un requisito de la consigna.
 - En la nube, Cloudflare puede interferir (ADR-045, Bot Fight Mode). Si el escenario se corre contra el host público y recibe 403 del edge, se documenta y se repite desde la VM hacia Nginx, igual que el webhook de Telegram.
 - No commitear el JWT usado.
+- Las corridas del 02/11 con el binario real usan una sola actividad, y la caché legacy (TTL 1 h) responde casi todo: `legacy-down` prueba que la app sigue en pie, no el camino timeout → reintentos → breaker contra el binario caído (eso lo mide la corrida `legacy-timeout`). Cómo repetirlo sin caché: `deploy/README.md` § Load test del proveedor legacy.
 
 ## Trazabilidad
 
