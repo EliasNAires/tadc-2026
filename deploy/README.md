@@ -224,7 +224,7 @@ k6 run -e BASE_URL=http://localhost -e TOKEN=<jwt> -e ACTIVITY_ID=<externalId> \
        -e SCENARIO=legacy-up deploy/k6/legacy-weather.js
 ```
 
-**Escenario `legacy-down`** — se detiene sólo ese contenedor, el resto del stack queda en pie:
+**Escenario `legacy-down`** — se detienen todas las réplicas de `legacy-weather`, el resto del stack queda en pie:
 
 ```bash
 docker compose -f compose.local.yml stop legacy-weather
