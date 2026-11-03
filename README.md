@@ -36,14 +36,87 @@ La persistencia es **solo MongoDB**. En perfil `dev`, `spring-boot:run` levanta 
 
 Compose producción-like (Nginx + API + Mongo local) y guía Oracle Always Free + Atlas: [`deploy/README.md`](deploy/README.md).
 
-## Entrega 4 — proveedor de clima legacy (F-028)
+## Entrega 4 — proveedor de clima legacy
 
-Binario heredado de *Humedad, Datos y Pronósticos S.A.*, hosteado en réplicas detrás de un balanceador HAProxy (`legacy-lb`), sin puerto publicado.
+Binario heredado de *Humedad, Datos y Pronósticos S.A.*, hosteado como un servicio más del Compose (local y nube), en 3 réplicas detrás de un balanceador HAProxy (`legacy-lb`) y sin ningún puerto publicado. Cada usuario elige en `/settings` si la aplicación usa el proveedor actual o el legacy (F-029).
 
-- **Arrancar:** `deploy/README.md` § [Proveedor legacy](deploy/README.md#proveedor-legacy-f-028) (`./legacy-up.sh` para el primer login con la cuenta institucional `eaires@frba.utn.edu.ar`, después `docker compose -f deploy/compose.local.yml up -d --build`).
-- **Cómo falla el binario:** [`docs/legacy-weather-provider.md`](docs/legacy-weather-provider.md) (contrato reproducido) y su resumen, [`docs/legacy-weather-provider-resumen.md`](docs/legacy-weather-provider-resumen.md).
-- **ADR:** ADR-050 (topología de red) y ADR-049 (resiliencia de cada cliente HTTP) en [`docs/arquitecture/arquitecture_decisions.md`](docs/arquitecture/arquitecture_decisions.md).
-- **Diagrama de despliegue:** § 8 de `docs/legacy-weather-provider.md`.
+### 1. Cómo levantar el entorno completo
+
+1. Configurar `deploy/.env` a partir de `deploy/.env.example` (`PLANCAST_JWT_SECRET`, Telegram si se usa; `MONGODB_URI` solo hace falta en la nube, en local lo fija el compose). Hace falta Docker, Python 3 en el host (para el relay del login) y el repo hermano `tadc-2026-frontend` junto a este (se buildea Nginx desde ahí). Todos los comandos se corren desde `deploy/`. Las credenciales y la sesión no se versionan.
+2. **Primer login del legacy (una sola vez por entorno).** El binario pide iniciar sesión con la cuenta institucional de Google. Desde `deploy/`:
+
+   ```bash
+   ./legacy-up.sh        # en Windows: legacy-up.ps1
+   ```
+
+   La sesión queda en `deploy/legacy-weather-session` (fuera de git) y el token de API lo imprime el binario en el log del contenedor (bloque `YOUR TOKEN`), no el script: leerlo con `docker compose -f compose.legacy.yml logs legacy-weather` y copiarlo a `PLANCAST_LEGACY_WEATHER_TOKEN` en `deploy/.env`. Sin token, un usuario con preferencia `LEGACY` cae directo al fallback.
+3. Levantar todo (Nginx + API + Mongo + `legacy-weather` + `legacy-lb`):
+
+   ```bash
+   docker compose -f compose.local.yml up -d --build
+   ```
+
+   Cada réplica copia la sesión ya autenticada desde `deploy/legacy-weather-session` (montada `:ro`), así que ninguna vuelve a pedir login. `LEGACY_REPLICAS` (default 3) cambia la cantidad de réplicas; HAProxy balancea hasta 5 (`server-template legacy 5`), las demás no reciben tráfico.
+4. Nube (VM Azure detrás de Cloudflare Tunnel, ADR-045): `docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --no-build` (las imágenes se buildean fuera de la VM, que tiene 1 GiB de RAM). La sesión de Google y el `.env` con el token no viajan por git: se copian a mano con `scp` una sola vez (`deploy/ACTUALIZAR.md`, `deploy/README.md`).
+5. Simular el legacy caído sin bajar la API: `docker compose -f compose.local.yml stop legacy-weather` (y `start` para volver). Load test con k6 en ambos escenarios: `deploy/README.md` § Load test.
+
+Detalle operativo completo: [`deploy/README.md`](deploy/README.md) § Proveedor legacy.
+
+### 2. Fallas descubiertas
+
+| Falla | Cómo se detecta | Cómo se mitiga |
+|-------|-----------------|----------------|
+| Cuelgue de `/rpc`: no devuelve bytes hasta que el cliente corta | Request sin respuesta hasta el timeout del cliente | Timeout de 2 s; 3 intentos en total (1 + 2 reintentos) con backoff exponencial y jitter; circuit breaker; fallback a la cadena actual. HAProxy corta a 600 ms y reintenta en otra réplica (`option redispatch`). |
+| Cuerpo inválido con HTTP 200 (JSON cortado, comilla borrada, HTML `502`) y `Content-Type: application/json` | HTTP 200 cuyo cuerpo no parsea | Validación de la respuesta (parsea, `status == OK`, `id` igual al enviado, campos numéricos presentes y tipados); se reintenta y cuenta para el breaker; solo se cachea una respuesta ya validada. |
+| Error lógico con HTTP 200 (`status: ERROR`) | `status` distinto de `OK` en un JSON válido | No se reintenta (repetir la misma entrada da el mismo error); cae al fallback. |
+| `id` null o distinto del enviado (en respuestas `OK`) | `"id": null` o `id` ajeno en el JSON | La validación lo rechaza; se reintenta porque puede ser un cuerpo roto que igual parseó. |
+| `not ready`: `/readyz` en 503 (`/rpc` sigue andando) | `GET /readyz` → 503 `not ready`, `/healthz` 200 | El chequeo activo de HAProxy usa `/healthz`, no `/readyz`, para no sacar una réplica que sigue atendiendo `/rpc`. Sin reinicio por health. |
+| `unresponsive`: toda request en 503 | Todas las rutas → 503 `unresponsive` en el acto | HAProxy saca la réplica por `/healthz` y reintenta el 503 en otra; el breaker y el fallback cubren si caen todas. |
+| Crash del proceso (exit 1) | El contenedor sale; conexión rechazada | `restart: always` y réplicas múltiples; el reintento va a otra réplica mientras la caída reinicia. |
+| Usuario que abusa del legacy | — | Cupo de 10 consultas/min por usuario y rate limit de 5 llamadas/s hacia el proveedor, que rechaza en el acto sin encolar (back pressure); al excederlo, cae al fallback. |
+
+Además, el proceso solo escucha en `127.0.0.1:9977`, por lo que otro contenedor no lo alcanza: cada contenedor suma un sidecar `socat` que lo reexpone dentro de su propio network namespace (ADR-050).
+
+### 3. ADRs
+
+Todas en [`docs/arquitecture/arquitecture_decisions.md`](docs/arquitecture/arquitecture_decisions.md).
+
+- **ADR-049 — Resiliencia de cada cliente HTTP y fallback del legacy.** Parámetros por cliente (`open-meteo`, `openweathermap`, `visualcrossing`, `legacy-weather`, `telegram`):
+
+  | Técnica | Valor por defecto |
+  |---------|-------------------|
+  | Timeout | 2 s |
+  | Reintentos | 3 intentos, backoff exponencial desde 200 ms con tope 500 ms y jitter |
+  | Circuit breaker | ventana de 20 llamadas, umbral 70 %, mínimo 20 llamadas, 30 s abierto |
+  | Rate limit | 5 llamadas/s por cliente; 10 consultas/min por usuario en el legacy |
+  | Caché del legacy | clave `LEGACY` + lat/lon (2 decimales) + hora; TTL 1 h; solo respuestas validadas |
+  | Fallback | si el legacy falla o el usuario no tiene cupo, la consulta sigue por la cadena actual |
+
+  El umbral del breaker queda por encima de la tasa de falla normal del binario, así que un proceso sano no lo abre. Timeout, reintentos, breaker y rate limit se pisan con `plancast.http.clients.<nombre>.*` (si falta, vale `plancast.http.*`); el cupo por usuario con `plancast.weather.legacy.per-user-limit`. El TTL de 1 h de la caché está fijo en el código.
+- **ADR-050 — Topología: réplicas detrás de HAProxy.** 3 réplicas con sidecar `socat`, `legacy-lb` con chequeo activo a `/healthz`, `retry-on` + `redispatch` y `timeout server 600ms`, sesión sembrada por volumen de solo lectura, nada publicado al host.
+- Relacionados: ADR-045 (nube: VM Azure + Cloudflare Tunnel), ADR-048 (valor inicial de la preferencia: `CURRENT`).
+
+### 4. Diagrama de despliegue
+
+```mermaid
+graph LR
+    CF["Cloudflare"] --> NGINX["nginx"]
+    NGINX --> API["api"]
+    API --> MONGO[("Mongo / Atlas")]
+    API --> LB["legacy-lb<br/>HAProxy :9977"]
+    LB --> L1["legacy-weather #1<br/>socat :9978 -> 127.0.0.1:9977"]
+    LB --> L2["legacy-weather #2"]
+    LB --> L3["legacy-weather #3"]
+    L1 -.->|telemetría| TACS["tacs.dale.ar"]
+    L2 -.->|telemetría| TACS
+    L3 -.->|telemetría| TACS
+```
+
+Todo dentro de la red interna de Compose: ningún servicio legacy publica `ports:`. Las réplicas necesitan salida a Internet: el binario envía telemetría y, al arrancar, refresca y valida el token con Google.
+
+### 5. Cuenta institucional
+
+El servicio legacy usa la cuenta **`eaires@frba.utn.edu.ar`** para el login de Google. La sesión y el token no se versionan.
 
 ## Bot de Telegram (F-018)
 
