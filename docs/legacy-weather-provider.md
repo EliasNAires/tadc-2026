@@ -5,7 +5,7 @@ Contrato del binario de la Entrega 4, tomado de la reconstrucción en `deploy/we
 `authenticate` (el chequeo del token) y el login de Google no están en esos dos archivos. Donde el texto del 401 depende de esa función, se marca.
 
 - **Features relacionadas:** F-028 (hosting), F-030 (adaptador), F-031 (resiliencia), load test de la entrega.
-- **Mitigación:** la columna de cómo se mitiga cada falla la completa F-031.
+- **Mitigación:** sección 5, "Cómo se detectó y cómo se mitiga" (F-028, F-031, ADR-049 y ADR-050).
 
 > No incluir en este documento el token de API, `config.json`, `private.json` ni ningún refresh token.
 
@@ -232,7 +232,7 @@ El pronóstico es una función de la latitud redondeada, la longitud redondeada 
 
 ## 5. Fallas que este contrato impone
 
-La mitigación queda para F-031. El mecanismo ya no es una hipótesis de las corridas: es el código de las secciones 2 y 4.
+El mecanismo ya no es una hipótesis de las corridas: es el código de las secciones 2 y 4. La mitigación de cada falla está en la tabla de abajo.
 
 | Falla | Cuándo | Cómo se ve |
 |-------|--------|------------|
@@ -245,6 +245,33 @@ La mitigación queda para F-031. El mecanismo ya no es una hipótesis de las cor
 | Crash | 10 % de los ticks, desde el minuto 1 | el proceso sale con código 1; las conexiones siguientes se rechazan |
 
 Para un request **válido** y autenticado, con el proceso en `ok` o en `not ready`: 60 % JSON `OK` usable, 20 % cuerpo inusable, 20 % cuelgue. Un 200 no dice que el pronóstico sirva.
+
+Además, dos fallas de hosting, porque el binario no fue pensado para correr en contenedores:
+
+| Falla | Cuándo | Cómo se ve |
+|-------|--------|------------|
+| Escucha solo en loopback | siempre (sección 1) | abre `127.0.0.1:9977`; otro contenedor de la red de Compose no lo alcanza |
+| Login interactivo de Google | en cada arranque sin sesión guardada | el proceso pide iniciar sesión antes de atender; un contenedor que reinicia solo no tiene quién lo complete |
+
+### Cómo se detectó y cómo se mitiga
+
+La detección sale de la reconstrucción del binario (`deploy/weather-provider-bins/recovered/`) y de la línea de log o la respuesta HTTP que deja cada falla. La mitigación es la configuración de ADR-049 (API) y de ADR-050 (`legacy-lb`).
+
+| Falla | Cómo se detectó | Cómo se mitiga |
+|-------|-----------------|----------------|
+| Cuelgue | Sección 4.3. El `http.Server` no tiene `WriteTimeout` (sección 1): sin timeout propio, el cliente espera para siempre | `legacy-lb` corta a los 600 ms (`timeout server`) y reintenta en otra réplica. La API corta a los 2 s y reintenta, hasta 3 intentos con backoff exponencial de 200 a 500 ms y jitter. El cuelgue cuenta para el circuit breaker |
+| Cuerpo inválido con HTTP 200 | Sección 4.3: cinco formas, todas con `Content-Type: application/json`, incluido un HTML de `502 Bad Gateway` | `LegacyWeatherAdapter` no da por bueno el 200: exige que parsee, `status` `OK`, el mismo `id` enviado y los tres números que evalúa el dominio. Si no, es una falla: se reintenta y cuenta para el breaker. Solo se cachea una respuesta que pasó esa validación |
+| Error lógico con HTTP 200 | Tabla de la sección 4.2 | No se reintenta: la misma entrada repite el mismo error. La consulta sigue por la cadena actual (fallback) |
+| `id` null | Sección 4.2: el `id` se ecoa y, si falta, vuelve `null` | El adaptador manda siempre un `id` propio (`req-<uuid>`) y exige que vuelva igual. Un `OK` con otro `id` se trata como cuerpo roto y se reintenta |
+| `not ready` | Log `Not ready - /readyz answers 503, /healthz still 200`; `GET /readyz` en 503 | Ninguna, a propósito: `/rpc` sigue respondiendo. `legacy-lb` chequea `/healthz` y no `/readyz`, para no sacar una réplica que atiende bien. No hay reinicio por health |
+| `unresponsive` | Log `Unresponsive - every endpoint answers 503`; toda request en 503 | `legacy-lb` chequea `/healthz` cada 2 s y saca la réplica a la primera falla (`fall 1`). Un 503 se reintenta en otra réplica (`retry-on 503`, `option redispatch`). Si están todas así, la API reintenta, el breaker se abre y la consulta sigue por la cadena actual |
+| Crash | Log con la frase de despedida y `server crashed`; el contenedor sale con código 1 | `restart: always` lo levanta solo. Mientras tanto atienden las otras réplicas: `legacy-lb` reintenta la conexión rechazada en otra (`conn-failure`). La réplica que vuelve copia la sesión de `/seed` y no pide login |
+| Escucha solo en loopback | Sección 1 | Sidecar `socat` en cada contenedor, que reexpone `127.0.0.1:9977` en `:9978` dentro del mismo network namespace. `legacy-lb` agrupa las réplicas y es lo único que ve la API. Ningún servicio legacy publica puertos (ADR-050) |
+| Login interactivo de Google | Al levantar el binario por primera vez | Login una sola vez con `deploy/legacy-up.sh` (relay de OAuth). La sesión queda en `deploy/legacy-weather-session`, que no se versiona (`.gitignore`). Cada réplica la copia al arrancar desde `/seed`, montado de solo lectura |
+
+Para todas las filas vale el último recurso de ADR-049: si el legacy falla, el breaker está abierto o el usuario agotó su cupo de 10 consultas por minuto, `WeatherService` pide el pronóstico a la cadena actual (Open-Meteo → OpenWeatherMap → Visual Crossing). La app sigue respondiendo; el load test de F-033 lo midió con el legacy sano y caído (`deploy/README.md`).
+
+Lo que no queda cubierto del todo: con fallas lentas (cuelgues de 2 s y 3 intentos) el breaker tarda casi 30 s en juntar sus 20 llamadas mínimas, y mientras tanto una consulta puede tardar hasta 8 s. Está medido en el hallazgo del load test del 02/11 (`deploy/README.md`).
 
 ## 6. Implicancias para el diseño (para F-030 y F-031)
 
