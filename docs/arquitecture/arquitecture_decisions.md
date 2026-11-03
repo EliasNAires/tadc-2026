@@ -703,3 +703,25 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Reintentar un `ERROR` ya parseado** — gasta el cupo y no cambia la respuesta.
   - **Avisar en el JSON que el legacy no está disponible** — la consulta igual obtiene pronóstico por la cadena actual; un campo nuevo no hace falta.
   - **Reusar la caché geohash 5** — mezcla celdas que el binario distingue a 2 decimales.
+
+---
+
+## ADR-050 — Topología del proveedor legacy: réplicas detrás de HAProxy
+
+- **Fecha:** 2026-11-02
+- **Estado:** aceptada
+- **Contexto:** El binario heredado escucha solo en `127.0.0.1:9977` (`docs/legacy-weather-provider.md`): otro contenedor no lo alcanza por la red de Compose sin compartir el network namespace. Además cada minuto sortea su estado (10 % crash, 13,5 % `unresponsive`, 13,5 % `not ready`) y cada request a `/rpc` tiene 20 % de colgarse y 20 % de devolver un 200 con el cuerpo roto (ADR-049). El token sale de un HMAC del email (F-030), así que es el mismo valor para cualquier instancia que atienda esa cuenta. El primer login escribe `token.json` recién al arrancar el proceso, y cada réplica lo hace por su cuenta.
+- **Decisión:**
+  - Cada contenedor `legacy-weather` corre el binario más un sidecar `socat` que reexpone `127.0.0.1:9977` en `:9978` dentro del mismo contenedor (mismo network namespace, sin compartirlo con la API). `deploy.replicas` (`LEGACY_REPLICAS`, default 3).
+  - `legacy-lb` (HAProxy) agrupa las réplicas vía `server-template` sobre el nombre de servicio Compose y expone `:9977` solo en la red interna; la API le habla por ese nombre. Ningún servicio legacy publica puertos al host.
+  - Como el login reescribe `token.json` al arrancar, cada réplica copia al inicio la sesión ya autenticada desde un volumen `/seed` de solo lectura (`deploy/legacy-weather-session`), sembrado una vez a mano (Paso 5). El token sigue siendo uno solo porque depende del email, no de la réplica.
+  - El chequeo activo de HAProxy pega a `/healthz`, no a `/readyz`: `/rpc` sigue funcionando en `not ready` (ADR-049), y sacar una réplica por eso tiraría tráfico bueno. `/healthz` solo falla en `unresponsive` y durante el reinicio por crash.
+  - `retry-on conn-failure empty-response response-timeout 503` con `option redispatch` manda el reintento a otra réplica, no a la misma. `timeout server 600ms` hace que ese reintento entre dentro de los 2 s de timeout del cliente HTTP de la API (ADR-049): varias réplicas caídas o lentas alcanzan a probarse antes de que la API corte.
+  - El cuerpo roto de un 200 (20 % del sorteo por request) pasa HAProxy igual: lo sigue atrapando la validación/retry de F-031, no el balanceador.
+  - Sin reinicio por health: un 503 de `/healthz` es un estado normal del binario (ADR-049), no una falla del contenedor. `restart: always` sigue atado a la salida del proceso (el 10 % de crash por minuto), igual que en una sola instancia.
+  - Nada del stack legacy se publica en el host ni en Nginx.
+- **Consecuencias:** La API depende de un nombre de servicio (`legacy-lb`) y no de las réplicas individuales: escalar o reemplazar una instancia no le cambia nada. Sembrar la sesión sigue siendo manual y único (Paso 5 del plan de despliegue); una réplica nueva no vuelve a pedir login porque copia el `token.json` ya emitido. El límite de 600 ms en `timeout server` deja menos margen a una réplica lenta en vez de caída: si tarda más, HAProxy la corta y reintenta en otra, no espera el cuelgue completo de `/rpc`.
+- **Alternativas descartadas:**
+  - **Una sola instancia** — el 10 % de crash por minuto y el 13,5 % de `unresponsive` tiran el único camino al legacy sin nada que lo cubra mientras reinicia.
+  - **nginx como balanceador** — la versión OSS no tiene chequeos activos: solo saca una instancia después de que una request real le falle, no antes.
+  - **Compartir el network namespace con la API (`network_mode: service:api`)** — alcanza `127.0.0.1:9977` directo, pero solo admite una réplica y acopla el ciclo de vida del legacy al de la API (un restart de uno reinicia al otro).

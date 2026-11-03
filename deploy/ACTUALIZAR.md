@@ -73,6 +73,20 @@ ssh azureuser@57.156.62.34 'cd ~/plancast/tadc-2026/deploy \
   && docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --no-build'
 ```
 
+### Proveedor legacy (F-028, ADR-050)
+
+`legacy-lb` y `legacy-weather` no tienen workflow de CI propio (`ci-cd.yml` solo buildea y despliega `spring-boot-app/`; cambios bajo `deploy/` no disparan `image` ni `deploy`, a propósito, ver arriba). Llegan a la VM por el mismo `git pull` que cualquier otro archivo de `deploy/`:
+
+- `deploy/legacy-lb/haproxy.cfg` — `legacy-lb` usa la imagen oficial `haproxy:3.0-alpine` (sin build); el `git pull` ya deja el archivo nuevo, y el `docker compose ... up -d --no-build` de arriba lo remonta (el volumen es `:ro`, el contenido se toma al reiniciar el contenedor).
+- `deploy/weather-provider-bins/` (Dockerfile, binarios, `entrypoint.sh`) — a diferencia de `api`/`nginx`, esta imagen no se buildea en GitHub Actions ni se publica en GHCR: es un `debian:bookworm-slim` con `apt-get install socat` y un binario ya compilado, sin Maven ni npm, así que entra sin problema en la VM de 1 GiB. Se buildea ahí mismo, sumando `--build` para ese servicio:
+
+```bash
+ssh azureuser@57.156.62.34 'cd ~/plancast/tadc-2026/deploy \
+  && docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --build legacy-weather legacy-lb'
+```
+
+- `deploy/legacy-weather-session/` (sesión de Google ya logueada) y `.env` (con `PLANCAST_LEGACY_WEATHER_TOKEN` y `LEGACY_REPLICAS`) **no viajan por git ni por CI**: se copian a mano por `scp` una sola vez, como la siembra inicial (`deploy/README.md` § Proveedor legacy). `deploy/.gitignore` los deja afuera del repo; ninguna corrida de CI los toca ni los sobrescribe.
+
 ## Verificar a mano
 
 ```bash

@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
@@ -127,5 +129,38 @@ class DeployComposeTest {
 		String readme = Files.readString(deployDir().resolve("README.md"));
 		assertThat(readme).contains("always-on");
 		assertThat(readme).contains("Render");
+	}
+
+	@Test
+	void legacyWeatherReplicas_localYProdDefinenServicioYBalanceador() throws IOException {
+		assertLegacyServices(Files.readString(deployDir().resolve("compose.local.yml")));
+		assertLegacyServices(Files.readString(deployDir().resolve("compose.prod.yml")));
+	}
+
+	private static void assertLegacyServices(String yaml) {
+		String legacyWeather = serviceBlock(yaml, "legacy-weather");
+		assertThat(legacyWeather).contains("restart: always");
+		assertThat(legacyWeather).doesNotContain("ports:");
+
+		String legacyLb = serviceBlock(yaml, "legacy-lb");
+		assertThat(legacyLb).doesNotContain("ports:");
+
+		assertThat(yaml).contains("legacy-lb:9977");
+	}
+
+	/** Texto indentado (4+ espacios) que sigue al service `name:` de nivel superior (2 espacios). */
+	private static String serviceBlock(String yaml, String service) {
+		Pattern pattern = Pattern.compile("(?m)^  " + Pattern.quote(service) + ":\\n((?:    .*\\n?|\\n)*)");
+		Matcher matcher = pattern.matcher(yaml);
+		assertThat(matcher.find()).as("servicio %s no encontrado", service).isTrue();
+		return matcher.group(1);
+	}
+
+	@Test
+	void legacyToken_exampleSinTokenReal() throws IOException {
+		String example = Files.readString(deployDir().resolve(".env.example"));
+		assertThat(example).contains("PLANCAST_LEGACY_WEATHER_BASE_URL=http://legacy-lb:9977");
+		assertThat(example).contains("LEGACY_REPLICAS=3");
+		assertThat(example).contains("PLANCAST_LEGACY_WEATHER_TOKEN=pegar-token-de-legacy-up.sh");
 	}
 }

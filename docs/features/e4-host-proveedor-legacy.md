@@ -4,7 +4,7 @@
 - **Entrega:** 4
 - **Estado:** Draft
 - **Casos de uso:** operación del binario heredado (entrega 4, hosting)
-- **ADR relacionados:** ADR-011, ADR-016 (secretos fuera del repo), ADR-045. La topología de red del binario queda **pendiente de ADR**.
+- **ADR relacionados:** ADR-011, ADR-016 (secretos fuera del repo), ADR-045, ADR-050 (topología de red: réplicas detrás de HAProxy).
 
 ## Descripción
 
@@ -16,10 +16,11 @@ Descubrir cómo falla es parte de esta feature. El resultado de esa exploración
 
 ### Incluye
 - Imagen y servicio Compose `legacy-weather` a partir de `deploy/weather-provider-bins/bin/` (`tacs-linux-amd64` o `tacs-linux-arm64` según el host). No copiar `__MACOSX`.
+- Réplicas de `legacy-weather` (`deploy.replicas`, `LEGACY_REPLICAS`) detrás de un balanceador `legacy-lb` (HAProxy) que agrupa las instancias por nombre de servicio (ADR-050). Sidecar `socat` en cada réplica para reexponer el `127.0.0.1:9977` del binario.
 - Servicio en `deploy/compose.local.yml`, `deploy/compose.prod.yml` y en el override `deploy/compose.azure.yml` (mismo criterio de reinicio que el resto de ese stack: `restart` + `autoheal` donde ya exista).
 - `restart` para que un crash lo levante sin intervención.
-- Healthcheck HTTP contra los probes que la consigna documenta (`/healthz` liveness, `/readyz` readiness).
-- Volumen de sesión fuera de git (ahí aparecen `config.json` y `private.json`).
+- Chequeo activo de `legacy-lb` contra `/healthz` (ADR-050); sin healthcheck de Compose en `legacy-weather` que reinicie por un 503, porque ese estado es normal en el binario.
+- Volumen de sesión fuera de git (ahí aparecen `config.json` y `private.json`), montado de solo lectura en cada réplica para sembrar la sesión ya autenticada.
 - Token de API solo por variable de entorno, documentada en `deploy/.env.example` con un placeholder.
 - Documento `docs/legacy-weather-provider.md`, la documentación corregida del proveedor. `deploy/README.md` solo enlaza ese archivo y dice cómo levantar el stack.
 - Diagrama de despliegue, dentro de ese documento, con el servicio legacy en la red interna.
@@ -82,7 +83,7 @@ Contrato heredado, tal como está documentado (el resto se confirma en Hallazgos
 
 **Given** `deploy/compose.prod.yml` (y el override Azure si el servicio se declara ahí)
 **When** se lee el compose
-**Then** `legacy-weather` está definido, sin puerto publicado, y la API puede resolverlo por nombre de servicio o por el network namespace que fije el ADR de topología
+**Then** `legacy-weather` y `legacy-lb` están definidos, sin puerto publicado, y la API resuelve el legacy por el nombre de servicio `legacy-lb` (ADR-050)
 
 ### SecretoFueraDeGit — happy
 
@@ -117,7 +118,7 @@ No toca colecciones.
 ## Dependencias
 
 - **Features:** F-016 (compose local y nube)
-- **Pendientes arquitectura:** topología de red si el proceso escucha solo en loopback (ver Hallazgos). Resolver con `architecture-designer` antes de dar por cerrado el Compose de la nube.
+- **ADR:** ADR-050 resuelve la topología de red (réplicas + `legacy-lb`), antes pendiente.
 
 ## Notas técnicas
 

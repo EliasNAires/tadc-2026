@@ -35,6 +35,14 @@ services:
     ports: !reset []
     volumes: !reset []
 
+  # El binario legacy crashea seguido y /healthz 503 es normal: sin label autoheal,
+  # que solo reinicia por healthcheck, no por crash (eso ya lo hace `restart: always`).
+  legacy-weather:
+    restart: always
+
+  legacy-lb:
+    restart: always
+
   cloudflared:
     image: cloudflare/cloudflared:latest
     # Túnel gestionado localmente: el ingress sale de cloudflared/config.yml, no del dashboard.

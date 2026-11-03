@@ -27,12 +27,42 @@ services:
       OPENWEATHERMAP_API_KEY: ${OPENWEATHERMAP_API_KEY:-}
       VISUALCROSSING_API_KEY: ${VISUALCROSSING_API_KEY:-}
       PLANCAST_HTTP_TIMEOUT: ${PLANCAST_HTTP_TIMEOUT:-10s}
+      # Proveedor legacy (F-028/F-030), via el balanceador legacy-lb: sin token, una
+      # preferencia LEGACY cae al fallback de F-031 sin intentar la llamada.
+      PLANCAST_LEGACY_WEATHER_BASE_URL: ${PLANCAST_LEGACY_WEATHER_BASE_URL:-http://legacy-lb:9977}
+      PLANCAST_LEGACY_WEATHER_TOKEN: ${PLANCAST_LEGACY_WEATHER_TOKEN:-}
+    depends_on:
+      legacy-lb:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 90s
+
+  # Replicas del proveedor legacy (F-028). No se publica puerto 9977/9978: solo las
+  # alcanza legacy-lb, por nombre de servicio en la red interna del compose.
+  legacy-weather:
+    build: ./weather-provider-bins
+    restart: always
+    init: true
+    stdin_open: true
+    tty: true
+    deploy:
+      replicas: ${LEGACY_REPLICAS:-3}
+    environment:
+      HOME: /root
+      XDG_CONFIG_HOME: /session
+    volumes:
+      - ./legacy-weather-session:/seed:ro
+
+  # Balanceador de las replicas de legacy-weather, bind interno :9977 (ver haproxy.cfg).
+  legacy-lb:
+    image: haproxy:3.0-alpine
+    restart: unless-stopped
+    volumes:
+      - ./legacy-lb/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
 
   nginx:
     image: ${NGINX_IMAGE:-plancast-nginx}:${NGINX_IMAGE_TAG:-local}

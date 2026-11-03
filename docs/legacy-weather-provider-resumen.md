@@ -84,5 +84,15 @@ Sobre esa respuesta lógica, cada `/rpc` ya autenticado sortea: **20 %** HTTP 20
 **Despliegue (F-028)**
 
 - Restart por fin del proceso: **10 % por minuto** desde el minuto 1. `/healthz` y `/readyz` en 503 son estados normales (13,5 % cada uno); reiniciar por ellos tumba un proceso vivo.
-- El listen es loopback `127.0.0.1:9977`. Topología de red: pendiente del ADR.
+- El listen es loopback `127.0.0.1:9977`. Topología de red: [ADR-050](arquitecture/arquitecture_decisions.md) — sidecar `socat` por réplica (`:9978`) + `legacy-lb` (HAProxy) agrupando por nombre de servicio, sin puertos publicados.
+
+```mermaid
+graph LR
+    CF["Cloudflare"] --> NGINX["nginx"] --> API["api"]
+    API --> MONGO[("Mongo / Atlas")]
+    API --> LB["legacy-lb<br/>HAProxy :9977"]
+    LB --> L1["legacy-weather x3"]
+    L1 -.->|telemetría| TACS["tacs.dale.ar"]
+```
+
 - Telemetría: no se llama ni se configura, y no hace falta un receptor propio. El binario manda solo `start`, `up` (cada `analytics_interval`), `request` y `stop` a `https://tacs.dale.ar/config` (servicio de la cátedra, embebido en el binario). Editar el `config.json` del volumen no redirige ese `POST`. Si el envío falla, la API de clima sigue igual. El contenedor necesita salida a internet. Detalle en la sección 7 del documento completo.

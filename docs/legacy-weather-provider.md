@@ -281,4 +281,20 @@ Un receptor propio queda fuera de la entrega (F-028, F-030 y F-031). La `analyti
 
 ## 8. Diagrama de despliegue
 
-_Pendiente de ADR de topología (F-028)._ El listen de este código es `127.0.0.1:9977`. El diagrama debe mostrar API, Nginx, Mongo/Atlas y `legacy-weather` en red interna, sin puerto publicado.
+Topología decidida en [ADR-050](arquitecture/arquitecture_decisions.md) (`docs/arquitecture/arquitecture_decisions.md`). El binario escucha solo en `127.0.0.1:9977`; cada contenedor `legacy-weather` suma un sidecar `socat` que lo reexpone en `:9978` dentro del mismo contenedor, y `legacy-lb` (HAProxy) agrupa las réplicas por nombre de servicio. Nada del stack legacy publica puertos al host.
+
+```mermaid
+graph LR
+    CF["Cloudflare"] --> NGINX["nginx"]
+    NGINX --> API["api"]
+    API --> MONGO[("Mongo / Atlas")]
+    API --> LB["legacy-lb<br/>HAProxy :9977"]
+    LB --> L1["legacy-weather #1<br/>socat :9978 -> 127.0.0.1:9977"]
+    LB --> L2["legacy-weather #2"]
+    LB --> L3["legacy-weather #3"]
+    L1 -.->|telemetría| TACS["tacs.dale.ar"]
+    L2 -.->|telemetría| TACS
+    L3 -.->|telemetría| TACS
+```
+
+Red interna de Compose, sin `ports:` publicados en ningún servicio legacy. El detalle de cada decisión (chequeo activo, timeouts, reintentos, siembra de sesión) está en el ADR.

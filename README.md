@@ -36,6 +36,15 @@ La persistencia es **solo MongoDB**. En perfil `dev`, `spring-boot:run` levanta 
 
 Compose producción-like (Nginx + API + Mongo local) y guía Oracle Always Free + Atlas: [`deploy/README.md`](deploy/README.md).
 
+## Entrega 4 — proveedor de clima legacy (F-028)
+
+Binario heredado de *Humedad, Datos y Pronósticos S.A.*, hosteado en réplicas detrás de un balanceador HAProxy (`legacy-lb`), sin puerto publicado.
+
+- **Arrancar:** `deploy/README.md` § [Proveedor legacy](deploy/README.md#proveedor-legacy-f-028) (`./legacy-up.sh` para el primer login con la cuenta institucional `<cuenta>@frba.utn.edu.ar`, después `docker compose -f deploy/compose.local.yml up -d --build`).
+- **Cómo falla el binario:** [`docs/legacy-weather-provider.md`](docs/legacy-weather-provider.md) (contrato reproducido) y su resumen, [`docs/legacy-weather-provider-resumen.md`](docs/legacy-weather-provider-resumen.md).
+- **ADR:** ADR-050 (topología de red) y ADR-049 (resiliencia de cada cliente HTTP) en [`docs/arquitecture/arquitecture_decisions.md`](docs/arquitecture/arquitecture_decisions.md).
+- **Diagrama de despliegue:** § 8 de `docs/legacy-weather-provider.md`.
+
 ## Bot de Telegram (F-018)
 
 Canal conversacional sobre [Telegram Bot API](https://core.telegram.org/bots/api). El backend es el bot: misma lógica que la API REST, sin duplicar reglas. **Solo hay un flujo: webhook.** Telegram llama `POST /api/telegram/webhook`; no hay polling (`getUpdates`).

@@ -164,6 +164,35 @@ docker compose -f compose.prod.yml --env-file .env up -d
 
 Health 200 antes de borrar el tag anterior.
 
+## Proveedor legacy (F-028)
+
+Binario heredado detrás de réplicas y un balanceador HAProxy (`legacy-lb`), sin puerto publicado. Topología: [ADR-050](../docs/arquitecture/arquitecture_decisions.md). Contrato del binario: [`docs/legacy-weather-provider.md`](../docs/legacy-weather-provider.md).
+
+**Primer login (una sola vez, por entorno):**
+
+```bash
+cd deploy
+./legacy-up.sh
+```
+
+Login con la cuenta institucional `<cuenta>@frba.utn.edu.ar`. Al terminar, la sesión queda en `deploy/legacy-weather-session` y el script imprime el token: copiarlo a `PLANCAST_LEGACY_WEATHER_TOKEN` en `deploy/.env`.
+
+**Arrancar el stack con las réplicas**, una vez sembrada la sesión: cada réplica de `legacy-weather` la copia desde `deploy/legacy-weather-session` (montado `:ro` como `/seed`) al arrancar, así que ninguna vuelve a pedir login.
+
+```bash
+docker compose -f compose.local.yml up -d --build
+```
+
+Escalar la cantidad de réplicas con `LEGACY_REPLICAS` en `deploy/.env` (default 3) y repetir el `up -d`.
+
+Parar todas las réplicas sin bajar el resto del stack (usado también por el load test, ver abajo):
+
+```bash
+docker compose -f compose.local.yml stop legacy-weather
+```
+
+Volver a levantarlas: `docker compose -f compose.local.yml start legacy-weather`.
+
 ## Load test (consigna)
 
 Con [k6](https://k6.io/) contra el host desplegado:
@@ -198,12 +227,12 @@ k6 run -e BASE_URL=http://localhost -e TOKEN=<jwt> -e ACTIVITY_ID=<externalId> \
 **Escenario `legacy-down`** — se detiene sólo ese contenedor, el resto del stack queda en pie:
 
 ```bash
-docker compose -f compose.legacy.yml stop legacy-weather
+docker compose -f compose.local.yml stop legacy-weather
 
 k6 run -e BASE_URL=http://localhost -e TOKEN=<jwt> -e ACTIVITY_ID=<externalId> \
        -e SCENARIO=legacy-down deploy/k6/legacy-weather.js
 
-docker compose -f compose.legacy.yml start legacy-weather
+docker compose -f compose.local.yml start legacy-weather
 ```
 
 Mientras `PLANCAST_LEGACY_WEATHER_BASE_URL` esté vacío, la API responde `UNAVAILABLE` a los
@@ -220,6 +249,8 @@ corto en pantalla.
 |-------|-----------|----------------|-----------|-------------|------------------|------|
 | 2026-11-02 | `legacy-down` (sin configurar) | 5 / 30 s | 100 % | 38 ms | 100 % | 150 iteraciones, 0 errores. Las 150 respondieron con pronóstico y ninguna `UNAVAILABLE`: actuó el fallback de F-031. **No ejercita timeout, reintentos ni circuit breaker**: con `PLANCAST_LEGACY_WEATHER_BASE_URL` vacío el adaptador falla sin tocar la red, por eso 38 ms. |
 | 2026-11-02 | `legacy-timeout` (base-url a una IP que descarta) | 5 / 30 s | 100 % | 2580 ms | 100 % | 100 iteraciones, 0 errores, 0 `UNAVAILABLE`, máximo 8042 ms. Primer escenario que **sí** ejercita timeout (2 s), reintentos (3) y fallback. El máximo coincide con 3 intentos más las esperas. El p(95) alto sugiere que el breaker (`minimum-number-of-calls=20`) tarda casi toda la corrida en juntar sus 20 muestras, porque cada falla es lenta: ver nota abajo. |
+| 2026-11-02 | `legacy-up` (3 réplicas + `legacy-lb`, binario real) | 5 / 30 s | 100 % | 28 ms | 100 % | 150 iteraciones, 0 `UNAVAILABLE`. Una sola actividad: casi todo sale de la caché de F-031, así que mide la app y no al binario. |
+| 2026-11-02 | `legacy-down` (`stop legacy-weather`, las 3 réplicas) | 5 / 30 s | 100 % | 27 ms | 100 % | 150 iteraciones, 0 `UNAVAILABLE`. Misma salvedad de caché; `start legacy-weather` las devolvió sin tocar la API. |
 
 Se completa con cada corrida.
 
