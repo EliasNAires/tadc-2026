@@ -83,6 +83,12 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-031 | [e4-resiliencia-clima-legacy.md](e4-resiliencia-clima-legacy.md) | 4 | Done | Timeout, retry, breaker y rate limit por cliente HTTP (ADR-049); el legacy cae a la cadena actual |
 | F-032 | [e4-estadisticas-proveedores-clima.md](e4-estadisticas-proveedores-clima.md) | 4 | Done | Breaker por cliente HTTP, hit ratio de las dos cachés y serie en `/admin` |
 | F-033 | [e4-load-test-proveedor-legacy.md](e4-load-test-proveedor-legacy.md) | 4 | Done | k6 con legacy en marcha y con legacy caído |
+| F-034 | [e5-entorno-observabilidad.md](e5-entorno-observabilidad.md) | 5 | Ready | Compose local: OTel Collector, Prometheus, Grafana y Jaeger; pipeline OTLP y smoke test |
+| F-035 | [e5-trazas-busqueda-backend.md](e5-trazas-busqueda-backend.md) | 5 | Ready | HTTP servidor, span manual `activities.search` y accesos Mongo en la misma traza |
+| F-036 | [e5-trazas-busqueda-frontend.md](e5-trazas-busqueda-frontend.md) | 5 | Ready | Explorar → HTTP → backend → Mongo; propagación W3C, caché, retry y error |
+| F-037 | [e5-metricas-busqueda.md](e5-metricas-busqueda.md) | 5 | Ready | Cuatro instrumentos OTel: solicitudes, duración HTTP, éxitos de negocio y duración Mongo |
+| F-038 | [e5-dashboard-busqueda.md](e5-dashboard-busqueda.md) | 5 | Ready | Grafana provisionado con RPS, errores, p95 HTTP, éxitos/s y p95 Mongo |
+| F-039 | [e5-carga-analisis-busqueda.md](e5-carga-analisis-busqueda.md) | 5 | Ready | Dos cargas locales comparables, demo web/error, evidencias, análisis y README de entrega |
 
 ## Orden de implementación
 
@@ -142,6 +148,37 @@ Las seis están en **Done**. Los ADR que las bloqueaban quedaron cerrados (ADR-0
 | 31 | **F-031** Resiliencia | Policy por cliente HTTP (ADR-049). Si el legacy falla, la consulta sigue por la cadena actual. |
 | 32 | **F-032** Stats de proveedores | Un breaker por cliente HTTP, hit ratio de las dos cachés y la serie de cambios en `/admin`. |
 | 33 | **F-033** Load test | Dos corridas k6. El escenario caído demuestra F-031. |
+
+### Entrega 5 — Observabilidad de la búsqueda
+
+Fuente: [`TP TACS 2026C2 - TP5 Observability.pdf`](../sources/TP%20TACS%202026C2%20-%20TP5%20Observability.pdf), pp. 3–7. Alcance obligatorio: búsqueda de actividades disponibles (HU-05), desde Explorar hasta Mongo y vuelta al navegador. La entrega es local; no requiere instrumentar todos los casos de uso ni desplegar herramientas en la nube.
+
+Las seis especificaciones están en **Ready**. ADR-051 define la instrumentación, el transporte y el catálogo de señales. ADR-052 define los controles de fallo y demora para la demo local.
+
+| # | ID | Por qué va acá |
+|---|-----|----------------|
+| 34 | **F-034** Entorno observable | Preparar Compose y verificar una traza y una métrica automáticas del agente. |
+| 35 | **F-035** Trazas backend | Verificar HTTP, negocio y Mongo con una búsqueda, antes de agregar contexto web. |
+| 36 | **F-036** Trazas frontend | Cerrar el recorrido completo con un usuario; distinguir caché y reintentos de TanStack Query. |
+| 37 | **F-037** Métricas | Implementar los cuatro instrumentos del catálogo, validar unidades/nombres en Prometheus. |
+| 38 | **F-038** Dashboard | Provisionar cinco paneles usando las series comprobadas, con p95 desde histogramas. |
+| 39 | **F-039** Carga y análisis | Ejecutar dos cargas comparables, seleccionar trazas, documentar evidencia, limitaciones y mejora. |
+
+#### Cobertura de la consigna TP5
+
+- **US-1 / trazas:** F-035 + F-036; demostración exitosa y fallida en F-039. Debe existir una sola traza coherente web/HTTP/backend/negocio/Mongo.
+- **US-2 / métricas y dashboard:** F-037 + F-038; contador manual de negocio mediante API OTel y cuatro métricas backend. La pantalla `/admin` y los contadores de clima no sustituyen este alcance.
+- **US-3 / carga y análisis:** F-039; referencia y mayor concurrencia locales, mismos datos/configuración, ventanas anotadas y conclusiones sostenidas por métricas y trazas.
+- **Infraestructura reproducible:** F-034; señales por OTLP al Collector, trazas a Jaeger, métricas expuestas para Prometheus y Grafana como cliente de Prometheus; configs y dashboard versionados, un comando de inicio.
+- **Privacidad y cardinalidad:** F-035–F-037; sin contraseñas, JWT, datos personales, filtros libres o identificadores en labels. Revisar también la captura automática.
+- **Entrega y uso de IA:** F-039; README/Wiki con comando, accesos, recorrido, métricas/atributos, reproducción, capturas, trazas y análisis; actualizar `docs/uso-de-ia.md`. Tag requerido `Entrega_05` antes de las 19 h del día pactado (fecha no indicada en el PDF).
+
+#### Hallazgos del estado actual
+
+- `AccessLogFilter` genera UUID en MDC y `X-Trace-Id` (F-025); no implementa propagación W3C ni tracing distribuido. ADR-051 conserva su contrato y usa contexto OTel separado.
+- `ActivityService.search` llama a `findByCriteria`; Mongo trae todas las coincidencias ordenadas y `PageResponse.of` pagina en memoria. Es una hipótesis para analizar rendimiento, no un diagnóstico ya demostrado ni una optimización incluida.
+- El frontend inspeccionado usa TanStack Query con caché/retry aunque F-027 figure Ready aquí. F-036 debe verificar la versión real y conciliar el estado antes de implementar; esta definición no certifica F-027 como Done.
+- `deploy/k6/health.js` y F-033 no cubren el recorrido de búsqueda del TP5; F-039 lo adapta sin depender del legacy.
 
 ```mermaid
 flowchart TB

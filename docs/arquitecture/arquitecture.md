@@ -459,6 +459,18 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 
 ---
 
+### 7.6 Observabilidad de la búsqueda (Entrega 5)
+
+Explorar inicia una traza al aplicar la búsqueda. Cada intento HTTP propaga su contexto al backend. El backend registra el procesamiento HTTP, la búsqueda de negocio y los accesos a MongoDB. La traza del navegador termina cuando los resultados están disponibles para la pantalla o cuando la búsqueda termina con error o cancelación.
+
+El entorno local recibe trazas y métricas mediante OpenTelemetry Collector. Jaeger permite inspeccionar el recorrido. Prometheus recoge las métricas del Collector y Grafana presenta el volumen, los errores, los éxitos de negocio y la latencia. El modelo de datos y el contrato funcional de HU-05 se mantienen.
+
+- **TP5 US-1:** Explorar → HTTP → caso de uso → MongoDB, con evidencia de éxito y fallo (F-035, F-036 y F-039).
+- **TP5 US-2:** métricas del backend, Collector, Prometheus y Grafana (F-034, F-037 y F-038).
+- **TP5 US-3:** dos cargas locales comparables, diagnóstico y propuesta de mejora (F-039).
+
+Decisiones en ADR-051 y ADR-052. Fuente: [consigna TP5](../sources/TP%20TACS%202026C2%20-%20TP5%20Observability.pdf).
+
 ## 8. Reglas de negocio relevantes
 
 

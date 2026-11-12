@@ -4,7 +4,7 @@
 
 | Herramienta | Uso |
 |-------------|-----|
-| **Cursor** (modo agente) | Herramienta principal: redacción de documentación, implementación de features, tests y revisiones de código. |
+| **Cursor y Codex** (modo agente) | Asistencia en documentación, implementación de features, tests y revisión de código. |
 | **Skills propias** (`.claude/skills/`) | Cuatro instrucciones versionadas que fijan cómo trabaja el agente en cada etapa (ver §2). Compatibles con Cursor y Claude Code. |
 
 ## 2. Flujo de trabajo

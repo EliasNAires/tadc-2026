@@ -725,3 +725,26 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Una sola instancia** — el 10 % de crash por minuto y el 13,5 % de `unresponsive` tiran el único camino al legacy sin nada que lo cubra mientras reinicia.
   - **nginx como balanceador** — la versión OSS no tiene chequeos activos: solo saca una instancia después de que una request real le falle, no antes.
   - **Compartir el network namespace con la API (`network_mode: service:api`)** — alcanza `127.0.0.1:9977` directo, pero solo admite una réplica y acopla el ciclo de vida del legacy al de la API (un restart de uno reinicia al otro).
+
+---
+
+## ADR-051 — Instrumentación local de la búsqueda con OpenTelemetry
+
+- **Fecha:** 2026-11-11
+- **Estado:** aceptada
+- **Contexto:** El TP5 requiere una traza de Explorar hasta MongoDB y cuatro métricas backend. F-025 ya asigna un UUID de correlación de logs.
+- **Decisión:** Usar el agente Java como único SDK del backend e instrumentación automática de HTTP servidor y MongoDB. Usar la API OpenTelemetry para el span de negocio y los cuatro instrumentos de F-037. En la SPA, usar el SDK web y spans manuales para la interacción y cada intento Axios de búsqueda, con propagación explícita W3C en cada request. Mantener el UUID de F-025 en el header `X-Trace-Id`. En los logs mostrar el UUID como `request_id` y el identificador OpenTelemetry como `trace_id`, usando el contexto que aporta el agente Java a Logback.
+- **Transporte:** La API exporta OTLP HTTP/protobuf al Collector por la red de Compose. La SPA exporta por el proxy Nginx local del mismo origen, POST /otel/v1/traces. El Collector envía las trazas a Jaeger y expone métricas a Prometheus. Grafana usa Prometheus. El muestreo local respeta la decisión del padre y toma el 100 % de las raíces por defecto.
+- **Consecuencias:** El entorno se activa con el override local de F-034. Su prueba inicial usa un span HTTP y una métrica automática del agente para validar ambas señales antes de implementar los instrumentos específicos. F-037 fija nombres, unidades, atributos y buckets. F-038 consume esas series. Verificar la instrumentación automática y sanitizar atributos antes de exportar. Si una librería no emite el span requerido, instrumentar manualmente ese tramo y documentar el motivo.
+- **Alternativas descartadas:** Un segundo SDK Java duplicaría instrumentación y exportación. Reutilizar el UUID de logs no aporta contexto W3C ni parentesco. Instrumentar Axios globalmente capturaría solicitudes fuera del recorrido.
+
+---
+
+## ADR-052 — Fallo y demora controlados para la demostración local
+
+- **Fecha:** 2026-11-11
+- **Estado:** aceptada
+- **Contexto:** La demo requiere localizar un fallo de búsqueda en la traza. La autenticación también usa MongoDB y debe seguir operativa.
+- **Decisión:** Incorporar en F-039 un control al inicio del acceso de búsqueda a actividades en el adaptador de persistencia. Solo se habilita mediante configuración del entorno local de observabilidad. El fallo simulado genera un span explícito de fallo inyectado y devuelve el error 500 existente. No registrar un comando ni una duración Mongo si el fallo evita la llamada al driver. Una demora opcional antes de esa llamada tiene un span propio y queda fuera del histograma Mongo.
+- **Consecuencias:** Fallo desactivado y demora cero por defecto. Las corridas comparables mantienen los mismos valores de ambos controles. La demora artificial se registra como tal en las conclusiones. Los fallos reales de Mongo siguen cubiertos por pruebas de F-035 y F-037.
+- **Alternativas descartadas:** Detener Mongo podría impedir la autenticación antes de alcanzar la búsqueda. Un endpoint de control introduciría una superficie HTTP innecesaria.
