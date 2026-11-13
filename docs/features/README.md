@@ -83,6 +83,12 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-031 | [e4-resiliencia-clima-legacy.md](e4-resiliencia-clima-legacy.md) | 4 | Done | Timeout, retry, breaker y rate limit por cliente HTTP (ADR-049); el legacy cae a la cadena actual |
 | F-032 | [e4-estadisticas-proveedores-clima.md](e4-estadisticas-proveedores-clima.md) | 4 | Done | Breaker por cliente HTTP, hit ratio de las dos cachés y serie en `/admin` |
 | F-033 | [e4-load-test-proveedor-legacy.md](e4-load-test-proveedor-legacy.md) | 4 | Done | k6 con legacy en marcha y con legacy caído |
+| F-034 | [e5-stack-observabilidad.md](e5-stack-observabilidad.md) | 5 | Draft | Collector, Prometheus, Grafana y Jaeger en el Compose local, con un solo comando. Bloqueada por ADR-053 |
+| F-035 | [e5-trazas-backend-busqueda.md](e5-trazas-backend-busqueda.md) | 5 | Draft | HTTP y Mongo automáticos + span manual `activities.search`; `traceId` de OTel en logs (ADR-055). Bloqueada por ADR-052 |
+| F-036 | [e5-metricas-backend-busqueda.md](e5-metricas-backend-busqueda.md) | 5 | Draft | Las 4 métricas del recorrido, con atributos acotados. Bloqueada por ADR-052 |
+| F-037 | [e5-trazas-frontend-busqueda.md](e5-trazas-frontend-busqueda.md) | 5 | Ready | Span `ui.activities.search` en el front, `traceparent` al backend, export por `/otlp/` de Nginx |
+| F-038 | [e5-dashboard-grafana.md](e5-dashboard-grafana.md) | 5 | Draft | Los 5 paneles con su PromQL, provisionados y versionados. Espera los nombres de ADR-056 |
+| F-039 | [e5-carga-y-analisis.md](e5-carga-y-analisis.md) | 5 | Draft | k6 `baseline` y `high` con el mismo seed, demora opcional y análisis en el README |
 
 ## Orden de implementación
 
@@ -143,6 +149,19 @@ Las seis están en **Done**. Los ADR que las bloqueaban quedaron cerrados (ADR-0
 | 32 | **F-032** Stats de proveedores | Un breaker por cliente HTTP, hit ratio de las dos cachés y la serie de cambios en `/admin`. |
 | 33 | **F-033** Load test | Dos corridas k6. El escenario caído demuestra F-031. |
 
+### Entrega 5 — Observabilidad
+
+Un solo recorrido instrumentado: la búsqueda de actividades (ADR-051). Están en **Draft** las que dependen de las decisiones abiertas del grupo: el mecanismo de instrumentación del backend (ADR-052), el armado del Compose (ADR-053) y los nombres de métricas y spans (ADR-056). F-037 ya está en **Ready**.
+
+| # | ID | Por qué va acá |
+|---|-----|----------------|
+| 34 | **F-034** Stack de observabilidad | Primero que llegue una métrica y una traza a Grafana y Jaeger (recomendación de la consigna). Bloquea a todas las demás. |
+| 35 | **F-035** Trazas backend | La parte central de la traza: HTTP, negocio y Mongo. Necesita ADR-052. |
+| 36 | **F-036** Métricas backend | Comparte el punto de instrumentación con F-035; se puede hacer en paralelo. |
+| 37 | **F-037** Traza frontend | Independiente del mecanismo del backend; para ver la traza entera hace falta F-035. |
+| 38 | **F-038** Dashboard | Necesita las series reales de F-036 en Prometheus. |
+| 39 | **F-039** Carga y análisis | Al final: necesita el dashboard y las trazas para comparar los escenarios. |
+
 ```mermaid
 flowchart TB
   subgraph E1["Entrega 1"]
@@ -188,6 +207,16 @@ flowchart TB
     F031 --> F033[F-033 Load test]
   end
 
+  subgraph E5["Entrega 5"]
+    F034[F-034 Stack observabilidad] --> F035[F-035 Trazas backend]
+    F034 --> F036[F-036 Métricas backend]
+    F034 --> F037[F-037 Traza frontend]
+    F035 --> F037
+    F036 --> F038[F-038 Dashboard]
+    F035 --> F039[F-039 Carga y análisis]
+    F038 --> F039
+  end
+
   F008 --> F009
   F007 --> F015
   F001 --> F022
@@ -201,7 +230,11 @@ flowchart TB
   F008 --> F030
   F018 --> F030
   F017 --> F032
-  E1 --> E2 --> E3 --> E4
+  F006 --> F035
+  F025 --> F035
+  F016 --> F034
+  F033 --> F039
+  E1 --> E2 --> E3 --> E4 --> E5
 ```
 
 ## Trazabilidad UI
@@ -248,6 +281,10 @@ Registrar en cada feature afectada; resolver vía `architecture-designer`:
   - ~~Topología si el binario escucha solo en loopback (F-028)~~ — resuelto en ADR-050 (réplicas + `legacy-lb`)
   - De quién es la preferencia que usa el monitor cuando organizador y participantes difieren (F-030)
   - La serie de F-032 quedó cerrada en la feature: un punto por transición del breaker, colección `httpClientStatusPoints`, ventana default de 24 h.
+- Entrega 5 (decisiones del grupo, ADR en estado `propuesta`):
+  - Mecanismo de instrumentación del backend: Java agent, starter de Spring Boot 4 u OpenTelemetry Spring Boot starter (ADR-052). Bloquea F-035 y F-036.
+  - Armado del Compose y comando único: override + profile para el legacy, todo en `compose.local.yml` o compose aparte (ADR-053). Bloquea F-034.
+  - Nombres de servicios, spans, métricas y atributos (ADR-056). Bloquea F-038.
 
 ## Convención de nombres
 

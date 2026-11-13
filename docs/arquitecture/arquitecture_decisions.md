@@ -725,3 +725,139 @@ Formato: `ADR-{NNN}` — numeración secuencial, sin eliminar entradas.
   - **Una sola instancia** — el 10 % de crash por minuto y el 13,5 % de `unresponsive` tiran el único camino al legacy sin nada que lo cubra mientras reinicia.
   - **nginx como balanceador** — la versión OSS no tiene chequeos activos: solo saca una instancia después de que una request real le falle, no antes.
   - **Compartir el network namespace con la API (`network_mode: service:api`)** — alcanza `127.0.0.1:9977` directo, pero solo admite una réplica y acopla el ciclo de vida del legacy al de la API (un restart de uno reinicia al otro).
+
+---
+
+## ADR-051 — Recorrido instrumentado de la Entrega 5: buscar actividades
+
+- **Fecha:** 2026-11-13
+- **Estado:** aceptada
+- **Contexto:** La Entrega 5 (`docs/sources/TP TACS 2026C2 - TP5 Observability.pdf`) pide observabilidad con OpenTelemetry sobre un único recorrido completo, el de la búsqueda de actividades disponibles, desde el frontend hasta la base de datos y de vuelta. Hay que fijar qué pantalla, qué endpoint y qué código forman ese recorrido, para que trazas, métricas, dashboard y carga hablen de lo mismo.
+- **Decisión:**
+  - El recorrido es la búsqueda de `/explore`: `ExplorePage` → `useSearchActivities` → `searchActivities` (axios) → Nginx `/api` → `GET /api/activities` (`ActivityController.search`) → `ActivityService.search` → `MongoActivityRepository.findByCriteria` → `PageResponse.of` → respuesta al front.
+  - Es el único recorrido instrumentado de punta a punta. El resto de la aplicación no se instrumenta en esta entrega.
+  - La búsqueda no consulta ningún proveedor de clima (ni el actual ni el legacy), así que la prueba de carga no necesita una respuesta simulada de clima. Si el recorrido cambiara y pasara a consultar clima, habría que agregarla.
+- **Consecuencias:** F-034 a F-039 instrumentan y miden solo este camino. Las métricas de la Entrega 5 se filtran por la ruta `/api/activities` con método `GET`. La búsqueda de Telegram (`/buscar`) usa el mismo servicio y puede aparecer en las trazas del span de negocio, pero no forma parte del recorrido medido.
+- **Alternativas descartadas:**
+  - **Instrumentar varios casos de uso** — la consigna fija uno solo como alcance mínimo, y más recorridos reparten el tiempo sin mejorar el análisis.
+  - **Usar la consulta de clima como recorrido** — no es el que pide la consigna y obligaría a simular proveedores externos bajo carga.
+
+---
+
+## ADR-052 — Mecanismo de instrumentación del backend con OpenTelemetry
+
+- **Fecha:** 2026-11-13
+- **Estado:** propuesta
+- **Contexto:** La consigna pide usar OpenTelemetry. Las trazas HTTP y de Mongo, y las métricas HTTP, pueden ser automáticas. El span de negocio y el contador de búsquedas tienen que ser manuales, con la API de OpenTelemetry. Además, el grupo tiene que poder explicar qué hace la API, qué hace el SDK y cómo funciona el mecanismo automático elegido. Hoy el backend no tiene ninguna dependencia de OpenTelemetry ni de Micrometer-Prometheus; solo actuator con `health`. Esta decisión la toma el grupo.
+- **Decisión:** pendiente. Opciones en evaluación:
+  - **A. Java agent de OpenTelemetry.** El contenedor de la API arranca con `-javaagent:opentelemetry-javaagent.jar` y se configura por variables `OTEL_*` (`OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT`, etc.). El agente trae el SDK e instrumenta por sí solo Spring MVC, el cliente HTTP y el driver de Mongo, y emite `http.server.request.duration`. Lo manual se escribe contra `opentelemetry-api` (`GlobalOpenTelemetry`), que el agente conecta a su SDK.
+    - Pros: la separación API (lo que escribimos) / SDK (lo que trae el agente) / instrumentación automática (bytecode del agente) es directa de explicar; no toca código para lo automático.
+    - Contras: un JAR más en la imagen y un arranque más lento; lo automático se configura fuera de Spring.
+  - **B. `spring-boot-starter-opentelemetry` (Spring Boot 4).** Spring Boot configura el SDK de OpenTelemetry y la instrumentación pasa por Micrometer Observation, con puente a OpenTelemetry.
+    - Pros: nativo de Spring, configurado en `application.properties`, sin agente.
+    - Contras: lo automático es Micrometer y no OpenTelemetry directo, así que explicar API / SDK / auto cuesta más. Mongo necesita registrar un listener de observación. El span manual puede ser una `Observation` de Micrometer o usar la API de OpenTelemetry vía el puente: hay que elegir una sola forma.
+  - **C. OpenTelemetry Spring Boot starter (`opentelemetry-spring-boot-starter`).** Librería del proyecto OpenTelemetry que autoconfigura el SDK dentro de Spring, sin agente.
+    - Pros: OpenTelemetry directo, sin agente.
+    - Contras: cubre menos librerías que el agente; hay que confirmar la compatibilidad con Spring Boot 4.1 y la instrumentación de Mongo.
+  - **A verificar con cualquiera de las tres**, antes de pasar las features a Ready:
+    - que las trazas de Mongo queden como hijas del span de negocio;
+    - si existe un histograma de duración de Mongo automático (por ejemplo `db.client.operation.duration`). Si no existe, el histograma de acceso a la base de la consigna se registra a mano (F-036).
+  - **Recomendación de la redacción:** A, por ser la más fácil de defender frente a la pregunta de API / SDK / auto, y la que menos código cambia.
+- **Consecuencias:** F-035 y F-036 quedan en Draft hasta cerrar este ADR. F-034 depende de él para saber qué variables de entorno recibe el contenedor de la API. La opción elegida también define cómo se reemplaza el `traceId` de F-025 (ADR-055).
+- **Alternativas descartadas:** ninguna todavía; las tres siguen abiertas.
+
+---
+
+## ADR-053 — Topología del entorno local de la Entrega 5
+
+- **Fecha:** 2026-11-13
+- **Estado:** propuesta
+- **Contexto:** La consigna pide extender el Docker Compose de la aplicación con OpenTelemetry Collector, Prometheus, Grafana y Jaeger, que el entorno completo arranque con un solo comando documentado y que se pueda reproducir en otra computadora. Todo es local; no hay que desplegar la observabilidad en la nube. Hoy `deploy/compose.local.yml` incluye las réplicas de `legacy-weather` (F-028, ADR-050), que necesitan una sesión de Google sembrada a mano con `legacy-up`: en una computadora sin esa sesión, ese compose no levanta el legacy por sí solo. La búsqueda (ADR-051) no usa el legacy. Esta decisión la toma el grupo.
+- **Decisión:** pendiente. Opciones en evaluación:
+  - **A. Override `deploy/compose.observability.yml` + profile para el legacy.** Un archivo nuevo con los cuatro servicios y las variables `OTEL_*` de la API, que se suma a `compose.local.yml`. `legacy-weather` y `legacy-lb` pasan al profile `legacy`, que solo arranca con `--profile legacy`. Comando único: `docker compose -f compose.local.yml -f compose.observability.yml --env-file .env up -d --build`.
+    - Pros: reproducible en cualquier computadora; la observabilidad se agrega sin tocar la definición de API, Nginx y Mongo; el legacy sigue disponible.
+    - Contras: cambia el comando de la Entrega 4, que hay que actualizar en el README y en `deploy/README.md`. Sin el profile, una preferencia `LEGACY` cae al fallback de ADR-049.
+  - **B. Todo en `compose.local.yml`.** Los cuatro servicios se agregan al compose local existente.
+    - Pros: un solo archivo, el comando no cambia.
+    - Contras: el comando sigue necesitando la sesión del legacy para levantar todo, y la observabilidad corre siempre, aunque no se use.
+  - **C. Compose aparte de la Entrega 5.** Un `compose.tp5.yml` independiente, solo con Nginx, API, Mongo y observabilidad.
+    - Pros: el entorno más chico y controlado para la prueba de carga.
+    - Contras: duplica la definición de API, Nginx y Mongo, que pueden desincronizarse del compose local.
+  - **Recomendación de la redacción:** A.
+  - **Con cualquiera de las tres:** las configuraciones del Collector, de Prometheus y de Grafana (datasource y dashboard provisionados) se versionan en `deploy/observability/`, y los contenedores declaran límites de CPU y memoria para poder documentar los recursos de la prueba de carga.
+- **Consecuencias:** F-034 queda en Draft hasta cerrar este ADR. El comando que se elija es el que aparece en el README y en el `deploy/README.md`.
+- **Alternativas descartadas:** ninguna todavía; las tres siguen abiertas.
+
+---
+
+## ADR-054 — Camino de las señales de la Entrega 5
+
+- **Fecha:** 2026-11-13
+- **Estado:** aceptada
+- **Contexto:** La consigna fija el recorrido de las señales: la aplicación envía métricas y trazas al Collector por OTLP; el Collector exporta las trazas a Jaeger y expone las métricas para que Prometheus las recolecte; Grafana usa Prometheus como fuente de datos. Queda por decidir cómo llega al Collector la traza del navegador: el front corre en el browser del usuario, que solo ve a Nginx en `:80`.
+- **Decisión:**
+  - **Backend → Collector:** OTLP (gRPC `:4317` o HTTP `:4318`, según ADR-052), por la red interna del compose.
+  - **Navegador → Collector:** OTLP/HTTP a `/otlp/` en el mismo origen; Nginx hace proxy de `/otlp/` a `otel-collector:4318`. Mismo origen que la SPA, así que no hace falta CORS ni publicar el puerto del Collector.
+  - **Collector → Jaeger:** exporter OTLP hacia Jaeger, que acepta OTLP en forma nativa.
+  - **Collector → Prometheus:** exporter `prometheus` del Collector en un puerto interno; Prometheus lo scrapea.
+  - **Grafana → Prometheus:** datasource provisionado por archivo.
+  - Se publican al host solo las UIs que hay que abrir: Grafana y Jaeger. Prometheus, opcional, para depurar consultas. Puertos en F-034.
+  - Nada de esto se despliega en la nube (ni `compose.prod.yml` ni `compose.azure.yml`).
+- **Consecuencias:** La configuración de Nginx del front (repo `tadc-2026-frontend`, carpeta `nginx/`) gana un `location /otlp/` (F-037). `nginx.local.conf` también se usa en Azure (ADR-045), donde no hay Collector. Un `proxy_pass` fijo a `otel-collector` impediría que Nginx arranque ahí, así que hay dos salidas: resolver el host en tiempo de request (`resolver` + variable, respondiendo 502 si no existe) o usar una configuración aparte solo para el entorno de observabilidad. El SDK web se activa con una variable de build y queda apagado en la imagen de producción. La propagación entre front y back usa el header W3C `traceparent`, que Nginx ya reenvía sin cambios.
+- **Alternativas descartadas:**
+  - **Publicar el Collector al host y exportar desde el browser a `localhost:4318`** — necesita CORS en el Collector y otro puerto expuesto.
+  - **Prometheus scrapeando directo a la API** — la consigna pide que las métricas pasen por el Collector.
+
+---
+
+## ADR-055 — El `traceId` de los logs pasa a ser el de OpenTelemetry
+
+- **Fecha:** 2026-11-13
+- **Estado:** aceptada
+- **Contexto:** F-025 genera un UUID propio por request, lo pone en el MDC bajo `traceId`, lo devuelve en `X-Trace-Id` y no acepta un id enviado por el cliente. Con la Entrega 5 cada request tiene además un trace id de OpenTelemetry (W3C, 32 caracteres hex), que viene del front por `traceparent`. Tener dos ids distintos llamados "traceId" hace que un log no se pueda cruzar con la traza de Jaeger.
+- **Decisión:**
+  - El `traceId` del MDC y del header `X-Trace-Id` pasa a ser el trace id de OpenTelemetry del span HTTP del servidor.
+  - Si la request trae `traceparent`, el backend continúa esa traza; si no, OpenTelemetry abre una nueva. Esto reemplaza el "no aceptar un `traceId` del cliente" de F-025, solo en lo que hace a la propagación W3C.
+  - Si OpenTelemetry está apagado, el filtro de F-025 sigue generando su UUID, para no perder la correlación de logs.
+  - El access log no cambia de formato: solo cambia el valor del `traceId`.
+- **Consecuencias:** F-035 implementa el cambio y lo prueba. `docs/features/e3-access-log-trace-id.md` queda con una nota que apunta a este ADR. Con el `X-Trace-Id` de una respuesta se encuentra la traza en Jaeger.
+- **Alternativas descartadas:**
+  - **Mantener los dos ids** — dos nombres iguales para valores distintos, y sin forma de ir del log a la traza.
+  - **Sacar el UUID de F-025** — sin OpenTelemetry (tests, perfil sin Collector) los logs pierden la correlación.
+
+---
+
+## ADR-056 — Nombres de servicios, spans, métricas y atributos de la Entrega 5
+
+- **Fecha:** 2026-11-13
+- **Estado:** propuesta
+- **Contexto:** La consigna pide que los nombres de servicios y spans permitan reconocer el componente y la operación, que las métricas usen atributos con un conjunto acotado de valores, que no se registren contraseñas, tokens ni datos personales, y recomienda acordar los nombres antes de repartirse el trabajo. Se proponen para que el grupo los confirme.
+- **Decisión (propuesta):**
+  - **Servicios (`service.name`):** `plancast-frontend` y `plancast-api`.
+  - **Spans:**
+
+    | Span | Componente | Tipo | Desde / hasta |
+    |------|------------|------|---------------|
+    | `ui.activities.search` | front | manual | desde que el usuario aplica la búsqueda hasta que los datos están disponibles para mostrarse |
+    | `GET` (cliente HTTP) | front | automático (XHR) | la request de axios |
+    | `GET /api/activities` | API | automático | recepción y respuesta HTTP |
+    | `activities.search` | API | manual | `ActivityService.search`, la operación de negocio |
+    | operación de Mongo (`find activities`) | API | automático | cada acceso a la colección durante la búsqueda |
+
+  - **Atributos de span permitidos:**
+    - `search.filter.type` (valor del catálogo cerrado `AIRE_LIBRE` \| `TECHADA` \| `MIXTA` o ausente);
+    - `search.filter.has_location` y `search.filter.has_date` (booleanos);
+    - `search.page` y `search.size`;
+    - `search.results.total` (cantidad que devolvió Mongo) y `search.results.returned` (tamaño de la página).
+  - **Métricas:**
+
+    | Métrica | Tipo | Unidad | Origen | Atributos |
+    |---------|------|--------|--------|-----------|
+    | `http.server.request.duration` | histograma | `s` | automática | `http.request.method`, `http.route`, `http.response.status_code` |
+    | contador de requests HTTP | counter | `{request}` | se deriva del `_count` del histograma anterior, salvo que ADR-052 obligue a uno propio | idem |
+    | `plancast.activities.search.completed` | counter | `{search}` | manual (API de OpenTelemetry) | `search.filter.type` |
+    | `plancast.activities.search.db.duration` | histograma | `s` | automática si ADR-052 la provee; si no, manual | `db.operation` (`find`), `outcome` (`success` \| `error`) |
+
+  - **Prohibido como atributo**, de span o de métrica: id o email de usuario, `externalId` de actividad, el texto libre de `location`, URLs con identificadores, JWT y cualquier header de autorización.
+- **Consecuencias:** F-035 a F-038 usan estos nombres; el dashboard (F-038) consulta exactamente estas series. En Prometheus los nombres cambian de forma (puntos por guiones bajos y sufijo de unidad: por ejemplo `http_server_request_duration_seconds_bucket`). F-038 documenta el nombre final de cada serie una vez que la vea en Prometheus.
+- **Alternativas descartadas:** pendientes de la revisión del grupo.

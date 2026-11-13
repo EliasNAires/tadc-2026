@@ -118,6 +118,46 @@ Todo dentro de la red interna de Compose: ningún servicio legacy publica `ports
 
 El servicio legacy usa la cuenta **`eaires@frba.utn.edu.ar`** para el login de Google. La sesión y el token no se versionan.
 
+## Entrega 5 — Observabilidad
+
+> **Pendiente de implementación.** Esta sección es el esqueleto de lo que pide la consigna (`docs/sources/TP TACS 2026C2 - TP5 Observability.pdf`). Cada punto apunta a la feature que lo produce y se completa cuando esa feature esté hecha. Decisiones abiertas del grupo: ADR-052, ADR-053 y ADR-056.
+
+Recorrido instrumentado: la búsqueda de actividades de `/explore`, desde el front hasta MongoDB y de vuelta (ADR-051). Señales: front y API → OpenTelemetry Collector por OTLP → Jaeger (trazas) y Prometheus (métricas) → Grafana (ADR-054). Solo en local.
+
+### 1. Cómo iniciar el entorno y acceder a la app, Grafana y Jaeger
+
+Comando único y puertos: F-034 ([`e5-stack-observabilidad.md`](docs/features/e5-stack-observabilidad.md)), según lo que se decida en ADR-053.
+
+| Qué | Dónde |
+|-----|-------|
+| Aplicación | `http://localhost/` |
+| Grafana | `http://localhost:3000` (propuesto) |
+| Jaeger | `http://localhost:16686` (propuesto) |
+
+### 2. Recorrido instrumentado: automático y manual
+
+Detalle en [`arquitecture.md` §7.6](docs/arquitecture/arquitecture.md). Front: F-037. Backend: F-035.
+
+### 3. Métricas y atributos
+
+Qué representa cada métrica, su unidad, cuándo se registra y sus atributos: F-036 ([`e5-metricas-backend-busqueda.md`](docs/features/e5-metricas-backend-busqueda.md)). Dashboard y consultas: F-038.
+
+### 4. Cómo reproducir los escenarios de carga (y la demora controlada)
+
+F-039 ([`e5-carga-y-analisis.md`](docs/features/e5-carga-y-analisis.md)).
+
+### 5. Resultados comparados
+
+Tabla de los dos escenarios, capturas del dashboard y trazas representativas: pendiente de las corridas.
+
+### 6. Análisis de la degradación, limitaciones y propuesta de mejora
+
+Pendiente de las corridas. Hipótesis de partida: [`arquitecture.md` §10 › Observabilidad](docs/arquitecture/arquitecture.md).
+
+### 7. Uso de herramientas de IA
+
+[`docs/uso-de-ia.md`](docs/uso-de-ia.md) § 7.
+
 ## Bot de Telegram (F-018)
 
 Canal conversacional sobre [Telegram Bot API](https://core.telegram.org/bots/api). El backend es el bot: misma lógica que la API REST, sin duplicar reglas. **Solo hay un flujo: webhook.** Telegram llama `POST /api/telegram/webhook`; no hay polling (`getUpdates`).

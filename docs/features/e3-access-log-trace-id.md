@@ -22,6 +22,9 @@ Así se pueden juntar todas las líneas de una misma request (access log, errore
 - MDC limpio al terminar la request, aunque haya excepción
 
 ### No incluye
+
+> **Entrega 5 (ADR-055):** los dos primeros puntos de esta lista quedan reemplazados. El `traceId` pasa a ser el trace id W3C de OpenTelemetry, que puede venir del front por `traceparent`; el UUID propio queda solo para cuando OpenTelemetry está apagado. Lo implementa F-035.
+
 - Aceptar un `traceId` enviado por el cliente o por Nginx (siempre se genera en el backend)
 - Tracing distribuido (Micrometer Tracing, OpenTelemetry, spans)
 - `traceId` en jobs `@Scheduled` (no son requests HTTP)

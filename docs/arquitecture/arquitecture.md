@@ -26,6 +26,8 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 | **1**   | Esqueleto con dominio, API REST, persistencia en memoria intercambiable, contenedor |
 | **2**   | Interfaz de usuario + persistencia **MongoDB** (solo infraestructura cambia)        |
 | **3**   | Despliegue en nube manteniendo portabilidad y ejecución local                       |
+| **4**   | Proveedor de clima legacy hosteado y consumido con resiliencia (ADR-048 a ADR-050)  |
+| **5**   | Observabilidad con OpenTelemetry del recorrido "buscar actividades", solo en local (ADR-051 a ADR-056) |
 
 
 ### Fuera de alcance central (consigna / entregas)
@@ -43,6 +45,7 @@ Aplicación para organizar actividades colaborativas usando información meteoro
 | **Servidor web** | Nginx | Estáticos del frontend + reverse proxy `/api`; misma VM que la API (ADR-043). En Azure, TLS en Cloudflare Tunnel (ADR-045) |
 | **Persistencia** | **MongoDB 7.0** | Única implementación de los puertos (ADR-002, ADR-017, ADR-025); en dev se levanta vía `spring-boot-docker-compose` (ADR-026); tests con Testcontainers; nube: Atlas (ADR-043) |
 | **Despliegue** | VM Azure for Students + Compose + Cloudflare Tunnel | Servicio único always-on (ADR-011, ADR-043, ADR-045); Nginx+API en la VM; sin PaaS que duerma el JVM |
+| **Observabilidad** (Entrega 5, solo local) | OpenTelemetry (SDK web en el front; mecanismo del backend en ADR-052) + OpenTelemetry Collector + Prometheus + Grafana + Jaeger | Trazas y métricas del recorrido de búsqueda (ADR-051, ADR-054); no se despliega en la nube |
 
 Los workers de segundo plano (**Monitor**, cierre de votaciones, **Notificador**) no son procesos separados: son componentes Spring ejecutados por el scheduler del mismo servicio.
 
@@ -264,6 +267,24 @@ flowchart TB
     REPOS --> DB
 ```
 
+### Observabilidad (Entrega 5, solo local)
+
+Camino de las señales del recorrido "buscar actividades" (ADR-051, ADR-054). El mecanismo del backend está abierto (ADR-052), igual que el armado del Compose (ADR-053).
+
+```mermaid
+flowchart LR
+    BROWSER[SPA en el navegador<br/>SDK web OTel] -->|/api + traceparent| NGX[Nginx]
+    BROWSER -->|OTLP/HTTP /otlp/| NGX
+    NGX -->|/api| API[API Spring Boot<br/>OTel ADR-052]
+    NGX -->|/otlp/| COL[OpenTelemetry Collector]
+    API --> DB[(MongoDB)]
+    API -->|OTLP| COL
+    COL -->|trazas OTLP| JAEGER[Jaeger]
+    COL -->|exporter prometheus| PROMEXP[/endpoint de métricas/]
+    PROM[Prometheus] -->|scrape| PROMEXP
+    GRAF[Grafana] -->|PromQL| PROM
+```
+
 
 
 ### Tabla de componentes
@@ -289,6 +310,10 @@ flowchart TB
 | Puerto de clima              | Infraestructura      | Adapta proveedor externo, caché, límites, errores        | Modelo interno de pronóstico         |
 | Puerto de notificaciones     | Infraestructura      | Entrega por canal configurado                            | Eventos de dominio                   |
 | Puertos de persistencia      | Infraestructura      | MongoDB: Atlas en nube, `mongo:7.0` en compose local (ADR-043) | Contratos por agregado               |
+| OpenTelemetry Collector      | Observabilidad (local) | Recibe OTLP del front y del backend; exporta trazas a Jaeger y expone métricas para Prometheus (ADR-054) | OTLP gRPC/HTTP, endpoint Prometheus |
+| Jaeger                       | Observabilidad (local) | Guarda y muestra las trazas del recorrido                | UI web, OTLP                         |
+| Prometheus                   | Observabilidad (local) | Scrapea las métricas del Collector y resuelve PromQL     | HTTP / PromQL                        |
+| Grafana                      | Observabilidad (local) | Dashboard del recorrido, con Prometheus como datasource provisionado | UI web                       |
 
 
 ---
@@ -310,6 +335,9 @@ flowchart TB
 | HU-12         | API, Repos (actividades, votaciones)                         | Agregación por usuario    |
 | HU-13         | Monitor / Votaciones, Notificaciones                         | Eventos de ciclo de vida  |
 | HU-14         | Estadísticas, Repos, WeatherObservation                      | Agregaciones              |
+| E5 historia 1 (seguir la búsqueda) | UI, Nginx, API, Búsqueda, Repos, Collector, Jaeger | §7.6              |
+| E5 historia 2 (dashboard)          | API, Collector, Prometheus, Grafana          | §7.6                      |
+| E5 historia 3 (comparar escenarios) | Todo lo anterior + generador de carga       | §7.6, §10                 |
 
 
 ### Diagramas de secuencia
@@ -457,6 +485,51 @@ sequenceDiagram
 
 Usuario participante solicita clima de su actividad → API → Puerto clima (caché) → respuesta normalizada. No expone modelo del proveedor externo.
 
+### 7.6 Buscar actividades, observado (Entrega 5)
+
+Recorrido instrumentado de punta a punta (ADR-051). Todos los spans pertenecen a una misma traza: el front abre la traza y la propaga con `traceparent`, y el backend la continúa (ADR-055). Los nombres son los propuestos en ADR-056.
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant FE as SPA (plancast-frontend)
+    participant N as Nginx
+    participant API as API (plancast-api)
+    participant SVC as ActivityService
+    participant DB as MongoDB
+
+    U->>FE: aplica la búsqueda en /explore
+    Note over FE: span manual ui.activities.search (inicio)
+    FE->>N: GET /api/activities + traceparent<br/>(span automático del cliente HTTP)
+    N->>API: GET /api/activities + traceparent
+    Note over API: span automático del servidor HTTP
+    API->>SVC: search(query)
+    Note over SVC: span manual activities.search<br/>+ contador de búsquedas completadas
+    SVC->>DB: find activities<br/>(span de Mongo + histograma de duración)
+    DB-->>SVC: documentos
+    SVC-->>API: página (paginada en memoria hoy)
+    API-->>N: 200 + X-Trace-Id
+    N-->>FE: 200
+    Note over FE: ui.activities.search (fin: datos listos para mostrar)
+
+    alt búsqueda fallida (por ejemplo page=-1 o Mongo caído)
+        SVC--xAPI: DomainException 400 o error de Mongo
+        Note over SVC: activities.search en estado error, con la excepción registrada<br/>no suma al contador de búsquedas completadas
+        API-->>FE: 4xx / 5xx
+        Note over FE: ui.activities.search en estado error
+    end
+```
+
+| Etapa | Instrumentación | Dónde |
+|-------|-----------------|-------|
+| Operación de búsqueda en el front | manual (SDK web) | `ExplorePage` / `useSearchActivities` (F-037) |
+| Request HTTP del front | automática (XHR) | axios de `src/lib/api.ts` (F-037) |
+| Recepción HTTP en la API | automática | según ADR-052 (F-035) |
+| Operación de negocio | manual (API de OTel) | `ActivityService.search` (F-035) |
+| Acceso a Mongo | automática; manual si ADR-052 no la provee | `MongoActivityRepository.findByCriteria` (F-035, F-036) |
+| Métricas HTTP | automáticas | F-036 |
+| Contador de búsquedas completadas | manual (API de OTel) | `ActivityService.search` (F-036) |
+
 ---
 
 ## 8. Reglas de negocio relevantes
@@ -499,6 +572,7 @@ Usuario participante solicita clima de su actividad → API → Puerto clima (ca
 | **API documentada**           | Contratos REST desde entrega 1 (OpenAPI recomendado en consigna)                               |
 | **Usabilidad / promoción**    | Frontend + integración Telegram (condición promoción, PDF)                                     |
 | **Load test**                 | Arquitectura medible (latencia, concurrencia, monitor)                                         |
+| **Observabilidad** (Entrega 5) | Trazas y métricas del recorrido de búsqueda con OpenTelemetry (ADR-051, ADR-054). Atributos de métricas con valores acotados y sin datos personales, tokens ni texto libre (ADR-056). Entorno local reproducible con un solo comando y configuraciones y dashboard versionados (ADR-053). No se despliega en la nube |
 | **Uso responsable API clima** | Caché, límites, agrupación, control frecuencia — ver §10 *Caché meteorológica*. Observaciones crudas con retención de 90 días; la estadística admin sale de un contador acumulado (ADR-046) |
 
 
@@ -694,6 +768,25 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 
 - ~~Proveedor cloud concreto (F-016)~~ → VM Azure for Students (Nginx + API always-on) detrás de Cloudflare Tunnel + MongoDB Atlas; compose local con `mongo:7.0` (ADR-043, ADR-045).
 
+### Observabilidad (Entrega 5)
+
+**Decisiones abiertas del grupo:**
+
+- **Mecanismo de instrumentación del backend** — Java agent, starter de Spring Boot 4 u OpenTelemetry Spring Boot starter (ADR-052, `propuesta`). Bloquea F-035 y F-036.
+- **Armado del Compose y comando único** — override + profile para el legacy, todo en `compose.local.yml` o un compose aparte (ADR-053, `propuesta`). Bloquea F-034.
+- **Nombres de spans, métricas y atributos** — a confirmar antes de repartir el trabajo (ADR-056, `propuesta`). Bloquea F-038.
+
+**Hipótesis de degradación a verificar con carga (no corregir antes de medir):**
+
+| Observación en el código | Efecto esperado bajo carga |
+|--------------------------|----------------------------|
+| `MongoActivityRepository.findByCriteria` trae todos los documentos que coinciden, sin `limit` ni `skip` | el tiempo de Mongo y de deserialización crece con el volumen de actividades, aunque la página pedida sea chica |
+| `PageResponse.of` pagina en memoria con `subList` | memoria y CPU de la API proporcionales al total, no a la página |
+| No hay índice sobre `status`, `activityType` ni `scheduledAt` (`MongoIndexConfig`) | cada búsqueda recorre la colección entera (`COLLSCAN`) |
+| El filtro `location` es una regex `.*x.*` sin anclar | ni con índice sobre `locationName` se evita recorrer todo |
+
+Si se confirma, la mejora a proponer (no hace falta implementarla, según la consigna) es paginar en Mongo (`skip`/`limit` y un `count` aparte) y agregar un índice compuesto `status` + `scheduledAt`. Se verificaría repitiendo los dos escenarios con los mismos datos. Si la carga que se puede generar en una computadora no muestra degradación, F-039 prevé una demora configurable; las conclusiones tienen que distinguir esa degradación inducida de una saturación real.
+
 ### Decisiones cerradas (referencia ADR)
 
 | Tema | Decisión |
@@ -717,4 +810,7 @@ La matriz por proveedor de más arriba es contexto de cuota; no redefine la clav
 | Rutas HTTP | Endpoints funcionales bajo `/api`; excepciones `/actuator/**` y `/man/**` (ADR-023) |
 | Escalabilidad server-side | Server stateless liviano; consultas compuestas por agregación en MongoDB (ADR-028) |
 | Objetos por capa | DTO (api) → Command (application) → agregado/VO (domain) ↔ documento (infra); mappers acotados (ADR-029) |
+| Observabilidad: recorrido | Solo "buscar actividades", sin clima en el camino (ADR-051) |
+| Observabilidad: señales | App y front → Collector por OTLP (el front por `/otlp/` de Nginx); trazas a Jaeger; métricas a Prometheus vía exporter; Grafana sobre Prometheus; solo local (ADR-054) |
+| Observabilidad: `traceId` de logs | Es el trace id W3C de OpenTelemetry; UUID propio solo si OTel está apagado (ADR-055) |
 
