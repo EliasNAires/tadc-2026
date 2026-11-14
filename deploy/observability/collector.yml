@@ -18,6 +18,16 @@ processors:
       - {key: db.statement, action: delete}
       - {key: db.query.text, action: delete}
   batch:
+  transform/sanitize_errors:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - set(status.message, "")
+      - context: spanevent
+        statements:
+          - delete_key(attributes, "exception.message")
+          - delete_key(attributes, "exception.stacktrace")
 
 exporters:
   otlp/jaeger:
@@ -32,7 +42,7 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, attributes/redact, batch]
+      processors: [memory_limiter, attributes/redact, transform/sanitize_errors, batch]
       exporters: [otlp/jaeger]
     metrics:
       receivers: [otlp]

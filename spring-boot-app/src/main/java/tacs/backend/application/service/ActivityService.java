@@ -19,6 +19,12 @@ import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.context.Scope;
 
 import tacs.backend.application.command.CreateActivityCommand;
 import tacs.backend.application.command.UpdateActivityCommand;
@@ -99,14 +105,32 @@ public class ActivityService {
 	}
 
 	public List<Activity> search(SearchActivitiesQuery query) {
-		if (query.page() < 0 || query.size() < 1) {
-			throw new DomainException(
-				"INVALID_QUERY_PARAMETER",
-				"Uno o más parámetros de búsqueda son inválidos.",
-				400
-			);
+		Span span = GlobalOpenTelemetry.getTracer("plancast.activities").spanBuilder("activities.search")
+			.setAttribute("plancast.operation", "activities.search")
+			.setAttribute("plancast.filter.type.present", StringUtils.hasText(query.type()))
+			.setAttribute("plancast.filter.location.present", StringUtils.hasText(query.location()))
+			.setAttribute("plancast.filter.date.present", query.date() != null)
+			.startSpan();
+		try (Scope ignored = span.makeCurrent()) {
+			if (query.page() < 0 || query.size() < 1) {
+				throw new DomainException(
+					"INVALID_QUERY_PARAMETER",
+					"Uno o más parámetros de búsqueda son inválidos.",
+					400
+				);
+			}
+			List<Activity> matches = activityRepository.findByCriteria(query.type(), query.location(), query.date());
+			span.setAttribute("plancast.search.result_count", matches.size());
+			return matches;
+		} catch (RuntimeException exception) {
+			boolean invalidQuery = exception instanceof DomainException failure
+				&& "INVALID_QUERY_PARAMETER".equals(failure.getCode());
+			span.setAttribute("plancast.error.code", invalidQuery ? "INVALID_QUERY_PARAMETER" : "INTERNAL_ERROR");
+			span.setStatus(StatusCode.ERROR);
+			throw exception;
+		} finally {
+			span.end();
 		}
-		return activityRepository.findByCriteria(query.type(), query.location(), query.date());
 	}
 
 	public Activity getByExternalId(UUID externalId) {
