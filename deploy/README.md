@@ -30,7 +30,8 @@ copy .env.example .env
 docker compose -f compose.local.yml --env-file .env up -d --build
 ```
 
-- SPA: `http://localhost/`
+- SPA: `http://localhost/` (puerto configurable con `FRONTEND_PORT`).
+- Collector, Prometheus, Grafana y Jaeger se inician con el mismo comando. Ver [Observabilidad local](../README.md#observabilidad-local-tp5).
 - Health vía Nginx: `GET http://localhost/actuator/health` → 200 `{ "status": "UP" }`
 - API directa no se publica; el browser habla con Nginx.
 
@@ -180,7 +181,7 @@ Login con la cuenta institucional `eaires@frba.utn.edu.ar`. Al terminar, la sesi
 **Arrancar el stack con las réplicas**, una vez sembrada la sesión: cada réplica de `legacy-weather` la copia desde `deploy/legacy-weather-session` (montado `:ro` como `/seed`) al arrancar, así que ninguna vuelve a pedir login.
 
 ```bash
-docker compose -f compose.local.yml up -d --build
+docker compose -f compose.local.yml --profile legacy up -d --build
 ```
 
 Escalar la cantidad de réplicas con `LEGACY_REPLICAS` en `deploy/.env` (default 3) y repetir el `up -d`.
@@ -188,10 +189,10 @@ Escalar la cantidad de réplicas con `LEGACY_REPLICAS` en `deploy/.env` (default
 Parar todas las réplicas sin bajar el resto del stack (usado también por el load test, ver abajo):
 
 ```bash
-docker compose -f compose.local.yml stop legacy-weather
+docker compose -f compose.local.yml --profile legacy stop legacy-weather
 ```
 
-Volver a levantarlas: `docker compose -f compose.local.yml start legacy-weather`.
+Volver a levantarlas: `docker compose -f compose.local.yml --profile legacy start legacy-weather`.
 
 ## Load test (consigna)
 
@@ -227,12 +228,12 @@ k6 run -e BASE_URL=http://localhost -e TOKEN=<jwt> -e ACTIVITY_ID=<externalId> \
 **Escenario `legacy-down`** — se detienen todas las réplicas de `legacy-weather`, el resto del stack queda en pie:
 
 ```bash
-docker compose -f compose.local.yml stop legacy-weather
+docker compose -f compose.local.yml --profile legacy stop legacy-weather
 
 k6 run -e BASE_URL=http://localhost -e TOKEN=<jwt> -e ACTIVITY_ID=<externalId> \
        -e SCENARIO=legacy-down deploy/k6/legacy-weather.js
 
-docker compose -f compose.local.yml start legacy-weather
+docker compose -f compose.local.yml --profile legacy start legacy-weather
 ```
 
 Si `PLANCAST_LEGACY_WEATHER_BASE_URL` está vacío, la API no llama al binario y responde con el

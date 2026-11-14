@@ -25,9 +25,24 @@ services:
     image: plancast-api:${API_IMAGE_TAG:-local}
     build:
       context: ../spring-boot-app
+      target: observability
     restart: unless-stopped
     environment:
       SERVER_PORT: "8080"
+      JAVA_TOOL_OPTIONS: -javaagent:/app/opentelemetry-javaagent.jar
+      OTEL_SERVICE_NAME: plancast-api
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=local,service.version=0.0.1-SNAPSHOT
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_TRACES_SAMPLER: parentbased_traceidratio
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_SAMPLE_RATIO:-1.0}
+      OTEL_LOGS_EXPORTER: none
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
+      OTEL_BSP_MAX_QUEUE_SIZE: "2048"
+      OTEL_BSP_EXPORT_TIMEOUT: "5000"
+      OTEL_INSTRUMENTATION_LOGBACK_MDC_ENABLED: "true"
+      OTEL_INSTRUMENTATION_MONGO_EXPERIMENTAL_CAPTURE_COMMAND_ATTRIBUTES: "false"
       SPRING_PROFILES_ACTIVE: prod
       SPRING_DOCKER_COMPOSE_ENABLED: "false"
       MONGODB_URI: mongodb://mongo:27017/plancast
@@ -48,8 +63,6 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
-      legacy-lb:
-        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health"]
       interval: 10s
@@ -60,6 +73,7 @@ services:
   # Replicas del proveedor legacy (F-028). No se publica puerto 9977/9978: solo las
   # alcanza legacy-lb, por nombre de servicio en la red interna del compose.
   legacy-weather:
+    profiles: [legacy]
     build: ./weather-provider-bins
     restart: always
     init: true
@@ -75,6 +89,7 @@ services:
 
   # Balanceador de las replicas de legacy-weather, bind interno :9977 (ver haproxy.cfg).
   legacy-lb:
+    profiles: [legacy]
     image: haproxy:3.0-alpine
     restart: unless-stopped
     volumes:
@@ -91,7 +106,9 @@ services:
         NGINX_CONF: nginx.local.conf
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-80}:80"
+      - "127.0.0.1:${FRONTEND_PORT:-80}:80"
+    volumes:
+      - ./observability/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       api:
         condition: service_healthy
@@ -102,5 +119,43 @@ services:
       retries: 8
       start_period: 10s
 
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.123.0
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./observability/collector.yml:/etc/otelcol-contrib/config.yaml:ro
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      SPAN_STORAGE_TYPE: memory
+      MEMORY_MAX_TRACES: "10000"
+    ports:
+      - "127.0.0.1:${JAEGER_PORT:-16686}:16686"
+
+  prometheus:
+    image: prom/prometheus:v3.3.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=1GB
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+
+  grafana:
+    image: grafana/grafana:11.6.0
+    volumes:
+      - ./observability/grafana/datasources.yml:/etc/grafana/provisioning/datasources/plancast.yml:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+
 volumes:
   mongo_data:
+  prometheus_data:
+  grafana_data:

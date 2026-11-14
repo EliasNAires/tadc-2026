@@ -83,7 +83,7 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-031 | [e4-resiliencia-clima-legacy.md](e4-resiliencia-clima-legacy.md) | 4 | Done | Timeout, retry, breaker y rate limit por cliente HTTP (ADR-049); el legacy cae a la cadena actual |
 | F-032 | [e4-estadisticas-proveedores-clima.md](e4-estadisticas-proveedores-clima.md) | 4 | Done | Breaker por cliente HTTP, hit ratio de las dos cachés y serie en `/admin` |
 | F-033 | [e4-load-test-proveedor-legacy.md](e4-load-test-proveedor-legacy.md) | 4 | Done | k6 con legacy en marcha y con legacy caído |
-| F-034 | [e5-entorno-observabilidad.md](e5-entorno-observabilidad.md) | 5 | Ready | Compose local: OTel Collector, Prometheus, Grafana y Jaeger; pipeline OTLP y smoke test |
+| F-034 | [e5-entorno-observabilidad.md](e5-entorno-observabilidad.md) | 5 | Done | Compose local: OTel Collector, Prometheus, Grafana y Jaeger; pipeline OTLP y smoke test |
 | F-035 | [e5-trazas-busqueda-backend.md](e5-trazas-busqueda-backend.md) | 5 | Ready | HTTP servidor, span manual `activities.search` y accesos Mongo en la misma traza |
 | F-036 | [e5-trazas-busqueda-frontend.md](e5-trazas-busqueda-frontend.md) | 5 | Ready | Explorar → HTTP → backend → Mongo; propagación W3C, caché, retry y error |
 | F-037 | [e5-metricas-busqueda.md](e5-metricas-busqueda.md) | 5 | Ready | Cuatro instrumentos OTel: solicitudes, duración HTTP, éxitos de negocio y duración Mongo |
@@ -153,7 +153,7 @@ Las seis están en **Done**. Los ADR que las bloqueaban quedaron cerrados (ADR-0
 
 Fuente: [`TP TACS 2026C2 - TP5 Observability.pdf`](../sources/TP%20TACS%202026C2%20-%20TP5%20Observability.pdf), pp. 3–7. Alcance obligatorio: búsqueda de actividades disponibles (HU-05), desde Explorar hasta Mongo y vuelta al navegador. La entrega es local; no requiere instrumentar todos los casos de uso ni desplegar herramientas en la nube.
 
-Las seis especificaciones están en **Ready**. ADR-051 define la instrumentación, el transporte y el catálogo de señales. ADR-052 define los controles de fallo y demora para la demo local.
+F-034 ya tiene el entorno local y la prueba inicial de señales. ADR-051 define la instrumentación, el transporte y el catálogo de señales. ADR-052 define los controles de fallo y demora para la demo local.
 
 | # | ID | Por qué va acá |
 |---|-----|----------------|

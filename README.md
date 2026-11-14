@@ -53,12 +53,12 @@ Binario heredado de *Humedad, Datos y Pronósticos S.A.*, hosteado como un servi
 3. Levantar todo (Nginx + API + Mongo + `legacy-weather` + `legacy-lb`):
 
    ```bash
-   docker compose -f compose.local.yml up -d --build
+   docker compose -f compose.local.yml --profile legacy up -d --build
    ```
 
    Cada réplica copia la sesión ya autenticada desde `deploy/legacy-weather-session` (montada `:ro`), así que ninguna vuelve a pedir login. `LEGACY_REPLICAS` (default 3) cambia la cantidad de réplicas; HAProxy balancea hasta 5 (`server-template legacy 5`), las demás no reciben tráfico.
 4. Nube (VM Azure detrás de Cloudflare Tunnel, ADR-045): `docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --no-build` (las imágenes se buildean fuera de la VM, que tiene 1 GiB de RAM). La sesión de Google y el `.env` con el token no viajan por git: se copian a mano con `scp` una sola vez (`deploy/ACTUALIZAR.md`, `deploy/README.md`).
-5. Simular el legacy caído sin bajar la API: `docker compose -f compose.local.yml stop legacy-weather` (y `start` para volver). Load test con k6 en ambos escenarios: `deploy/README.md` § Load test.
+5. Simular el legacy caído sin bajar la API: `docker compose -f compose.local.yml --profile legacy stop legacy-weather` (y `start` para volver). Load test con k6 en ambos escenarios: `deploy/README.md` § Load test.
 
 Detalle operativo completo: [`deploy/README.md`](deploy/README.md) § Proveedor legacy.
 
@@ -185,6 +185,27 @@ Las mismas tres variables, con el dominio HTTPS real del backend. Si hay token, 
 Votar y crear actividades sigue siendo en la SPA.
 
 ---
+
+## Observabilidad local (TP5)
+
+Desde la raíz, con Docker Compose v2, `deploy/.env` configurado según `deploy/.env.example` y el checkout hermano `tadc-2026-frontend` disponible. Si el frontend está en otra ruta, configurar `FRONTEND_CONTEXT` con su ruta absoluta.
+
+```sh
+docker compose --env-file deploy/.env -f deploy/compose.local.yml up -d --build --wait
+```
+
+- SPA en `http://127.0.0.1:80` (`FRONTEND_PORT`).
+- Grafana en `http://127.0.0.1:3000` (`GRAFANA_PORT`). El primer ingreso usa `admin` / `admin`.
+- Jaeger en `http://127.0.0.1:16686` (`JAEGER_PORT`).
+- Prometheus en `http://127.0.0.1:9090` (`PROMETHEUS_PORT`).
+
+Iniciar sesión en la SPA y hacer una búsqueda en Explorar. En Jaeger seleccionar `plancast-api` y buscar la operación `GET /api/activities`. El log de la solicitud muestra el UUID del header `X-Trace-Id` como `request_id` y el identificador de Jaeger como `trace_id`. En Grafana, abrir Explore, elegir **PlanCast Prometheus** y consultar `http_server_request_duration_seconds_count{http_route="/api/activities"}`. Esperar unos segundos entre la búsqueda y la consulta para que el agente exporte y Prometheus recoja la métrica.
+
+La API envía trazas y métricas por OTLP HTTP al Collector. Nginx acepta exportaciones de trazas del navegador mediante `POST /otel/v1/traces` en el mismo origen. El Collector envía trazas a Jaeger y expone las métricas que recoge Prometheus cada 5 s. El agente exporta métricas cada 5 s y muestrea todas las trazas raíz locales por defecto. `OTEL_SAMPLE_RATIO` permite ajustar esa proporción. La cola asíncrona de trazas del agente admite 2048 spans y descarta los excedentes si se llena. El Collector aplica un límite de memoria de 192 MiB.
+
+El Compose local inicia la aplicación con observabilidad. Para probar el proveedor heredado, agregar `--profile legacy`. Para las pruebas de búsqueda, dejar vacías las variables de Telegram y del token legacy en `deploy/.env`.
+
+Para detener el entorno, ejecutar el mismo comando sustituyendo `up -d --build --wait` por `down`. Jaeger guarda hasta 10 000 trazas en memoria y las pierde al reiniciar. Prometheus conserva hasta siete días o 1 GB. Los volúmenes de MongoDB, Prometheus y Grafana se conservan al ejecutar `down`.
 
 ## Estado actual
 
