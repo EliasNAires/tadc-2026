@@ -31,6 +31,7 @@ services:
       SERVER_PORT: "8080"
       JAVA_TOOL_OPTIONS: -javaagent:/app/opentelemetry-javaagent.jar
       OTEL_SERVICE_NAME: plancast-api
+      PLANCAST_OBSERVABILITY_DEMO_SEARCH_FAILURE: ${PLANCAST_OBSERVABILITY_DEMO_SEARCH_FAILURE:-false}
       OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=local,service.version=0.0.1-SNAPSHOT
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
@@ -101,6 +102,7 @@ services:
       context: ${FRONTEND_CONTEXT:-../../tadc-2026-frontend}
       args:
         VITE_API_BASE_URL: ""
+        VITE_SEARCH_TELEMETRY: "true"
         VITE_HTTP_TIMEOUT_MS: ${VITE_HTTP_TIMEOUT_MS:-10000}
         VITE_CARTO_API_KEY: ${VITE_CARTO_API_KEY:-}
         NGINX_CONF: nginx.local.conf
@@ -151,7 +153,9 @@ services:
     image: grafana/grafana:11.6.0
     volumes:
       - ./observability/grafana/datasources.yml:/etc/grafana/provisioning/datasources/plancast.yml:ro
+      - ./observability/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/plancast.yml:ro
       - grafana_data:/var/lib/grafana
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
 

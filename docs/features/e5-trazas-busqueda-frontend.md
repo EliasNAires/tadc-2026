@@ -2,7 +2,7 @@
 
 - **ID:** F-036
 - **Entrega:** 5
-- **Estado:** Ready
+- **Estado:** In Progress
 - **Casos de uso:** `SeguirBusquedaCompleta` (HU-05; TP5 US-1)
 - **ADR relacionados:** ADR-006, ADR-010, ADR-023; FED-003, FED-029, FED-031, ADR-051
 
@@ -26,12 +26,12 @@ Instrumentar la búsqueda de Explorar en `tadc-2026-frontend` para que Jaeger mu
 
 ## Criterios de aceptación
 
-- [ ] Una búsqueda que llega a red muestra en Jaeger un árbol coherente: `plancast-web` / `activities.search.ui` → HTTP cliente → HTTP servidor `plancast-api` → `activities.search` → Mongo.
+- [x] Una búsqueda que llega a red muestra en Jaeger un árbol coherente: `plancast-web` / `activities.search.ui` → HTTP cliente → HTTP servidor `plancast-api` → `activities.search` → Mongo.
 - [ ] El span UI comienza al aplicar la búsqueda y termina cuando la respuesta nueva está procesada, aunque se muestren datos anteriores por `keepPreviousData`.
 - [ ] Un resultado servido completamente desde caché puede terminar un span UI con `plancast.search.source=cache`, sin inventar HTTP/backend/Mongo. La demostración completa usa una query sin caché o un refetch comprobado.
-- [ ] Los reintentos existentes son intentos HTTP distintos bajo la misma operación UI; no se duplican spans cliente por interceptores e instrumentación automática simultánea.
+- [x] Los reintentos existentes son intentos HTTP distintos bajo la misma operación UI; no se duplican spans cliente por interceptores e instrumentación automática simultánea.
 - [ ] Un refetch de fondo sin interacción tiene operación propia; dos búsquedas simultáneas conservan contextos separados. Una cancelación finaliza su span y no se registra como error servidor.
-- [ ] Un error definitivo de búsqueda marca el span UI como error con código seguro; se puede localizar el fallo dentro de la misma traza de backend cuando lo hubo.
+- [x] Un error definitivo de búsqueda marca el span UI como error con código seguro; se puede localizar el fallo dentro de la misma traza de backend cuando lo hubo.
 - [ ] No se propagan headers a terceros ni se instrumenta la propia exportación `/otel/**`; JWT, filtros libres, query strings y datos personales quedan fuera de la telemetría.
 - [ ] Con telemetría deshabilitada o Collector caído, filtros, resultados y manejo de errores siguen funcionando según F-006/F-027.
 

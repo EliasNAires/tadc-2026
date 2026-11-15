@@ -30,6 +30,7 @@ import tacs.backend.application.command.CreateActivityCommand;
 import tacs.backend.application.command.UpdateActivityCommand;
 import tacs.backend.application.query.GetMyActivitiesQuery;
 import tacs.backend.application.query.SearchActivitiesQuery;
+import tacs.backend.application.telemetry.SearchMetrics;
 import tacs.backend.domain.DomainException;
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.ActivityParticipant;
@@ -121,6 +122,7 @@ public class ActivityService {
 			}
 			List<Activity> matches = activityRepository.findByCriteria(query.type(), query.location(), query.date());
 			span.setAttribute("plancast.search.result_count", matches.size());
+			SearchMetrics.completed();
 			return matches;
 		} catch (RuntimeException exception) {
 			boolean invalidQuery = exception instanceof DomainException failure

@@ -13,6 +13,7 @@ import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
 
 import org.bson.Document;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
@@ -22,6 +23,9 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
+import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.api.trace.StatusCode;
+import tacs.backend.application.telemetry.SearchMetrics;
 import tacs.backend.domain.model.Activity;
 import tacs.backend.domain.model.ActivityStatus;
 import tacs.backend.domain.model.BusinessTime;
@@ -39,6 +43,9 @@ public class MongoActivityRepository implements ActivityRepository {
 
 	private final SpringDataActivityMongoRepository springData;
 	private final MongoTemplate mongoTemplate;
+
+	@Value("${plancast.observability.demo-search-failure:false}")
+	private boolean demoSearchFailure;
 
 	public MongoActivityRepository(SpringDataActivityMongoRepository springData, MongoTemplate mongoTemplate) {
 		this.springData = springData;
@@ -115,7 +122,23 @@ public class MongoActivityRepository implements ActivityRepository {
 		}
 
 		query.with(Sort.by(Sort.Direction.ASC, "scheduledAt"));
-		return mongoTemplate.find(query, ActivityDocument.class).stream()
+		if (demoSearchFailure) {
+			var span = GlobalOpenTelemetry.getTracer("plancast.activities")
+				.spanBuilder("activities.search.injected_failure").startSpan();
+			span.setStatus(StatusCode.ERROR);
+			span.end();
+			throw new IllegalStateException("Controlled activity search failure");
+		}
+		long start = System.nanoTime();
+		boolean success = false;
+		List<ActivityDocument> documents;
+		try {
+			documents = mongoTemplate.find(query, ActivityDocument.class);
+			success = true;
+		} finally {
+			SearchMetrics.mongo(start, success);
+		}
+		return documents.stream()
 			.map(DocumentMapper::toDomain)
 			.toList();
 	}

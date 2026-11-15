@@ -207,6 +207,30 @@ El Compose local inicia la aplicación con observabilidad. Para probar el provee
 
 Para detener el entorno, ejecutar el mismo comando sustituyendo `up -d --build --wait` por `down`. Jaeger guarda hasta 10 000 trazas en memoria y las pierde al reiniciar. Prometheus conserva hasta siete días o 1 GB. Los volúmenes de MongoDB, Prometheus y Grafana se conservan al ejecutar `down`.
 
+### Prueba de carga de búsqueda
+
+Con el Compose local iniciado, crear una cuenta de prueba y configurar `SEARCH_EMAIL` y `SEARCH_PASSWORD` en el entorno. Ejecutar el script con k6 0.57.0. Usar el puerto local configurado para la SPA.
+
+```powershell
+$env:BASE_URL = "http://127.0.0.1:80"
+$env:SEARCH_DURATION = "60s"
+$env:SEARCH_VUS = "1"
+k6 run deploy/k6/activity-search.js
+$env:SEARCH_VUS = "10"
+k6 run deploy/k6/activity-search.js
+```
+
+La corrida inicial del 14/11/2026 usó Docker Desktop (24 CPU y 31,1 GiB disponibles), k6 dentro de la misma red de Compose y una colección de actividades vacía. Las dos corridas usaron página 0, tamaño 20, una pausa de 100 ms por iteración y el mismo usuario. Los p95 de Prometheus son estimaciones a partir de los buckets de los histogramas.
+
+- **1 VU, 19:44:15–19:45:16 ART.** k6 completó 536 búsquedas sin errores, con p95 de 16,83 ms. Las consultas del dashboard ejecutadas en Prometheus sobre los últimos 30 s a las 19:45:10 dieron 9,04 solicitudes/s y búsquedas/s, 0 % de errores, p95 HTTP de 9,86 ms y p95 Mongo de 4,79 ms.
+- **10 VU, 19:45:16–19:46:17 ART.** k6 completó 5610 búsquedas sin errores, con p95 de 9,22 ms. En la ventana equivalente consultada a las 19:46:10, se registraron 94,01 solicitudes/s y búsquedas/s, 0 % de errores, p95 HTTP de 4,86 ms y p95 Mongo de 4,76 ms.
+
+En estas condiciones aumentó el volumen sin observar degradación. La referencia corrió primero y sin calentamiento separado, por lo que el descenso de latencia podría reflejar calentamiento de la JVM o del entorno. Con una colección vacía tampoco se puede evaluar el costo del listado completo en Mongo y la paginación posterior en memoria. Para medir ese efecto, sembrar una colección representativa, estabilizar el tráfico antes de cada medición y comparar los mismos indicadores y spans al mover la paginación a Mongo.
+
+Para la demostración de error, configurar `PLANCAST_OBSERVABILITY_DEMO_SEARCH_FAILURE=true` y recrear la API local. Una búsqueda autenticada devuelve 500 y el span `activities.search.injected_failure` ubica el fallo antes de Mongo. Volver a `false` y recrear la API para recuperar el recorrido normal.
+
+En la prueba en Edge, Jaeger mostró la traza completa de éxito (`cc9134afd560627e26de6315844936d3`) y la de fallo controlado con dos intentos HTTP bajo la misma búsqueda (`e083f363f0dcc0e6c5ee243b5823dc91`). Los identificadores quedan como referencia de la corrida. Jaeger guarda las trazas en memoria, por lo que pueden vencer o perderse al reiniciar.
+
 ## Estado actual
 
 Documentación de diseño y esqueleto inicial de Spring Boot versionados. La aplicación se implementa feature por feature siguiendo los estados SDD y el orden del backlog.

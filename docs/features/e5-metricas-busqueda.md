@@ -2,7 +2,7 @@
 
 - **ID:** F-037
 - **Entrega:** 5
-- **Estado:** Ready
+- **Estado:** In Progress
 - **Casos de uso:** `MedirSolicitudesBusqueda`, `MedirBusquedasExitosas`, `MedirAccesoMongo` (TP5 US-2)
 - **ADR relacionados:** ADR-001, ADR-018, ADR-029, ADR-051
 
@@ -58,11 +58,11 @@ Los nombres siguientes son el contrato para F-038 según ADR-051. Todos los inst
 
 ## Criterios de aceptación
 
-- [ ] Los cuatro instrumentos llegan al Collector por OTLP y aparecen en Prometheus con nombres, unidades y atributos documentados.
+- [x] Los cuatro instrumentos llegan al Collector por OTLP y aparecen en Prometheus con nombres, unidades y atributos documentados.
 - [ ] Una búsqueda exitosa produce una solicitud, una duración HTTP, un éxito de negocio y una duración de acceso a datos; resultado vacío también.
 - [ ] Un 401 o fecha inválida produce observaciones HTTP fallidas sin sumar negocio ni duración del acceso de búsqueda a `activities`.
 - [ ] Un fallo en `find` registra duración Mongo fallida y HTTP fallido, sin incrementar éxitos de negocio.
-- [ ] Los dos histogramas tienen buckets utilizables para p95, con unidades coherentes de punta a punta.
+- [x] Los dos histogramas tienen buckets utilizables para p95, con unidades coherentes de punta a punta.
 - [ ] Tests inspeccionan los instrumentos manuales; una prueba real valida nombres/buckets después del exporter, sin duplicación ni atributos sensibles.
 
 ## Backend (Java 21 / Spring Boot)

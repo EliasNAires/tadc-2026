@@ -2,7 +2,7 @@
 
 - **ID:** F-038
 - **Entrega:** 5
-- **Estado:** Ready
+- **Estado:** In Progress
 - **Casos de uso:** `ConsultarRendimientoBusqueda` (TP5 US-2)
 - **ADR relacionados:** ADR-010, ADR-051
 
@@ -58,8 +58,8 @@ Distribución de accesos `find` de búsqueda medidos por F-037, incluidos errore
 
 ## Criterios de aceptación
 
-- [ ] Una instalación nueva de F-034 carga datasource y dashboard automáticamente, sin pasos manuales de edición.
-- [ ] Los cinco paneles usan las series efectivamente exportadas por F-037 y tienen unidad y significado visibles.
+- [x] Una instalación nueva de F-034 carga datasource y dashboard automáticamente, sin pasos manuales de edición.
+- [x] Los cinco paneles usan las series efectivamente exportadas por F-037 y tienen unidad y significado visibles.
 - [ ] Se pueden seleccionar los intervalos UTC anotados en las pruebas y comparar con una misma ventana de cálculo.
 - [ ] p95 se deriva de buckets preservando `le`; documentación explica que aproximadamente el 95 % de las observaciones está por debajo de ese valor, con aproximación según buckets.
 - [ ] Con tráfico 2xx y 4xx/5xx controlado, el porcentaje de fallos y los contadores se interpretan según F-037; sin tráfico o sin exporter el dashboard no presenta una falsa salud.

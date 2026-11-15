@@ -16,6 +16,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import tacs.backend.application.telemetry.SearchMetrics;
 
 /**
  * Asigna un {@code traceId} a cada request (MDC + header {@code X-Trace-Id}) y, al terminar,
@@ -42,9 +43,16 @@ public class AccessLogFilter extends OncePerRequestFilter {
 		MDC.put(TRACE_ID_KEY, traceId);
 		response.setHeader(TRACE_ID_HEADER, traceId);
 		long start = System.nanoTime();
+		boolean returned = false;
 		try {
 			filterChain.doFilter(request, response);
+			returned = true;
 		} finally {
+			if ("GET".equals(request.getMethod())
+				&& (request.getContextPath() + "/api/activities").equals(request.getRequestURI())) {
+				int status = response.getStatus();
+				SearchMetrics.http(start, returned && status >= 200 && status < 300);
+			}
 			if (!request.getRequestURI().startsWith("/actuator/")) {
 				long durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
 				log.info("{} {} -> {} ({} ms)", request.getMethod(), request.getRequestURI(), response.getStatus(), durationMs);
