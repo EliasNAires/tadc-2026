@@ -4,7 +4,7 @@
 - **Entrega:** 5
 - **Estado:** In Progress
 - **Casos de uso:** `CompararCargaBusqueda`, `DemostrarRecorridoFallido`, `FundamentarMejora` (TP5 US-1 y US-3)
-- **ADR relacionados:** ADR-010, ADR-018, ADR-025, ADR-028, ADR-047, ADR-051, ADR-052
+- **ADR relacionados:** ADR-010, ADR-018, ADR-025, ADR-028, ADR-047, ADR-057, ADR-058
 
 ## Descripción
 

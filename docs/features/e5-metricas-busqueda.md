@@ -4,7 +4,7 @@
 - **Entrega:** 5
 - **Estado:** In Progress
 - **Casos de uso:** `MedirSolicitudesBusqueda`, `MedirBusquedasExitosas`, `MedirAccesoMongo` (TP5 US-2)
-- **ADR relacionados:** ADR-001, ADR-018, ADR-029, ADR-051
+- **ADR relacionados:** ADR-001, ADR-018, ADR-029, ADR-057
 
 ## Descripción
 
@@ -25,7 +25,7 @@ Generar en el backend las cuatro métricas requeridas por TP5, p. 5, y enviarlas
 
 ## Contrato de telemetría
 
-Los nombres siguientes son el contrato para F-038 según ADR-051. Todos los instrumentos usan la API OTel y exportan al mismo SDK. No contar dos veces combinando series automáticas y manuales.
+Los nombres siguientes son el contrato para F-038 según ADR-057. Todos los instrumentos usan la API OTel y exportan al mismo SDK. No contar dos veces combinando series automáticas y manuales.
 
 ### HTTP: contador e histograma
 

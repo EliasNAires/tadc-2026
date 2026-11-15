@@ -4,7 +4,7 @@
 - **Entrega:** 5
 - **Estado:** In Progress
 - **Casos de uso:** `SeguirBusquedaCompleta` (HU-05; TP5 US-1)
-- **ADR relacionados:** ADR-006, ADR-010, ADR-023; FED-003, FED-029, FED-031, ADR-051
+- **ADR relacionados:** ADR-006, ADR-010, ADR-023; FED-003, FED-029, FED-031, ADR-057
 
 ## Descripción
 

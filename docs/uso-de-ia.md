@@ -56,3 +56,15 @@ La IA propuso alternativas y sus pros y contras; la elección final quedó siemp
 ## 6. Responsabilidad
 
 Todo lo entregado es responsabilidad del grupo: cada integrante debe poder explicar el diseño y el código, se haya generado con IA o no.
+
+## 7. Entrega 5 — Observabilidad
+
+> A completar a medida que se implemente. La consigna pide una descripción clara y honesta del uso (herramientas, de qué forma y para qué tareas) y del criterio con que se validaron los resultados, no una lista de prompts.
+
+| Tarea | Herramienta | Cómo se usó | Cómo lo validó el grupo |
+|-------|-------------|-------------|-------------------------|
+| Documentación de arquitectura y features de la entrega | Claude Code | Lectura de la consigna y del código del recorrido de búsqueda; borradores de ADR-051 a ADR-056 y de F-034 a F-039, con las decisiones abiertas como alternativas | Pendiente: revisión del grupo y cierre de ADR-052, ADR-053 y ADR-056 |
+| Configuración del Collector, Prometheus, Grafana y Jaeger | | | |
+| Instrumentación del backend y del front | | | |
+| Consultas PromQL del dashboard | | | |
+| Análisis de los resultados de carga | | | |

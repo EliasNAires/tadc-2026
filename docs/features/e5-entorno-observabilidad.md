@@ -4,7 +4,7 @@
 - **Entrega:** 5
 - **Estado:** Done
 - **Casos de uso:** `IniciarEntornoObservable`, `ConsultarTelemetria` (TP5, US-1 y US-2)
-- **ADR relacionados:** ADR-010, ADR-011, ADR-018, ADR-025, ADR-045, ADR-051
+- **ADR relacionados:** ADR-010, ADR-011, ADR-018, ADR-025, ADR-045, ADR-057
 
 ## Descripción
 
@@ -25,7 +25,7 @@ Extender el entorno local de PlanCast con OpenTelemetry Collector, Prometheus, G
 
 ## Decisiones de instrumentación
 
-Aplicar ADR-051:
+Aplicar ADR-057:
 
 1. Java agent de OpenTelemetry para HTTP/Mongo, API Java para instrumentos manuales y un único SDK provisto por el agente; SDK web para la interacción de búsqueda. Verificar compatibilidad con Java 21/Spring Boot 4.1.1 y el driver real. Si una instrumentación automática no funciona, documentar el reemplazo manual.
 2. OTLP HTTP/protobuf; API → `otel-collector:4318`; navegador → proxy Nginx del mismo origen `/otel/v1/traces` → Collector `/v1/traces`. El proxy solo existe en el Compose local, sin pasar por Spring Security. No enviar JWT de la aplicación al exportador.

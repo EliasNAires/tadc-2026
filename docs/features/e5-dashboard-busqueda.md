@@ -4,7 +4,7 @@
 - **Entrega:** 5
 - **Estado:** In Progress
 - **Casos de uso:** `ConsultarRendimientoBusqueda` (TP5 US-2)
-- **ADR relacionados:** ADR-010, ADR-051
+- **ADR relacionados:** ADR-010, ADR-057
 
 ## Descripción
 

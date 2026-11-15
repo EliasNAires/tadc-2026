@@ -469,7 +469,7 @@ El entorno local recibe trazas y métricas mediante OpenTelemetry Collector. Jae
 - **TP5 US-2:** métricas del backend, Collector, Prometheus y Grafana (F-034, F-037 y F-038).
 - **TP5 US-3:** dos cargas locales comparables, diagnóstico y propuesta de mejora (F-039).
 
-Decisiones en ADR-051 y ADR-052. Fuente: [consigna TP5](../sources/TP%20TACS%202026C2%20-%20TP5%20Observability.pdf).
+Decisiones en ADR-051, ADR-057 y ADR-058. Fuente: [consigna TP5](../sources/TP%20TACS%202026C2%20-%20TP5%20Observability.pdf).
 
 ## 8. Reglas de negocio relevantes
 

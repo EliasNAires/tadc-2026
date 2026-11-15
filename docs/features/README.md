@@ -153,7 +153,7 @@ Las seis están en **Done**. Los ADR que las bloqueaban quedaron cerrados (ADR-0
 
 Fuente: [`TP TACS 2026C2 - TP5 Observability.pdf`](../sources/TP%20TACS%202026C2%20-%20TP5%20Observability.pdf), pp. 3–7. Alcance obligatorio: búsqueda de actividades disponibles (HU-05), desde Explorar hasta Mongo y vuelta al navegador. La entrega es local; no requiere instrumentar todos los casos de uso ni desplegar herramientas en la nube.
 
-F-034 ya tiene el entorno local y la prueba inicial de señales. ADR-051 define la instrumentación, el transporte y el catálogo de señales. ADR-052 define los controles de fallo y demora para la demo local.
+F-034 ya tiene el entorno local y la prueba inicial de señales. ADR-057 define la instrumentación, el transporte y el catálogo de señales. ADR-058 define los controles de fallo y demora para la demo local.
 
 | # | ID | Por qué va acá |
 |---|-----|----------------|
@@ -175,7 +175,7 @@ F-034 ya tiene el entorno local y la prueba inicial de señales. ADR-051 define 
 
 #### Hallazgos del estado actual
 
-- `AccessLogFilter` genera UUID en MDC y `X-Trace-Id` (F-025); no implementa propagación W3C ni tracing distribuido. ADR-051 conserva su contrato y usa contexto OTel separado.
+- `AccessLogFilter` genera UUID en MDC y `X-Trace-Id` (F-025); no implementa propagación W3C ni tracing distribuido. ADR-057 conserva su contrato y usa contexto OTel separado.
 - `ActivityService.search` llama a `findByCriteria`; Mongo trae todas las coincidencias ordenadas y `PageResponse.of` pagina en memoria. Es una hipótesis para analizar rendimiento, no un diagnóstico ya demostrado ni una optimización incluida.
 - El frontend inspeccionado usa TanStack Query con caché/retry aunque F-027 figure Ready aquí. F-036 debe verificar la versión real y conciliar el estado antes de implementar; esta definición no certifica F-027 como Done.
 - `deploy/k6/health.js` y F-033 no cubren el recorrido de búsqueda del TP5; F-039 lo adapta sin depender del legacy.

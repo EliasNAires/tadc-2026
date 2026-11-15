@@ -4,7 +4,7 @@
 - **Entrega:** 5
 - **Estado:** In Progress
 - **Casos de uso:** `TrazarBusquedaBackend` (HU-05; TP5 US-1)
-- **ADR relacionados:** ADR-001, ADR-018, ADR-025, ADR-029, ADR-041, ADR-047, ADR-051
+- **ADR relacionados:** ADR-001, ADR-018, ADR-025, ADR-029, ADR-041, ADR-047, ADR-057
 
 ## Descripción
 
