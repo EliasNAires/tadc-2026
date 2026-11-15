@@ -34,7 +34,7 @@ El repositorio filtra estados y filtros opcionales, ordena por `scheduledAt` y d
 - [x] Una búsqueda con `traceparent` válido conserva el trace ID OTel entrante y su relación de parentesco; sin contexto crea una raíz, y un header inválido no rompe el request.
 - [x] Jaeger muestra span HTTP servidor, span manual `activities.search` y acceso a `activities` descendiente del span manual. Las consultas de autenticación no se atribuyen al negocio.
 - [x] La respuesta vacía es éxito; el span manual registra cero coincidencias y finaliza correctamente.
-- [ ] Un fallo Mongo marca el span de acceso y el span manual como error; HTTP conserva `500 INTERNAL_ERROR` sin filtrar detalles técnicos al cliente.
+- [x] Un fallo Mongo marca el span de acceso y el span manual como error; HTTP conserva `500 INTERNAL_ERROR` sin filtrar detalles técnicos al cliente.
 - [x] Un parámetro inválido conserva `400 INVALID_QUERY_PARAMETER`; si falla antes de entrar a `ActivityService.search`, no se inventan spans de negocio o Mongo.
 - [ ] Ningún span registra filtros libres, documentos, comandos Mongo con valores, contraseñas, JWT, email, identificadores personales ni URL con query string; sanitizar también atributos automáticos y mensajes de excepción.
 - [ ] Tests verifican parentesco, estado, atributos seguros y cierre de spans, además del contrato existente de F-006.
@@ -103,7 +103,7 @@ Sin escrituras ni cambios de esquema. Conservar filtros de F-006 y día de Bueno
 
 Usar la API OTel manual sobre SDK del agente, sin mezclar otro SDK/tracer. Verificar y documentar instrumentación efectiva de Servlet/Spring/Mongo con las versiones elegidas. En tests usar exportador en memoria o Collector de prueba; no usar Jaeger como única comprobación automatizada. El fallo controlado del acceso a datos se define y documenta en F-039, nunca mediante un endpoint público nuevo.
 
-Se verificaron en Jaeger el parentesco HTTP → negocio → Mongo, el conteo cero, los 400 por fecha y página inválidas, el 401 sin JWT y la ausencia del valor del filtro de prueba. Un header malformado devolvió 200. También se verificó una traza raíz sin contexto entrante. Quedan por verificar el fallo real de Mongo y la cobertura automatizada.
+Se verificaron en Jaeger el parentesco HTTP → negocio → Mongo, el conteo cero, los 400 por fecha y página inválidas, el 401 sin JWT y la ausencia del valor del filtro de prueba. Un header malformado devolvió 200. También se verificó una traza raíz sin contexto entrante. En el Compose aislado se verificó un rechazo real del comando find de activities mediante failCommand de MongoDB, con autenticación exitosa. La API devolvió 500 INTERNAL_ERROR, ambos spans quedaron en error y al desactivar el failpoint la búsqueda volvió a responder 200. Queda la cobertura automatizada.
 
 ## Trazabilidad
 

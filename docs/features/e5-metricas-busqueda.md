@@ -61,7 +61,7 @@ Los nombres siguientes son el contrato para F-038 según ADR-051. Todos los inst
 - [x] Los cuatro instrumentos llegan al Collector por OTLP y aparecen en Prometheus con nombres, unidades y atributos documentados.
 - [ ] Una búsqueda exitosa produce una solicitud, una duración HTTP, un éxito de negocio y una duración de acceso a datos; resultado vacío también.
 - [ ] Un 401 o fecha inválida produce observaciones HTTP fallidas sin sumar negocio ni duración del acceso de búsqueda a `activities`.
-- [ ] Un fallo en `find` registra duración Mongo fallida y HTTP fallido, sin incrementar éxitos de negocio.
+- [x] Un fallo en `find` registra duración Mongo fallida y HTTP fallido, sin incrementar éxitos de negocio.
 - [x] Los dos histogramas tienen buckets utilizables para p95, con unidades coherentes de punta a punta.
 - [ ] Tests inspeccionan los instrumentos manuales; una prueba real valida nombres/buckets después del exporter, sin duplicación ni atributos sensibles.
 
@@ -113,6 +113,8 @@ Sin nuevas colecciones; no persistir estos contadores en Mongo ni cambiar los de
 ## Notas técnicas
 
 Usar reloj monotónico para duraciones y scopes cerrados en excepción. El histograma automático de Mongo puede contener accesos ajenos a búsqueda: no usarlo sin filtro verificable. F-038 grafica exclusivamente las series específicas del catálogo.
+
+En el Compose aislado, un fallo de MongoDB acotado al find de activities incrementó en uno los contadores de HTTP fallido y de observaciones fallidas del histograma Mongo. El contador de búsquedas exitosas quedó en uno.
 
 ## Trazabilidad
 
