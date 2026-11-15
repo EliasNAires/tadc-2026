@@ -39,6 +39,14 @@ El repositorio filtra estados y filtros opcionales, ordena por `scheduledAt` y d
 - [ ] Ningún span registra filtros libres, documentos, comandos Mongo con valores, contraseñas, JWT, email, identificadores personales ni URL con query string; sanitizar también atributos automáticos y mensajes de excepción.
 - [ ] Tests verifican parentesco, estado, atributos seguros y cierre de spans, además del contrato existente de F-006.
 
+`ActivitySearchTelemetryTest` verifica, para el span manual `activities.search`:
+- estado `UNSET` en éxito y `ERROR` con `plancast.error.code` en 400 y en un fallo real de Mongo (failpoint `failCommand` sobre el `find` de `activities`);
+- que el span termina y no lleva eventos de excepción;
+- que no hay span de negocio con 401;
+- que ningún atributo tiene el texto de `location`, el email ni el JWT.
+
+El parentesco con los spans HTTP y Mongo no se puede probar ahí, porque esos spans los crea el agente, que no corre en los tests. Sigue verificado a mano en Jaeger. El saneamiento de atributos automáticos y mensajes de excepción lo hace el Collector (`attributes/redact`, `transform/sanitize_errors`) y tampoco tiene test automático.
+
 ## Backend (Java 21 / Spring Boot)
 
 - **Endpoints:** `GET /api/activities` existente. **Auth:** JWT sin cambios (ADR-040/041).

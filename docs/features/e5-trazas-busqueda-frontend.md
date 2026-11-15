@@ -28,12 +28,55 @@ Instrumentar la búsqueda de Explorar en `tadc-2026-frontend` para que Jaeger mu
 
 - [x] Una búsqueda que llega a red muestra en Jaeger un árbol coherente: `plancast-web` / `activities.search.ui` → HTTP cliente → HTTP servidor `plancast-api` → `activities.search` → Mongo.
 - [ ] El span UI comienza al aplicar la búsqueda y termina cuando la respuesta nueva está procesada, aunque se muestren datos anteriores por `keepPreviousData`.
-- [ ] Un resultado servido completamente desde caché puede terminar un span UI con `plancast.search.source=cache`, sin inventar HTTP/backend/Mongo. La demostración completa usa una query sin caché o un refetch comprobado.
+- [x] Un resultado servido completamente desde caché puede terminar un span UI con `plancast.search.source=cache`, sin inventar HTTP/backend/Mongo. La demostración completa usa una query sin caché o un refetch comprobado.
 - [x] Los reintentos existentes son intentos HTTP distintos bajo la misma operación UI; no se duplican spans cliente por interceptores e instrumentación automática simultánea.
-- [ ] Un refetch de fondo sin interacción tiene operación propia; dos búsquedas simultáneas conservan contextos separados. Una cancelación finaliza su span y no se registra como error servidor.
+- [x] Un refetch de fondo sin interacción tiene operación propia; dos búsquedas simultáneas conservan contextos separados. Una cancelación finaliza su span y no se registra como error servidor.
 - [x] Un error definitivo de búsqueda marca el span UI como error con código seguro; se puede localizar el fallo dentro de la misma traza de backend cuando lo hubo.
-- [ ] No se propagan headers a terceros ni se instrumenta la propia exportación `/otel/**`; JWT, filtros libres, query strings y datos personales quedan fuera de la telemetría.
-- [ ] Con telemetría deshabilitada o Collector caído, filtros, resultados y manejo de errores siguen funcionando según F-006/F-027.
+- [x] No se propagan headers a terceros ni se instrumenta la propia exportación `/otel/**`; JWT, filtros libres, query strings y datos personales quedan fuera de la telemetría.
+- [x] Con telemetría deshabilitada o Collector caído, filtros, resultados y manejo de errores siguen funcionando según F-006/F-027.
+
+### Verificación (15/11/2026)
+
+**Tests automáticos** (`src/lib/activitySearchTelemetry.test.ts`, 11 casos, sin Collector): reemplazan el exportador OTLP por uno en memoria y cubren:
+- telemetría deshabilitada;
+- API en otro origen, sin `traceparent`;
+- búsqueda exitosa, con el intento HTTP como hijo y el `traceparent` del intento;
+- Collector caído;
+- error 500;
+- cancelación de axios y de React Query;
+- dos búsquedas simultáneas, cada una con su traza;
+- refetch con interacción propia;
+- caché;
+- atributos sin filtros, query string ni token.
+
+**Corrección:** el test de cancelación de React Query encontró que el span de interacción nunca terminaba. React Query restaura el estado anterior sin pasar por `success` ni `error`. Ahora el span termina cuando la query deja de buscar (`fetchStatus === 'idle'`).
+
+**Entorno local con Chrome:**
+- Las búsquedas inicial, por tipo y por ubicación generaron cada una una sola traza: `activities.search.ui` → `GET /api/activities` (web) → `GET /api/activities` (API) → `activities.search` → `find plancast.activities`.
+- Volver a un filtro ya consultado generó solo `activities.search.ui` con `plancast.search.source=cache`.
+- Con el Collector detenido, la búsqueda respondió 200 y la pantalla mostró el resultado; `/otel/v1/traces` respondió 502 sin afectar la UI.
+- Ninguna traza contiene el texto de ubicación buscado ni la query string.
+
+**No se reprodujo en el navegador**, porque contra la API local las respuestas tardan milisegundos: la cancelación por cambio de filtro en vuelo y dos búsquedas simultáneas. Los cubren los tests. La prueba manual de abajo los reproduce con la red ralentizada.
+
+### Prueba manual (GUI)
+
+Con el entorno local arriba (`README.md` § Observabilidad local) y un usuario logueado, en Explorar (`http://127.0.0.1/`):
+
+1. **Recorrido completo:** elegir un tipo que no se haya buscado. En Jaeger (`http://127.0.0.1:16686`), servicio `plancast-web`, la traza más reciente tiene `activities.search.ui` como raíz y debajo HTTP web, HTTP API, `activities.search` y `find plancast.activities`.
+2. **Caché:** volver a un tipo ya buscado. En Jaeger aparece una traza con solo `activities.search.ui` y `plancast.search.source=cache`.
+3. **Búsquedas superpuestas:** en DevTools → Network, poner *3G* (antes "Slow 3G"; DevTools tiene que quedar abierto). Elegir un tipo y, antes de que llegue la respuesta, elegir otro. En Jaeger aparecen dos trazas separadas, cada una completa y sin error. Volver a *No throttling*.
+   - Cambiar de filtro **no cancela** la request anterior: el `queryFn` no pasa a axios la señal de React Query, así que las dos terminan. La cancelación de React Query (`cancelQueries`) la cubre el test automático.
+   - Verificado el 15/11/2026: trazas `59e63659…` y `9be2bcba…`, ~2 s cada una, 7 spans, sin error.
+4. **Collector caído:** `docker compose --env-file deploy/.env -f deploy/compose.local.yml stop otel-collector`, buscar, y comprobar que los resultados se muestran y que en Network `/otel/v1/traces` da 502. Después, `start otel-collector`.
+5. **Datos sensibles:** buscar por una ubicación inventada. En Jaeger, ningún span ni tag contiene ese texto.
+
+**Resultado de la prueba manual (15/11/2026, Chrome):** los cinco pasos pasaron.
+- Paso 1: traza `6baec4c7…`, 7 spans, del navegador a Mongo.
+- Paso 2: span de caché `2c4712e8…`, más una recarga de fondo con traza propia `f502377b…`, porque los datos ya eran viejos para React Query.
+- Paso 3: dos trazas separadas, sin error. Con 3G, la API tardó ~7 ms de 2,04 s: el resto fue red.
+- Paso 4: con el Collector detenido, la búsqueda respondió 200 y `/otel/v1/traces` dio 502. La traza de esa búsqueda se pierde, como se espera.
+- Paso 5: el buscador de la traza `ed9bdb45…` da 0 coincidencias para el texto de ubicación y 1 para `location.present`.
 
 ## Backend (Java 21 / Spring Boot)
 

@@ -59,11 +59,19 @@ Los nombres siguientes son el contrato para F-038 según ADR-057. Todos los inst
 ## Criterios de aceptación
 
 - [x] Los cuatro instrumentos llegan al Collector por OTLP y aparecen en Prometheus con nombres, unidades y atributos documentados.
-- [ ] Una búsqueda exitosa produce una solicitud, una duración HTTP, un éxito de negocio y una duración de acceso a datos; resultado vacío también.
-- [ ] Un 401 o fecha inválida produce observaciones HTTP fallidas sin sumar negocio ni duración del acceso de búsqueda a `activities`.
+- [x] Una búsqueda exitosa produce una solicitud, una duración HTTP, un éxito de negocio y una duración de acceso a datos; resultado vacío también.
+- [x] Un 401 o fecha inválida produce observaciones HTTP fallidas sin sumar negocio ni duración del acceso de búsqueda a `activities`.
 - [x] Un fallo en `find` registra duración Mongo fallida y HTTP fallido, sin incrementar éxitos de negocio.
 - [x] Los dos histogramas tienen buckets utilizables para p95, con unidades coherentes de punta a punta.
 - [ ] Tests inspeccionan los instrumentos manuales; una prueba real valida nombres/buckets después del exporter, sin duplicación ni atributos sensibles.
+
+`ActivitySearchTelemetryTest` cubre la primera parte con un SDK en memoria en lugar del agente:
+- incrementos exactos de los cuatro instrumentos para 200 (resultado vacío), 400 por página y por fecha inválidas, 401 sin JWT y un fallo real de Mongo;
+- ningún atributo con el texto de `location`, el email ni el JWT.
+
+El fallo real se provoca con el failpoint `failCommand` de MongoDB, limitado al `find` de `activities` para que la autenticación siga andando. Para eso, el Mongo de Testcontainers arranca con `enableTestCommands`.
+
+`SearchMetrics` pide los instrumentos a `GlobalOpenTelemetry` en cada registro, en lugar de guardarlos al cargar la clase, para que el SDK de los tests no dependa del orden de ejecución. Falta la segunda parte: validar nombres y buckets en `/metrics` del Collector.
 
 ## Backend (Java 21 / Spring Boot)
 

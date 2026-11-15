@@ -8,38 +8,46 @@ import io.opentelemetry.api.metrics.DoubleHistogram;
 import io.opentelemetry.api.metrics.LongCounter;
 import io.opentelemetry.api.metrics.Meter;
 
+/**
+ * Instrumentos de la búsqueda (F-037). Se piden al {@link GlobalOpenTelemetry} vigente en cada
+ * registro, no al cargar la clase: el SDK devuelve el mismo instrumento por nombre, y así los tests
+ * pueden instalar un SDK en memoria aunque otra búsqueda haya corrido antes con el no-op.
+ */
 public final class SearchMetrics {
-	private static final Meter METER = GlobalOpenTelemetry.getMeter("plancast.activities");
 	private static final String OPERATION = "activities.search";
+	private static final List<Double> BUCKETS = List.of(.005, .01, .025, .05, .1, .25, .5, 1., 2.5, 5., 10.);
 
 	private SearchMetrics() {}
 
+	private static Meter meter() {
+		return GlobalOpenTelemetry.getMeter("plancast.activities");
+	}
+
 	private static DoubleHistogram histogram(String name) {
-		return METER.histogramBuilder(name).setUnit("s")
-			.setExplicitBucketBoundariesAdvice(List.of(.005, .01, .025, .05, .1, .25, .5, 1., 2.5, 5., 10.))
+		return meter().histogramBuilder(name).setUnit("s")
+			.setExplicitBucketBoundariesAdvice(BUCKETS)
 			.build();
 	}
 
-	private static final LongCounter REQUESTS =
-		METER.counterBuilder("plancast.search.http.requests").setUnit("{request}").build();
-	private static final LongCounter COMPLETED =
-		METER.counterBuilder("plancast.search.completed").setUnit("{search}").build();
-	private static final DoubleHistogram HTTP = histogram("plancast.search.http.duration");
-	private static final DoubleHistogram DB = histogram("plancast.search.db.duration");
+	private static LongCounter counter(String name, String unit) {
+		return meter().counterBuilder(name).setUnit(unit).build();
+	}
 
 	public static void completed() {
-		COMPLETED.add(1, Attributes.builder().put("operation", OPERATION).build());
+		counter("plancast.search.completed", "{search}")
+			.add(1, Attributes.builder().put("operation", OPERATION).build());
 	}
 
 	public static void http(long start, boolean success) {
 		var attributes = Attributes.builder().put("operation", OPERATION).put("method", "GET")
 			.put("route", "/api/activities").put("outcome", success ? "success" : "failure").build();
-		REQUESTS.add(1, attributes);
-		HTTP.record((System.nanoTime() - start) / 1e9, attributes);
+		counter("plancast.search.http.requests", "{request}").add(1, attributes);
+		histogram("plancast.search.http.duration").record((System.nanoTime() - start) / 1e9, attributes);
 	}
 
 	public static void mongo(long start, boolean success) {
-		DB.record((System.nanoTime() - start) / 1e9, Attributes.builder().put("operation", OPERATION)
+		histogram("plancast.search.db.duration").record((System.nanoTime() - start) / 1e9, Attributes.builder()
+			.put("operation", OPERATION)
 			.put("collection", "activities").put("db_operation", "find")
 			.put("outcome", success ? "success" : "failure").build());
 	}
