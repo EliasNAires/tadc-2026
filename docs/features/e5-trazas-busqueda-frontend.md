@@ -27,7 +27,9 @@ Instrumentar la búsqueda de Explorar en `tadc-2026-frontend` para que Jaeger mu
 ## Criterios de aceptación
 
 - [x] Una búsqueda que llega a red muestra en Jaeger un árbol coherente: `plancast-web` / `activities.search.ui` → HTTP cliente → HTTP servidor `plancast-api` → `activities.search` → Mongo.
-- [ ] El span UI comienza al aplicar la búsqueda y termina cuando la respuesta nueva está procesada, aunque se muestren datos anteriores por `keepPreviousData`.
+- [x] El span UI comienza al aplicar la búsqueda y termina cuando la respuesta nueva está procesada, aunque se muestren datos anteriores por `keepPreviousData`.
+  - Lo cubre el test `keepPreviousData` de `activitySearchTelemetry.test.ts`, con un `QueryObserver` real. Mientras la búsqueda nueva está en vuelo, se muestran los datos anteriores y su span sigue abierto. Cierra recién cuando llega su respuesta.
+  - Con una mutación que cierra el span apenas se crea, el test falla.
 - [x] Un resultado servido completamente desde caché puede terminar un span UI con `plancast.search.source=cache`, sin inventar HTTP/backend/Mongo. La demostración completa usa una query sin caché o un refetch comprobado.
 - [x] Los reintentos existentes son intentos HTTP distintos bajo la misma operación UI; no se duplican spans cliente por interceptores e instrumentación automática simultánea.
 - [x] Un refetch de fondo sin interacción tiene operación propia; dos búsquedas simultáneas conservan contextos separados. Una cancelación finaliza su span y no se registra como error servidor.

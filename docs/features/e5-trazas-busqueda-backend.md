@@ -36,7 +36,10 @@ El repositorio filtra estados y filtros opcionales, ordena por `scheduledAt` y d
 - [x] La respuesta vacía es éxito; el span manual registra cero coincidencias y finaliza correctamente.
 - [x] Un fallo Mongo marca el span de acceso y el span manual como error; HTTP conserva `500 INTERNAL_ERROR` sin filtrar detalles técnicos al cliente.
 - [x] Un parámetro inválido conserva `400 INVALID_QUERY_PARAMETER`; si falla antes de entrar a `ActivityService.search`, no se inventan spans de negocio o Mongo.
-- [ ] Ningún span registra filtros libres, documentos, comandos Mongo con valores, contraseñas, JWT, email, identificadores personales ni URL con query string; sanitizar también atributos automáticos y mensajes de excepción.
+- [x] Ningún span registra filtros libres, documentos, comandos Mongo con valores, contraseñas, JWT, email, identificadores personales ni URL con query string; sanitizar también atributos automáticos y mensajes de excepción.
+  - Verificado a mano el 15/11/2026 con el stack local y el agente. Se revisaron 136 spans de `plancast-api` y las trazas de `plancast-web` en la API de Jaeger, después de búsquedas con 200, 400 y 401 y con un texto de ubicación conocido.
+  - No aparecen el texto buscado, el email, el JWT ni la query string. Los spans de Mongo llevan colección y operación, sin el comando, porque el Collector borra `db.statement` y `db.query.text`.
+  - El span manual lo cubre además `ActivitySearchTelemetryTest`. El saneamiento del Collector no tiene test automático.
 - [ ] Tests verifican parentesco, estado, atributos seguros y cierre de spans, además del contrato existente de F-006.
 
 `ActivitySearchTelemetryTest` verifica, para el span manual `activities.search`:

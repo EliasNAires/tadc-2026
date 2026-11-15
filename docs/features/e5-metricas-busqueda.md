@@ -2,7 +2,7 @@
 
 - **ID:** F-037
 - **Entrega:** 5
-- **Estado:** In Progress
+- **Estado:** Done
 - **Casos de uso:** `MedirSolicitudesBusqueda`, `MedirBusquedasExitosas`, `MedirAccesoMongo` (TP5 US-2)
 - **ADR relacionados:** ADR-001, ADR-018, ADR-029, ADR-057
 
