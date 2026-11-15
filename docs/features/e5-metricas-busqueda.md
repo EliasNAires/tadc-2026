@@ -63,15 +63,23 @@ Los nombres siguientes son el contrato para F-038 según ADR-057. Todos los inst
 - [x] Un 401 o fecha inválida produce observaciones HTTP fallidas sin sumar negocio ni duración del acceso de búsqueda a `activities`.
 - [x] Un fallo en `find` registra duración Mongo fallida y HTTP fallido, sin incrementar éxitos de negocio.
 - [x] Los dos histogramas tienen buckets utilizables para p95, con unidades coherentes de punta a punta.
-- [ ] Tests inspeccionan los instrumentos manuales; una prueba real valida nombres/buckets después del exporter, sin duplicación ni atributos sensibles.
+- [x] Tests inspeccionan los instrumentos manuales; una prueba real valida nombres/buckets después del exporter, sin duplicación ni atributos sensibles.
 
 `ActivitySearchTelemetryTest` cubre la primera parte con un SDK en memoria en lugar del agente:
-- incrementos exactos de los cuatro instrumentos para 200 (resultado vacío), 400 por página y por fecha inválidas, 401 sin JWT y un fallo real de Mongo;
+- incrementos exactos de los cuatro instrumentos para 200 (con resultado vacío y con una coincidencia), 400 por página y por fecha inválidas, 401 sin JWT y un fallo real de Mongo;
 - ningún atributo con el texto de `location`, el email ni el JWT.
 
 El fallo real se provoca con el failpoint `failCommand` de MongoDB, limitado al `find` de `activities` para que la autenticación siga andando. Para eso, el Mongo de Testcontainers arranca con `enableTestCommands`.
 
-`SearchMetrics` pide los instrumentos a `GlobalOpenTelemetry` en cada registro, en lugar de guardarlos al cargar la clase, para que el SDK de los tests no dependa del orden de ejecución. Falta la segunda parte: validar nombres y buckets en `/metrics` del Collector.
+`SearchMetrics` crea los instrumentos una vez por cada `GlobalOpenTelemetry` vigente: con el agente, una sola vez. Así el SDK de los tests no depende del orden de ejecución, y cada request no pasa por el lock del registro de instrumentos del SDK. Pedirlos en cada registro costaba ~5 µs por búsqueda con 1 hilo y ~20 µs con 16; cacheados, ~0,6 y ~3 µs.
+
+La segunda parte se verificó a mano el 15/11/2026 con el stack local y el agente, consultando la API de Prometheus después de cuatro búsquedas (200, 200, 400 y 401):
+- los nombres tienen un solo sufijo (`plancast_search_http_requests_total`, `plancast_search_completed_total`, `plancast_search_http_duration_seconds_*`, `plancast_search_db_duration_seconds_*`);
+- los buckets son los del código (0,005 a 10 s más `+Inf`);
+- los labels son solo `operation`, `method`, `route` y `outcome`;
+- los contadores dieron exactos: 2 exitosas, 2 fallidas y 2 búsquedas completadas.
+
+No hay test automático de esta parte, porque necesita el agente y el Collector.
 
 ## Backend (Java 21 / Spring Boot)
 

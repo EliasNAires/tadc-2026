@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -102,6 +104,28 @@ class ActivitySearchTelemetryTest {
 		assertThat(search.getStatus().getStatusCode()).isEqualTo(StatusCode.UNSET);
 		assertThat(search.getAttributes().get(AttributeKey.booleanKey("plancast.filter.location.present"))).isTrue();
 		assertThat(search.getAttributes().get(AttributeKey.longKey("plancast.search.result_count"))).isZero();
+		assertNoSensitiveValues(data, session);
+	}
+
+	@Test
+	void busquedaConResultados_sumaIgualQueLaVaciaYCuentaCoincidencias() throws Exception {
+		Session session = signup();
+		createActivity(session.token(), SECRET_LOCATION);
+
+		mockMvc.perform(get("/api/activities").param("location", SECRET_LOCATION)
+				.header("Authorization", "Bearer " + session.token()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items.length()").value(1));
+
+		List<MetricData> data = collect();
+		assertThat(counter(data, "plancast.search.http.requests", "success")).isEqualTo(1);
+		assertThat(histogramCount(data, "plancast.search.http.duration", "success")).isEqualTo(1);
+		assertThat(counter(data, "plancast.search.completed", null)).isEqualTo(1);
+		assertThat(histogramCount(data, "plancast.search.db.duration", "success")).isEqualTo(1);
+
+		SpanData search = onlySearchSpan();
+		assertThat(search.getStatus().getStatusCode()).isEqualTo(StatusCode.UNSET);
+		assertThat(search.getAttributes().get(AttributeKey.longKey("plancast.search.result_count"))).isEqualTo(1);
 		assertNoSensitiveValues(data, session);
 	}
 
@@ -230,6 +254,38 @@ class ActivitySearchTelemetryTest {
 				.doesNotContain(session.email())
 				.doesNotContain(session.token());
 		}
+	}
+
+	private void createActivity(String token, String location) throws Exception {
+		mockMvc.perform(post("/api/activities")
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "title": "Telemetria %s",
+					  "description": "desc",
+					  "activityType": "AIRE_LIBRE",
+					  "locationName": "%s",
+					  "latitude": -34.60,
+					  "longitude": -58.38,
+					  "scheduledAt": "%s",
+					  "minParticipants": 1,
+					  "maxParticipants": 10,
+					  "warningAnticipation": "PT24H",
+					  "joinClosesHoursBefore": 24,
+					  "leaveClosesHoursBefore": 24,
+					  "votingClosesHoursBefore": 12,
+					  "requiredQuorum": 1,
+					  "maxRainProbability": 40,
+					  "minTemperature": 10,
+					  "maxTemperature": 35,
+					  "maxWindSpeed": 40,
+					  "maxDaysAfter": 7,
+					  "allowedFrom": "09:00:00",
+					  "allowedTo": "20:00:00"
+					}
+					""".formatted(UUID.randomUUID(), location, Instant.now().plus(7, ChronoUnit.DAYS))))
+			.andExpect(status().isCreated());
 	}
 
 	private Session signup() throws Exception {

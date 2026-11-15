@@ -57,7 +57,7 @@ Instrumentar la búsqueda de Explorar en `tadc-2026-frontend` para que Jaeger mu
 - Con el Collector detenido, la búsqueda respondió 200 y la pantalla mostró el resultado; `/otel/v1/traces` respondió 502 sin afectar la UI.
 - Ninguna traza contiene el texto de ubicación buscado ni la query string.
 
-**No se reprodujo en el navegador**, porque contra la API local las respuestas tardan milisegundos: la cancelación por cambio de filtro en vuelo y dos búsquedas simultáneas. Los cubren los tests. La prueba manual de abajo los reproduce con la red ralentizada.
+**Sin red ralentizada no se reproducen en el navegador**, porque contra la API local las respuestas tardan milisegundos: la cancelación por cambio de filtro en vuelo y dos búsquedas simultáneas. Los cubren los tests (`Explorar_cambioEnVuelo` y los de cancelación de `activitySearchTelemetry.test.ts`). La prueba manual de abajo los reproduce con la red ralentizada.
 
 ### Prueba manual (GUI)
 
@@ -65,9 +65,10 @@ Con el entorno local arriba (`README.md` § Observabilidad local) y un usuario l
 
 1. **Recorrido completo:** elegir un tipo que no se haya buscado. En Jaeger (`http://127.0.0.1:16686`), servicio `plancast-web`, la traza más reciente tiene `activities.search.ui` como raíz y debajo HTTP web, HTTP API, `activities.search` y `find plancast.activities`.
 2. **Caché:** volver a un tipo ya buscado. En Jaeger aparece una traza con solo `activities.search.ui` y `plancast.search.source=cache`.
-3. **Búsquedas superpuestas:** en DevTools → Network, poner *3G* (antes "Slow 3G"; DevTools tiene que quedar abierto). Elegir un tipo y, antes de que llegue la respuesta, elegir otro. En Jaeger aparecen dos trazas separadas, cada una completa y sin error. Volver a *No throttling*.
-   - Cambiar de filtro **no cancela** la request anterior: el `queryFn` no pasa a axios la señal de React Query, así que las dos terminan. La cancelación de React Query (`cancelQueries`) la cubre el test automático.
-   - Verificado el 15/11/2026: trazas `59e63659…` y `9be2bcba…`, ~2 s cada una, 7 spans, sin error.
+3. **Cambio de filtro en vuelo:** en DevTools → Network, poner *3G* (antes "Slow 3G"; DevTools tiene que quedar abierto). Elegir un tipo y, antes de que llegue la respuesta, elegir otro. En Network la primera request aparece como *(canceled)*. En Jaeger, la interacción de la primera termina sin error y la segunda tiene su propia traza completa. Volver a *No throttling*.
+   - Desde el 15/11/2026, el `queryFn` pasa a axios la señal de React Query, así que la búsqueda que queda sin uso se aborta (test `Explorar_cambioEnVuelo`).
+   - Antes de ese cambio, la prueba del 15/11 mostró las dos requests completas: trazas `59e63659…` y `9be2bcba…`, ~2 s cada una, 7 spans, sin error.
+   - Repetido con la imagen nueva el 15/11/2026: la request de Techada se abortó a los ~360 ms, sin respuesta. Su traza `2480284e…` cierra `activities.search.ui` sin error y el intento HTTP sin status; los spans de la API están porque la request ya había llegado al servidor. La de Mixta (`03b43d6c…`) terminó con 200 en ~2 s.
 4. **Collector caído:** `docker compose --env-file deploy/.env -f deploy/compose.local.yml stop otel-collector`, buscar, y comprobar que los resultados se muestran y que en Network `/otel/v1/traces` da 502. Después, `start otel-collector`.
 5. **Datos sensibles:** buscar por una ubicación inventada. En Jaeger, ningún span ni tag contiene ese texto.
 
