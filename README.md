@@ -195,7 +195,7 @@ docker compose --env-file deploy/.env -f deploy/compose.local.yml up -d --build 
 ```
 
 - SPA en `http://127.0.0.1:80` (`FRONTEND_PORT`).
-- Grafana en `http://127.0.0.1:3000` (`GRAFANA_PORT`). El primer ingreso usa `admin` / `admin`.
+- Grafana en `http://127.0.0.1:3000` (`GRAFANA_PORT`). Credenciales locales de desarrollo: `admin` / `admin`. Grafana ofrece cambiarlas en el primer ingreso; **conviene omitir ese paso**. Los usuarios y contraseñas viven en el volumen `grafana_data`, que no se versiona, así que una contraseña distinta sólo existiría en esa máquina y rompería la reproducción del entorno en otra. Lo que sí está versionado, y es lo que importa, es el datasource y el dashboard provisionados desde `deploy/observability/grafana/`. El entorno no se expone fuera de `127.0.0.1`.
 - Jaeger en `http://127.0.0.1:16686` (`JAEGER_PORT`).
 - Prometheus en `http://127.0.0.1:9090` (`PROMETHEUS_PORT`).
 
