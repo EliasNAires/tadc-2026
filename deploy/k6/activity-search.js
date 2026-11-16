@@ -6,12 +6,28 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1|nginx)(:\d+)?$/.test(base)) {
   throw new Error('BASE_URL debe apuntar al entorno local')
 }
 
+// F-039: calentamiento separado de la ventana medida. La JVM compila en caliente y el
+// primer pedido llega a ser 10x mas lento, asi que los primeros 30 s se excluyen del
+// analisis en lugar de promediarse con el resto.
+const WARMUP = __ENV.SEARCH_WARMUP || '30s'
+const DURATION = __ENV.SEARCH_DURATION || '3m'
+const VUS = Number(__ENV.SEARCH_VUS || '1')
+const SCENARIO = __ENV.SEARCH_SCENARIO || `vus-${VUS}`
+
 export const options = {
   scenarios: {
+    warmup: {
+      executor: 'constant-vus',
+      vus: VUS,
+      duration: WARMUP,
+      tags: { fase: 'calentamiento' },
+    },
     search: {
       executor: 'constant-vus',
-      vus: Number(__ENV.SEARCH_VUS || '1'),
-      duration: __ENV.SEARCH_DURATION || '3m',
+      vus: VUS,
+      duration: DURATION,
+      startTime: WARMUP,
+      tags: { fase: 'medicion' },
     },
   },
   thresholds: { checks: ['rate==1'] },
@@ -38,4 +54,36 @@ export default function ({ token }) {
     'búsqueda devuelve una página': (r) => r.status === 200 && Array.isArray(r.json('items')),
   })
   sleep(0.1)
+}
+
+// Las ventanas en UTC son lo que despues permite recortar el dashboard al intervalo exacto
+// de cada escenario. Sin eso, comparar las dos corridas es adivinar.
+export function handleSummary(data) {
+  const fin = new Date()
+  const medicionDesde = new Date(fin.getTime() - duracionMs(DURATION))
+  const resumen = [
+    '',
+    `Escenario            ${SCENARIO}`,
+    `VUs                  ${VUS}`,
+    `Calentamiento        ${WARMUP} (excluido del analisis)`,
+    `Ventana medida       ${DURATION}`,
+    `Medicion desde (UTC) ${medicionDesde.toISOString()}`,
+    `Medicion hasta (UTC) ${fin.toISOString()}`,
+    `Iteraciones          ${data.metrics.iterations ? data.metrics.iterations.values.count : 0}`,
+    `Checks OK            ${data.metrics.checks ? (data.metrics.checks.values.rate * 100).toFixed(1) + '%' : 'sin datos'}`,
+    `Duracion p(95)       ${data.metrics.http_req_duration.values['p(95)'].toFixed(0)} ms`,
+    `Duracion maxima      ${data.metrics.http_req_duration.values.max.toFixed(0)} ms`,
+    '',
+  ].join('\n')
+
+  return {
+    stdout: resumen,
+    [`k6-busqueda-${SCENARIO}.json`]: JSON.stringify(data, null, 2),
+  }
+}
+
+function duracionMs(texto) {
+  const match = /^(\d+)(s|m)$/.exec(texto)
+  if (!match) return 0
+  return Number(match[1]) * (match[2] === 'm' ? 60000 : 1000)
 }
