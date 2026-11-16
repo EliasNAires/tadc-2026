@@ -1,0 +1,697 @@
+{
+    "data": [
+        {
+            "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+            "spans": [
+                {
+                    "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                    "spanID": "5caff7da3b1d32d6",
+                    "operationName": "GET /api/activities",
+                    "references": [
+                        {
+                            "refType": "CHILD_OF",
+                            "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                            "spanID": "39667aab510720b8"
+                        }
+                    ],
+                    "startTime": 1794807688061000,
+                    "duration": 87000,
+                    "tags": [
+                        {
+                            "key": "http.request.method",
+                            "type": "string",
+                            "value": "GET"
+                        },
+                        {
+                            "key": "http.response.status_code",
+                            "type": "int64",
+                            "value": 200
+                        },
+                        {
+                            "key": "internal.span.format",
+                            "type": "string",
+                            "value": "otlp"
+                        },
+                        {
+                            "key": "otel.scope.name",
+                            "type": "string",
+                            "value": "plancast.activities"
+                        },
+                        {
+                            "key": "span.kind",
+                            "type": "string",
+                            "value": "client"
+                        },
+                        {
+                            "key": "url.path",
+                            "type": "string",
+                            "value": "/api/activities"
+                        }
+                    ],
+                    "logs": [],
+                    "processID": "p1",
+                    "warnings": null
+                },
+                {
+                    "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                    "spanID": "6d267439a6d1e6dc",
+                    "operationName": "SpringDataUserMongoRepository.findById",
+                    "references": [
+                        {
+                            "refType": "CHILD_OF",
+                            "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                            "spanID": "152c861a8a1c7930"
+                        }
+                    ],
+                    "startTime": 1794807688074561,
+                    "duration": 3395,
+                    "tags": [
+                        {
+                            "key": "code.function",
+                            "type": "string",
+                            "value": "findById"
+                        },
+                        {
+                            "key": "code.namespace",
+                            "type": "string",
+                            "value": "tacs.backend.infrastructure.persistence.mongodb.SpringDataUserMongoRepository"
+                        },
+                        {
+                            "key": "internal.span.format",
+                            "type": "string",
+                            "value": "otlp"
+                        },
+                        {
+                            "key": "otel.scope.name",
+                            "type": "string",
+                            "value": "io.opentelemetry.spring-data-1.8"
+                        },
+                        {
+                            "key": "otel.scope.version",
+                            "type": "string",
+                            "value": "2.26.1-alpha"
+                        },
+                        {
+                            "key": "span.kind",
+                            "type": "string",
+                            "value": "internal"
+                        },
+                        {
+                            "key": "thread.id",
+                            "type": "int64",
+                            "value": 63
+                        },
+                        {
+                            "key": "thread.name",
+                            "type": "string",
+                            "value": "http-nio-8080-exec-8"
+                        }
+                    ],
+                    "logs": [],
+                    "processID": "p2",
+                    "warnings": null
+                },
+                {
+                    "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                    "spanID": "152c861a8a1c7930",
+                    "operationName": "GET /api/activities",
+                    "references": [
+                        {
+                            "refType": "CHILD_OF",
+                            "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                            "spanID": "5caff7da3b1d32d6"
+                        }
+                    ],
+                    "startTime": 1794807688072900,
+                    "duration": 73670,
+                    "tags": [
+                        {
+                            "key": "client.address",
+                            "type": "string",
+                            "value": "172.18.0.1"
+                        },
+                        {
+                            "key": "http.request.method",
+                            "type": "string",
+                            "value": "GET"
+                        },
+                        {
+                            "key": "http.response.status_code",
+                            "type": "int64",
+                            "value": 200
+                        },
+                        {
+                            "key": "http.route",
+                            "type": "string",
+                            "value": "/api/activities"
+                        },
+                        {
+                            "key": "internal.span.format",
+                            "type": "string",
+                            "value": "otlp"
+                        },
+                        {
+                            "key": "network.peer.address",
+                            "type": "string",
+                            "value": "172.18.0.8"
+                        },
+                        {
+                            "key": "network.peer.port",
+                            "type": "int64",
+                            "value": 52532
+                        },
+                        {
+                            "key": "network.protocol.version",
+                            "type": "string",
+                            "value": "1.1"
+                        },
+                        {
+                            "key": "otel.scope.name",
+                            "type": "string",
+                            "value": "io.opentelemetry.tomcat-10.0"
+                        },
+                        {
+                            "key": "otel.scope.version",
+                            "type": "string",
+                            "value": "2.26.1-alpha"
+                        },
+                        {
+                            "key": "server.address",
+                            "type": "string",
+                            "value": "localhost"
+                        },
+                        {
+                            "key": "span.kind",
+                            "type": "string",
+                            "value": "server"
+                        },
+                        {
+                            "key": "thread.id",
+                            "type": "int64",
+                            "value": 63
+                        },
+                        {
+                            "key": "thread.name",
+                            "type": "string",
+                            "value": "http-nio-8080-exec-8"
+                        },
+                        {
+                            "key": "url.path",
+                            "type": "string",
+                            "value": "/api/activities"
+                        },
+                        {
+                            "key": "url.scheme",
+                            "type": "string",
+                            "value": "http"
+                        },
+                        {
+                            "key": "user_agent.original",
+                            "type": "string",
+                            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36"
+                        }
+                    ],
+                    "logs": [],
+                    "processID": "p2",
+                    "warnings": null
+                },
+                {
+                    "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                    "spanID": "fcff497aeaa8e7fd",
+                    "operationName": "activities.search",
+                    "references": [
+                        {
+                            "refType": "CHILD_OF",
+                            "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                            "spanID": "152c861a8a1c7930"
+                        }
+                    ],
+                    "startTime": 1794807688080117,
+                    "duration": 63084,
+                    "tags": [
+                        {
+                            "key": "internal.span.format",
+                            "type": "string",
+                            "value": "otlp"
+                        },
+                        {
+                            "key": "otel.scope.name",
+                            "type": "string",
+                            "value": "plancast.activities"
+                        },
+                        {
+                            "key": "plancast.filter.date.present",
+                            "type": "bool",
+                            "value": false
+                        },
+                        {
+                            "key": "plancast.filter.location.present",
+                            "type": "bool",
+                            "value": false
+                        },
+                        {
+                            "key": "plancast.filter.type.present",
+                            "type": "bool",
+                            "value": false
+                        },
+                        {
+                            "key": "plancast.operation",
+                            "type": "string",
+                            "value": "activities.search"
+                        },
+                        {
+                            "key": "plancast.search.result_count",
+                            "type": "int64",
+                            "value": 502
+                        },
+                        {
+                            "key": "span.kind",
+                            "type": "string",
+                            "value": "internal"
+                        },
+                        {
+                            "key": "thread.id",
+                            "type": "int64",
+                            "value": 63
+                        },
+                        {
+                            "key": "thread.name",
+                            "type": "string",
+                            "value": "http-nio-8080-exec-8"
+                        }
+                    ],
+                    "logs": [],
+                    "processID": "p2",
+                    "warnings": null
+                },
+                {
+                    "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                    "spanID": "bd943732482ad74d",
+                    "operationName": "find plancast.users",
+                    "references": [
+                        {
+                            "refType": "CHILD_OF",
+                            "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                            "spanID": "6d267439a6d1e6dc"
+                        }
+                    ],
+                    "startTime": 1794807688076196,
+                    "duration": 1253,
+                    "tags": [
+                        {
+                            "key": "db.connection_string",
+                            "type": "string",
+                            "value": "mongodb://mongo:27017"
+                        },
+                        {
+                            "key": "db.mongodb.collection",
+                            "type": "string",
+                            "value": "users"
+                        },
+                        {
+                            "key": "db.name",
+                            "type": "string",
+                            "value": "plancast"
+                        },
+                        {
+                            "key": "db.operation",
+                            "type": "string",
+                            "value": "find"
+                        },
+                        {
+                            "key": "db.system",
+                            "type": "string",
+                            "value": "mongodb"
+                        },
+                        {
+                            "key": "internal.span.format",
+                            "type": "string",
+                            "value": "otlp"
+                        },
+                        {
+                            "key": "otel.scope.name",
+                            "type": "string",
+                            "value": "io.opentelemetry.mongo-4.0"
+                        },
+                        {
+                            "key": "otel.scope.version",
+                            "type": "string",
+                            "value": "2.26.1-alpha"
+                        },
+                        {
+                            "key": "server.address",
+                            "type": "string",
+                            "value": "mongo"
+                        },
+                        {
+                            "key": "server.port",
+                            "type": "int64",
+                            "value": 27017
+                        },
+                        {
+                            "key": "span.kind",
+                            "type": "string",
+                            "value": "client"
+                        },
+                        {
+                            "key": "thread.id",
+                            "type": "int64",
+                            "value": 63
+                        },
+                        {
+                            "key": "thread.name",
+                            "type": "string",
+                            "value": "http-nio-8080-exec-8"
+                        }
+                    ],
+                    "logs": [],
+                    "processID": "p2",
+                    "warnings": null
+                },
+                {
+                    "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                    "spanID": "a5a826476f1fcf29",
+                    "operationName": "find plancast.activities",
+                    "references": [
+                        {
+                            "refType": "CHILD_OF",
+                            "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                            "spanID": "fcff497aeaa8e7fd"
+                        }
+                    ],
+                    "startTime": 1794807688081660,
+                    "duration": 16444,
+                    "tags": [
+                        {
+                            "key": "db.connection_string",
+                            "type": "string",
+                            "value": "mongodb://mongo:27017"
+                        },
+                        {
+                            "key": "db.mongodb.collection",
+                            "type": "string",
+                            "value": "activities"
+                        },
+                        {
+                            "key": "db.name",
+                            "type": "string",
+                            "value": "plancast"
+                        },
+                        {
+                            "key": "db.operation",
+                            "type": "string",
+                            "value": "find"
+                        },
+                        {
+                            "key": "db.system",
+                            "type": "string",
+                            "value": "mongodb"
+                        },
+                        {
+                            "key": "internal.span.format",
+                            "type": "string",
+                            "value": "otlp"
+                        },
+                        {
+                            "key": "otel.scope.name",
+                            "type": "string",
+                            "value": "io.opentelemetry.mongo-4.0"
+                        },
+                        {
+                            "key": "otel.scope.version",
+                            "type": "string",
+                            "value": "2.26.1-alpha"
+                        },
+                        {
+                            "key": "server.address",
+                            "type": "string",
+                            "value": "mongo"
+                        },
+                        {
+                            "key": "server.port",
+                            "type": "int64",
+                            "value": 27017
+                        },
+                        {
+                            "key": "span.kind",
+                            "type": "string",
+                            "value": "client"
+                        },
+                        {
+                            "key": "thread.id",
+                            "type": "int64",
+                            "value": 63
+                        },
+                        {
+                            "key": "thread.name",
+                            "type": "string",
+                            "value": "http-nio-8080-exec-8"
+                        }
+                    ],
+                    "logs": [],
+                    "processID": "p2",
+                    "warnings": null
+                },
+                {
+                    "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                    "spanID": "32a4b5c35ae2ec64",
+                    "operationName": "getMore plancast.activities",
+                    "references": [
+                        {
+                            "refType": "CHILD_OF",
+                            "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                            "spanID": "fcff497aeaa8e7fd"
+                        }
+                    ],
+                    "startTime": 1794807688104685,
+                    "duration": 4044,
+                    "tags": [
+                        {
+                            "key": "db.connection_string",
+                            "type": "string",
+                            "value": "mongodb://mongo:27017"
+                        },
+                        {
+                            "key": "db.mongodb.collection",
+                            "type": "string",
+                            "value": "activities"
+                        },
+                        {
+                            "key": "db.name",
+                            "type": "string",
+                            "value": "plancast"
+                        },
+                        {
+                            "key": "db.operation",
+                            "type": "string",
+                            "value": "getMore"
+                        },
+                        {
+                            "key": "db.system",
+                            "type": "string",
+                            "value": "mongodb"
+                        },
+                        {
+                            "key": "internal.span.format",
+                            "type": "string",
+                            "value": "otlp"
+                        },
+                        {
+                            "key": "otel.scope.name",
+                            "type": "string",
+                            "value": "io.opentelemetry.mongo-4.0"
+                        },
+                        {
+                            "key": "otel.scope.version",
+                            "type": "string",
+                            "value": "2.26.1-alpha"
+                        },
+                        {
+                            "key": "server.address",
+                            "type": "string",
+                            "value": "mongo"
+                        },
+                        {
+                            "key": "server.port",
+                            "type": "int64",
+                            "value": 27017
+                        },
+                        {
+                            "key": "span.kind",
+                            "type": "string",
+                            "value": "client"
+                        },
+                        {
+                            "key": "thread.id",
+                            "type": "int64",
+                            "value": 63
+                        },
+                        {
+                            "key": "thread.name",
+                            "type": "string",
+                            "value": "http-nio-8080-exec-8"
+                        }
+                    ],
+                    "logs": [],
+                    "processID": "p2",
+                    "warnings": null
+                },
+                {
+                    "traceID": "3b0cd2d7275107cc239eae1612e0af16",
+                    "spanID": "39667aab510720b8",
+                    "operationName": "activities.search.ui",
+                    "references": [],
+                    "startTime": 1794807688061000,
+                    "duration": 87200,
+                    "tags": [
+                        {
+                            "key": "internal.span.format",
+                            "type": "string",
+                            "value": "otlp"
+                        },
+                        {
+                            "key": "otel.scope.name",
+                            "type": "string",
+                            "value": "plancast.activities"
+                        },
+                        {
+                            "key": "span.kind",
+                            "type": "string",
+                            "value": "internal"
+                        }
+                    ],
+                    "logs": [],
+                    "processID": "p1",
+                    "warnings": null
+                }
+            ],
+            "processes": {
+                "p1": {
+                    "serviceName": "plancast-web",
+                    "tags": [
+                        {
+                            "key": "deployment.environment.name",
+                            "type": "string",
+                            "value": "local"
+                        },
+                        {
+                            "key": "service.version",
+                            "type": "string",
+                            "value": "0.1.0"
+                        }
+                    ]
+                },
+                "p2": {
+                    "serviceName": "plancast-api",
+                    "tags": [
+                        {
+                            "key": "container.id",
+                            "type": "string",
+                            "value": "1b5a371290ee2c217fbd3d8c06b8f16b3bc3f29b9ce16c8f28d24d223014147d"
+                        },
+                        {
+                            "key": "deployment.environment.name",
+                            "type": "string",
+                            "value": "local"
+                        },
+                        {
+                            "key": "host.arch",
+                            "type": "string",
+                            "value": "amd64"
+                        },
+                        {
+                            "key": "host.name",
+                            "type": "string",
+                            "value": "1b5a371290ee"
+                        },
+                        {
+                            "key": "os.description",
+                            "type": "string",
+                            "value": "Linux 6.6.87.2-microsoft-standard-WSL2"
+                        },
+                        {
+                            "key": "os.type",
+                            "type": "string",
+                            "value": "linux"
+                        },
+                        {
+                            "key": "os.version",
+                            "type": "string",
+                            "value": "6.6.87.2-microsoft-standard-WSL2"
+                        },
+                        {
+                            "key": "process.command_args",
+                            "type": "string",
+                            "value": "[\"/opt/java/openjdk/bin/java\",\"-jar\",\"app.jar\"]"
+                        },
+                        {
+                            "key": "process.executable.path",
+                            "type": "string",
+                            "value": "/opt/java/openjdk/bin/java"
+                        },
+                        {
+                            "key": "process.pid",
+                            "type": "int64",
+                            "value": 1
+                        },
+                        {
+                            "key": "process.runtime.description",
+                            "type": "string",
+                            "value": "Eclipse Adoptium OpenJDK 64-Bit Server VM 21.0.13+9-LTS"
+                        },
+                        {
+                            "key": "process.runtime.name",
+                            "type": "string",
+                            "value": "OpenJDK Runtime Environment"
+                        },
+                        {
+                            "key": "process.runtime.version",
+                            "type": "string",
+                            "value": "21.0.13+9-LTS"
+                        },
+                        {
+                            "key": "service.instance.id",
+                            "type": "string",
+                            "value": "8ea539bf-6b7d-4ae4-a527-15ba3dcba542"
+                        },
+                        {
+                            "key": "service.version",
+                            "type": "string",
+                            "value": "0.0.1-SNAPSHOT"
+                        },
+                        {
+                            "key": "telemetry.distro.name",
+                            "type": "string",
+                            "value": "opentelemetry-java-instrumentation"
+                        },
+                        {
+                            "key": "telemetry.distro.version",
+                            "type": "string",
+                            "value": "2.26.1"
+                        },
+                        {
+                            "key": "telemetry.sdk.language",
+                            "type": "string",
+                            "value": "java"
+                        },
+                        {
+                            "key": "telemetry.sdk.name",
+                            "type": "string",
+                            "value": "opentelemetry"
+                        },
+                        {
+                            "key": "telemetry.sdk.version",
+                            "type": "string",
+                            "value": "1.60.1"
+                        }
+                    ]
+                }
+            },
+            "warnings": null
+        }
+    ],
+    "total": 0,
+    "limit": 0,
+    "offset": 0,
+    "errors": null
+}
