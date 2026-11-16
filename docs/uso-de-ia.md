@@ -59,7 +59,9 @@ Todo lo entregado es responsabilidad del grupo: cada integrante debe poder expli
 
 ## 7. Entrega 5 — Observabilidad
 
-> A completar a medida que se implemente. La consigna pide una descripción clara y honesta del uso (herramientas, de qué forma y para qué tareas) y del criterio con que se validaron los resultados, no una lista de prompts.
+> La consigna pide una descripción clara y honesta del uso (herramientas, de qué forma y para qué tareas) y del criterio con que se validaron los resultados, no una lista de prompts.
+
+El criterio general en esta entrega fue el mismo que en las anteriores: la IA acompañó la preparación de los experimentos y la lectura de los resultados, pero **ninguna conclusión se dio por buena sin una medición que la respaldara**. Cuando una interpretación no cerraba —el caso de la métrica de base de datos contra los spans— se fue al código a verificar qué medía cada instrumento en lugar de elegir la explicación más cómoda. Las limitaciones de lo que se puede afirmar con estos datos están escritas explícitamente en el análisis.
 
 | Tarea | Herramienta | Cómo se usó | Cómo lo validó el grupo |
 |-------|-------------|-------------|-------------------------|
@@ -67,4 +69,6 @@ Todo lo entregado es responsabilidad del grupo: cada integrante debe poder expli
 | Configuración del Collector, Prometheus, Grafana y Jaeger | | | |
 | Instrumentación del backend y del front | | | |
 | Consultas PromQL del dashboard | | | |
-| Análisis de los resultados de carga | | | |
+| Validación del dashboard con tráfico exitoso y fallido | Claude (Cowork) | Diseño de la comprobación: qué debía mostrar cada panel en cada escenario, incluido el caso sin datos. La IA leyó las capturas y señaló que «Búsquedas completadas por segundo» mostraba «No data» en lugar de 0 | Se reprodujo el caso a propósito con el interruptor de falla y se verificó la causa en el código: un instrumento OTel que nunca registra un valor no se exporta, así que Prometheus no tiene la serie |
+| Dataset sintético y escenarios de carga | Claude (Cowork) | Escritura de `deploy/seed/search-dataset.js` —clonar una actividad existente en vez de construir el documento a mano, para no depender de conocer el mapeo de Spring Data— y agregado de la fase de calentamiento y las ventanas UTC al script de k6 | Se corrió la siembra y se contrastó el conteo y la distribución contra la base; los escenarios se ejecutaron de corrido y sus resultados se contrastaron con el dashboard y con las trazas |
+| Análisis de los resultados de carga | Claude (Cowork) | Desarme de las trazas por fases a partir de los JSON exportados, cálculo de los factores de crecimiento y redacción del análisis. El aporte principal fue notar que la métrica de base de datos y los spans del driver miden fronteras distintas, y que la diferencia aísla el costo de deserializar 502 documentos | El grupo verificó la frontera de la métrica leyendo `SearchMetrics` y `MongoActivityRepository`: `plancast.search.db.duration` envuelve `mongoTemplate.find`, que incluye la deserialización, mientras los spans los emite el driver sólo para los comandos de red. El sobre-fetch se confirmó con dos señales independientes (`result_count` y el span `getMore`) y con la ausencia de `limit`/`skip` en el código |

@@ -225,11 +225,70 @@ La corrida inicial del 14/11/2026 usó Docker Desktop (24 CPU y 31,1 GiB disponi
 - **1 VU, 19:44:15–19:45:16 ART.** k6 completó 536 búsquedas sin errores, con p95 de 16,83 ms. Las consultas del dashboard ejecutadas en Prometheus sobre los últimos 30 s a las 19:45:10 dieron 9,04 solicitudes/s y búsquedas/s, 0 % de errores, p95 HTTP de 9,86 ms y p95 Mongo de 4,79 ms.
 - **10 VU, 19:45:16–19:46:17 ART.** k6 completó 5610 búsquedas sin errores, con p95 de 9,22 ms. En la ventana equivalente consultada a las 19:46:10, se registraron 94,01 solicitudes/s y búsquedas/s, 0 % de errores, p95 HTTP de 4,86 ms y p95 Mongo de 4,76 ms.
 
-En estas condiciones aumentó el volumen sin observar degradación. La referencia corrió primero y sin calentamiento separado, por lo que el descenso de latencia podría reflejar calentamiento de la JVM o del entorno. Con una colección vacía tampoco se puede evaluar el costo del listado completo en Mongo y la paginación posterior en memoria. Para medir ese efecto, sembrar una colección representativa, estabilizar el tráfico antes de cada medición y comparar los mismos indicadores y spans al mover la paginación a Mongo.
+En estas condiciones aumentó el volumen sin observar degradación. La referencia corrió primero y sin calentamiento separado, por lo que el descenso de latencia podría reflejar calentamiento de la JVM o del entorno. Con una colección vacía tampoco se puede evaluar el costo del listado completo en Mongo y la paginación posterior en memoria.
 
-Para la demostración de error, configurar `PLANCAST_OBSERVABILITY_DEMO_SEARCH_FAILURE=true` y recrear la API local. Una búsqueda autenticada devuelve 500 y el span `activities.search.injected_failure` ubica el fallo antes de Mongo. Volver a `false` y recrear la API para recuperar el recorrido normal.
+#### Serie definitiva del 16/11/2026
 
-En la prueba en Edge, Jaeger mostró la traza completa de éxito (`cc9134afd560627e26de6315844936d3`) y la de fallo controlado con dos intentos HTTP bajo la misma búsqueda (`e083f363f0dcc0e6c5ee243b5823dc91`). Los identificadores quedan como referencia de la corrida. Jaeger guarda las trazas en memoria, por lo que pueden vencer o perderse al reiniciar.
+Resuelve los tres pendientes que dejó la corrida anterior: colección sembrada, calentamiento separado del tramo medido y una tercera carga que sí alcanza el techo de la aplicación.
+
+**Preparar los datos** (una vez, con el stack iniciado). Hace falta al menos una actividad creada desde la aplicación, que el script usa de molde:
+
+```bash
+cd deploy
+docker compose -f compose.local.yml cp seed/search-dataset.js mongo:/tmp/seed.js
+MSYS_NO_PATHCONV=1 docker compose -f compose.local.yml exec -T mongo mongosh plancast --quiet --eval "var TOTAL=500" --file /tmp/seed.js
+```
+
+Es idempotente: borra la siembra anterior antes de volver a sembrar, de modo que las corridas que se comparan vean el mismo dataset. Imprime tamaño, distribución, fecha de referencia e índices efectivos.
+
+**Crear el usuario de carga** (una vez):
+
+```bash
+curl -s -X POST http://localhost/api/auth/signup -H "Content-Type: application/json" \
+  -d '{"email":"carga-e5@frba.utn.edu.ar","password":"carga-e5"}'
+```
+
+**Correr los escenarios**, desde la raíz del repo. Cambia sólo `SEARCH_VUS`; conviene dejar uno o dos minutos entre corridas para separarlas en los gráficos:
+
+```bash
+export SEARCH_EMAIL='carga-e5@frba.utn.edu.ar'
+export SEARCH_PASSWORD='carga-e5'
+
+k6 run -e BASE_URL=http://localhost -e SEARCH_EMAIL=$SEARCH_EMAIL -e SEARCH_PASSWORD=$SEARCH_PASSWORD \
+       -e SEARCH_VUS=1   -e SEARCH_SCENARIO=referencia   deploy/k6/activity-search.js
+k6 run -e BASE_URL=http://localhost -e SEARCH_EMAIL=$SEARCH_EMAIL -e SEARCH_PASSWORD=$SEARCH_PASSWORD \
+       -e SEARCH_VUS=10  -e SEARCH_SCENARIO=concurrencia deploy/k6/activity-search.js
+k6 run -e BASE_URL=http://localhost -e SEARCH_EMAIL=$SEARCH_EMAIL -e SEARCH_PASSWORD=$SEARCH_PASSWORD \
+       -e SEARCH_VUS=100 -e SEARCH_SCENARIO=alta         deploy/k6/activity-search.js
+```
+
+Cada corrida son 30 s de calentamiento excluidos más 3 min de medición, e imprime las ventanas UTC de inicio y fin. Con esas ventanas se recorta el dashboard; conviene fijar su zona horaria en UTC (selector de tiempo → *Change time settings* → *Coordinated Universal Time*).
+
+**Condiciones.** 506 actividades (502 en estados buscables), consulta sin filtros, página 0, tamaño 20, pausa de 100 ms por iteración, login una sola vez en `setup()`, k6 v2.3.0 en el host contra Nginx, sin límites de CPU ni memoria por contenedor. La búsqueda no consulta proveedores de clima; las variables del legacy quedaron vacías.
+
+| Escenario | VUs | Ventana UTC | Throughput | Iteraciones por usuario | p95 | Errores |
+|-----------|-----|-------------|-----------|-------------------------|-----|---------|
+| referencia | 1 | 21:07:20 → 21:10:20 | ~8,6 req/s | 1.806 | 24 ms | 0 |
+| concurrencia | 10 | 21:13:14 → 21:16:14 | ~83 req/s | 1.744 | 40 ms | 0 |
+| alta | 100 | 21:20:08 → 21:23:08 | ~242 req/s | **508** | **657 ms** | 0 |
+
+Hasta 10 usuarios el sistema escala: diez veces más carga produce 9,7 veces más trabajo y cada usuario mantiene su ritmo. De 10 a 100 aparece el techo: el throughput se aplana en ~242 req/s, el trabajo por usuario cae a menos de un tercio y la latencia típica se multiplica por 16. **No hay errores en ningún escenario**: la aplicación se degrada en tiempo de respuesta, no deja de responder. La degradación se observó con carga real, sin recurrir a la demora artificial que permite la consigna.
+
+**Dónde se va el tiempo.** El dashboard marca un p95 de MongoDB de ~450 ms contra un p95 HTTP de ~500 ms, pero los spans del driver en las trazas suman sólo 128 ms. No es contradictorio: la métrica `plancast.search.db.duration` envuelve toda la llamada a `mongoTemplate.find`, que además de la consulta **deserializa los 502 documentos**, mientras que los spans cubren únicamente los comandos de red. La diferencia, ~322 ms del p95, es esa deserialización. El costo dominante no es la base de datos sino traer la colección entera para devolver una página de 20, algo que confirman por separado el atributo `plancast.search.result_count = 502` y la presencia del span `getMore`. `findByCriteria` no aplica `limit` ni `skip`, y ningún índice cubre el filtro (`status`, `activityType`, `locationName`, rango de `scheduledAt`) ni el ordenamiento.
+
+La mejora propuesta de mayor impacto es paginar en la consulta; se verifica repitiendo la serie y comprobando que desaparezca el span `getMore`, que `result_count` baje a 20 y que la métrica de base de datos se acerque a la duración de los spans del driver.
+
+**Análisis completo y evidencias** en [`docs/evidencias/e5/`](docs/evidencias/e5/): corridas, trazas por fases, validación del dashboard, capturas y los límites de lo que puede concluirse.
+
+#### Demostración del recorrido fallido
+
+Configurar `PLANCAST_OBSERVABILITY_DEMO_SEARCH_FAILURE=true` en `deploy/.env` y recrear la API local (`docker compose -f compose.local.yml --env-file .env up -d --force-recreate api`). Una búsqueda autenticada devuelve 500 y el span `activities.search.injected_failure` ubica el fallo antes de Mongo. Quitar la variable y recrear la API para recuperar el recorrido normal.
+
+En la prueba en Edge del 14/11, Jaeger mostró la traza completa de éxito (`cc9134afd560627e26de6315844936d3`) y la de fallo controlado con dos intentos HTTP bajo la misma búsqueda (`e083f363f0dcc0e6c5ee243b5823dc91`). La demostración del 16/11 quedó exportada en `docs/evidencias/e5/`, con el recorrido exitoso desde el navegador y el fallido: en este último se ven los dos intentos del frontend, la cadena de spans en error hasta la hoja `activities.search.injected_failure`, y la **ausencia** de span de consulta a Mongo, porque la falla se lanza antes de invocar al driver.
+
+Con tráfico íntegramente fallido (5 VUs, 60 s) el panel «Solicitudes fallidas» marca 100 % y «Búsquedas completadas por segundo» queda sin datos en lugar de en cero, porque el contador nunca se incrementó en ese proceso y la serie no llega a existir. Conviene inicializar los contadores en el arranque o resolver la ausencia con `or vector(0)`, como ya hace el panel de errores; el detalle está en `docs/evidencias/e5/validacion-dashboard.md`.
+
+Jaeger guarda las trazas en memoria con un tope de 10.000: a 242 req/s son unos 41 s de retención efectiva, así que las trazas de interés deben exportarse durante la corrida o inmediatamente después. Las métricas no tienen ese límite porque Prometheus persiste en disco.
 
 ## Estado actual
 
