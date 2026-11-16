@@ -24,7 +24,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps"
+          "unit": "reqps",
+          "min": 0
         },
         "overrides": []
       },
@@ -51,7 +52,9 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent"
+          "unit": "percent",
+          "min": 0,
+          "max": 100
         },
         "overrides": []
       },
@@ -105,16 +108,18 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops"
+          "unit": "ops",
+          "min": 0
         },
         "overrides": []
       },
       "targets": [
         {
-          "expr": "sum(rate(plancast_search_completed_total[$__rate_interval]))",
+          "expr": "sum(rate(plancast_search_completed_total[$__rate_interval])) or (vector(0) and (sum(rate(plancast_search_http_requests_total[$__rate_interval])) > 0))",
           "refId": "A"
         }
-      ]
+      ],
+      "description": "Si hay tráfico pero ninguna búsqueda se completa, el panel muestra 0 y no «sin datos»: un contador OTel que nunca registra un valor no se exporta y la serie no existe en Prometheus. Sin tráfico no dibuja nada, porque «0 búsquedas por segundo» sería una afirmación sin respaldo."
     },
     {
       "id": 5,
