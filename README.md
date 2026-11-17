@@ -207,6 +207,14 @@ El Compose local inicia la aplicación con observabilidad. Para probar el provee
 
 Para detener el entorno, ejecutar el mismo comando sustituyendo `up -d --build --wait` por `down`. Jaeger guarda hasta 10 000 trazas en memoria y las pierde al reiniciar. Prometheus conserva hasta siete días o 1 GB. Los volúmenes de MongoDB, Prometheus y Grafana se conservan al ejecutar `down`.
 
+La comparación local antes/después de paginar quedó guardada con sus resultados k6 en [evidencias de paginación](docs/evidencias/e5/paginacion/README.md). En esa serie el p95 bajó 36,6 % con 10 VU y 2,7 % con 100 VU. Las cuatro corridas terminaron sin errores. El documento detalla las condiciones y los límites de esa comparación.
+
+Las consultas versionadas del dashboard usan `rate` sobre contadores para calcular solicitudes y búsquedas por segundo. La proporción de errores divide la tasa fallida por la tasa total. `rate` contempla reinicios del contador. La ventana `$__rate_interval` cubre varios scrapes y debe mantenerse equivalente al comparar escenarios. El p95 se calcula con `histogram_quantile(0.95, ...)` sobre los buckets agregados por `le`: estima el valor por debajo del cual cae el 95 % de las observaciones, con precisión limitada por esos buckets. Las métricas resumen muchas solicitudes y las trazas permiten inspeccionar una ejecución. Las consultas completas y sus validaciones están en la [feature del dashboard](docs/features/e5-dashboard-busqueda.md) y la [evidencia de validación](docs/evidencias/e5/validacion-dashboard.md).
+
+### Checklist de entrega
+
+Antes de las 19 h del día pactado, publicar el tag `Entrega_05` sobre el commit final verificado y entregar los enlaces al [repositorio backend](https://github.com/EliasNAires/tadc-2026), al [repositorio frontend](https://github.com/EliasNAires/tadc-2026-frontend) y al tag publicado. El enlace del tag del backend será `https://github.com/EliasNAires/tadc-2026/tree/Entrega_05` una vez creado. La fecha concreta corresponde a lo acordado con la cátedra. Las evidencias y el uso de IA están versionados en `docs/evidencias/e5/` y `docs/uso-de-ia.md`.
+
 ### Prueba de carga de búsqueda
 
 Con el Compose local iniciado, crear una cuenta de prueba y configurar `SEARCH_EMAIL` y `SEARCH_PASSWORD` en el entorno. Ejecutar el script con k6 0.57.0. Usar el puerto local configurado para la SPA.
@@ -274,15 +282,26 @@ Cada corrida son 30 s de calentamiento excluidos más 3 min de medición, e impr
 
 Hasta 10 usuarios el sistema escala: diez veces más carga produce 9,7 veces más trabajo y cada usuario mantiene su ritmo. De 10 a 100 aparece el techo: el throughput se aplana en ~242 req/s, el trabajo por usuario cae a menos de un tercio y la latencia típica se multiplica por 16. **No hay errores en ningún escenario**: la aplicación se degrada en tiempo de respuesta, no deja de responder. La degradación se observó con carga real, sin recurrir a la demora artificial que permite la consigna.
 
-**Dónde se va el tiempo.** El dashboard marca un p95 de MongoDB de ~450 ms contra un p95 HTTP de ~500 ms, pero los spans del driver en las trazas suman sólo 128 ms. No es contradictorio: la métrica `plancast.search.db.duration` envuelve toda la llamada a `mongoTemplate.find`, que además de la consulta **deserializa los 502 documentos**, mientras que los spans cubren únicamente los comandos de red. La diferencia, ~322 ms del p95, es esa deserialización. El costo dominante no es la base de datos sino traer la colección entera para devolver una página de 20, algo que confirman por separado el atributo `plancast.search.result_count = 502` y la presencia del span `getMore`. `findByCriteria` no aplica `limit` ni `skip`, y ningún índice cubre el filtro (`status`, `activityType`, `locationName`, rango de `scheduledAt`) ni el ordenamiento.
+**Costo de traer todas las coincidencias.** Con 100 VUs, el p95 de la llamada a `mongoTemplate.find` fue de ~450 ms. En una traza representativa, los spans del driver sumaron 128 ms. El primero resume muchas solicitudes y el segundo describe una sola. Restarlos no permite medir la deserialización. El código, el atributo `plancast.search.result_count = 502` y el span `getMore` confirman que se traen 502 coincidencias para devolver una página de 20. Ese trabajo extra justifica probar la paginación en MongoDB.
 
-La mejora propuesta de mayor impacto es paginar en la consulta; se verifica repitiendo la serie y comprobando que desaparezca el span `getMore`, que `result_count` baje a 20 y que la métrica de base de datos se acerque a la duración de los spans del driver.
+Después de estas mediciones, la búsqueda pasó a paginar en MongoDB con `skip` y `limit`. La API conserva el total mediante un conteo con los mismos filtros. El histograma de acceso a datos sigue midiendo el `find` y deja fuera el conteo. Para medir el efecto del cambio completo, repetir las corridas con el mismo conjunto de datos y comparar el p95 HTTP, el throughput y los comandos de Mongo por solicitud.
 
 **Análisis completo y evidencias** en [`docs/evidencias/e5/`](docs/evidencias/e5/): corridas, trazas por fases, validación del dashboard, capturas y los límites de lo que puede concluirse.
 
 #### Demostración del recorrido fallido
 
-Configurar `PLANCAST_OBSERVABILITY_DEMO_SEARCH_FAILURE=true` en `deploy/.env` y recrear la API local (`docker compose -f compose.local.yml --env-file .env up -d --force-recreate api`). Una búsqueda autenticada devuelve 500 y el span `activities.search.injected_failure` ubica el fallo antes de Mongo. Quitar la variable y recrear la API para recuperar el recorrido normal.
+Con el Compose local levantado y MongoDB sano, iniciar sesión con un usuario de prueba. Cambiar a `PLANCAST_OBSERVABILITY_DEMO_SEARCH_FAILURE=true` en `deploy/.env` y ejecutar desde la raíz del repositorio:
+
+```sh
+docker compose --env-file deploy/.env -f deploy/compose.local.yml up -d --force-recreate --wait api
+docker compose --env-file deploy/.env -f deploy/compose.local.yml restart nginx
+```
+
+Ejecutar el segundo comando cuando el primero termine correctamente. Así Nginx vuelve a resolver la dirección de la API recreada.
+
+En **Explorar**, hacer una búsqueda con un filtro nuevo para evitar una respuesta de caché. En la pestaña **Red** del navegador, confirmar que `GET /api/activities` devuelve `500 INTERNAL_ERROR`. En [Jaeger](http://127.0.0.1:16686), buscar el span `activities.search.injected_failure` del servicio `plancast-api`. El fallo se produce antes de consultar las actividades en MongoDB. Tras unos segundos, en [Prometheus](http://127.0.0.1:9090) debe aumentar `plancast_search_http_requests_total{outcome="failure"}`. Si el frontend reintenta, se cuenta cada intento HTTP fallido.
+
+Para restaurar la búsqueda, volver a `PLANCAST_OBSERVABILITY_DEMO_SEARCH_FAILURE=false` en `deploy/.env`, repetir los dos comandos en el mismo orden y hacer otra búsqueda con un filtro nuevo. Confirmar que `GET /api/activities` devuelve `200`, incluso si la página viene vacía.
 
 En la prueba en Edge del 14/11, Jaeger mostró la traza completa de éxito (`cc9134afd560627e26de6315844936d3`) y la de fallo controlado con dos intentos HTTP bajo la misma búsqueda (`e083f363f0dcc0e6c5ee243b5823dc91`). La demostración del 16/11 quedó exportada en `docs/evidencias/e5/`, con el recorrido exitoso desde el navegador y el fallido: en este último se ven los dos intentos del frontend, la cadena de spans en error hasta la hoja `activities.search.injected_failure`, y la **ausencia** de span de consulta a Mongo, porque la falla se lanza antes de invocar al driver.
 

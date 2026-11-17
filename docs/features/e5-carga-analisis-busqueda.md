@@ -2,7 +2,7 @@
 
 - **ID:** F-039
 - **Entrega:** 5
-- **Estado:** In Progress
+- **Estado:** Done
 - **Casos de uso:** `CompararCargaBusqueda`, `DemostrarRecorridoFallido`, `FundamentarMejora` (TP5 US-1 y US-3)
 - **ADR relacionados:** ADR-010, ADR-018, ADR-025, ADR-028, ADR-047, ADR-057, ADR-058
 
@@ -42,16 +42,16 @@ Si no se observa degradación con la carga disponible, incorporar opcionalmente 
 
 ## Criterios de aceptación
 
-- [ ] README permite preparar datos y ejecutar referencia y mayor carga contra el stack local sin pasos tácitos.
-- [ ] Se documentan herramienta/versión, duración, VUs o tasa, solicitudes completadas, errores, filtros, volumen/distribución de datos, índices y recursos/límites efectivos de API, Mongo, Collector y generador.
-- [ ] Ambas corridas mantienen las mismas condiciones salvo carga y tienen inicio/fin UTC y calentamiento identificables en Grafana.
+- [x] README permite preparar datos y ejecutar referencia y mayor carga contra el stack local sin pasos tácitos.
+- [x] Se documentan herramienta/versión, duración, VUs o tasa, solicitudes completadas, errores, filtros, volumen/distribución de datos, índices y recursos/límites efectivos de API, Mongo, Collector y generador.
+- [x] Ambas corridas mantienen las mismas condiciones salvo carga y tienen inicio/fin UTC y calentamiento identificables en Grafana.
 - [x] Comparación incluye throughput, porcentaje de fallos, p95 HTTP, éxitos de negocio/s y p95 Mongo, con misma ventana de cálculo y unidades; k6 complementa sin confundirse con latencia de servidor.
-- [ ] Capturas legibles y trazas reales representativas de referencia, carga alta y error permiten localizar etapas lentas/fallidas; registrar trace IDs OTel, nunca credenciales.
+- [x] Capturas legibles y trazas reales representativas de referencia, carga alta y error permiten localizar etapas lentas/fallidas; registrar trace IDs OTel, nunca credenciales.
 - [x] La demo web exhibe una única traza completa y una ejecución fallida; la carga HTTP directa no se presenta como evidencia del tramo navegador.
-- [ ] Se explica qué evidencia sostiene el diagnóstico, qué no permite concluir y una mejora concreta con un plan para verificar su efecto repitiendo la prueba.
-- [ ] Si se usa demora artificial, se documenta dónde está, cómo activar/desactivar y se diferencia de saturación observada.
-- [ ] README enlaza configs, dashboard, script, evidencias y uso real de IA; no se inventan resultados ni se marcan CA cumplidos antes de correr las pruebas.
-- [ ] Checklist de entrega documenta tag exacto `Entrega_05`, URL de repo/tag y plazo antes de las 19 h del día pactado; no inventa fecha que no figura en la consigna.
+- [x] Se explica qué evidencia sostiene el diagnóstico, qué no permite concluir y una mejora concreta con un plan para verificar su efecto repitiendo la prueba.
+- [x] Si se usa demora artificial, se documenta dónde está, cómo activar/desactivar y se diferencia de saturación observada.
+- [x] README enlaza configs, dashboard, script, evidencias y uso real de IA; no se inventan resultados ni se marcan CA cumplidos antes de correr las pruebas.
+- [x] Checklist de entrega documenta tag exacto `Entrega_05`, URL de repo/tag y plazo antes de las 19 h del día pactado; no inventa fecha que no figura en la consigna.
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -103,6 +103,8 @@ Dataset de prueba local en el DER vigente. No borrar o modificar datos de Atlas 
 
 - **Features:** F-002, F-006, F-011, F-034, F-035, F-036, F-037, F-038.
 - **Pendientes arquitectura:** ninguno para esta feature.
+
+Cierre documental del 17/11/2026: criterios contrastados con README, consultas versionadas y evidencias de la serie del 16/11 en docs/evidencias/e5/. La demora artificial fue opcional y no se utilizó en esa serie. El checklist describe la publicación del tag como paso de entrega pendiente.
 
 ## Notas técnicas
 

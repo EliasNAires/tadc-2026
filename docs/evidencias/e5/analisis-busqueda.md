@@ -79,23 +79,9 @@ documents = mongoTemplate.find(query, ActivityDocument.class);
 SearchMetrics.mongo(start, success);
 ```
 
-`mongoTemplate.find` no sólo envía la consulta: recorre el cursor y **deserializa los 502
-documentos BSON** a objetos `ActivityDocument`. Los spans, en cambio, los emite la
-instrumentación automática del driver y cubren únicamente los comandos de red (`find`,
-`getMore`).
+La métrica de `mongoTemplate.find` incluye la consulta, la lectura del cursor y la conversión a objetos Java. Los spans del driver delimitan los comandos `find` y `getMore`.
 
-| | p95 |
-|---|---|
-| Métrica `plancast.search.db.duration` | ~450 ms |
-| Spans `find` + `getMore` de la traza | 128 ms |
-| **Diferencia: deserialización de 502 documentos** | **~322 ms** |
-
-**El cuello de botella es la deserialización, no la base.** Mongo resuelve la consulta y
-entrega los datos con razonable rapidez; lo caro es convertir 502 documentos en objetos Java
-para quedarse con 20.
-
-Ninguna de las dos señales llegaba sola a esta conclusión: la métrica sugería culpar a la base
-de datos, la traza sugería descartarla. La respuesta está en entender qué abarca cada una.
+El histograma de la corrida de 100 VUs estima un p95 de ~450 ms para la llamada completa. En la traza representativa, los spans del driver suman 128 ms. Son mediciones de distinto alcance y población. La diferencia entre esos valores no cuantifica la deserialización. Convertir todos los resultados es una fuente plausible de costo que requiere una medición específica.
 
 ### Por qué hay tanto trabajo por pedido
 
@@ -123,10 +109,7 @@ Las **trazas** respondieron *dónde*: que los comandos de red contra Mongo son u
 tiempo, que el mayor crecimiento está en un tramo sin instrumentar, y que cada pedido procesa
 502 documentos para devolver 20. Ninguna de esas tres cosas es visible en el dashboard.
 
-Y la respuesta más precisa no salió de ninguna de las dos por separado, sino de **cruzarlas**:
-la métrica de base de datos incluye la deserialización y los spans no, así que la diferencia
-entre ambas aísla ese costo. Leer cada señal sin saber qué abarca lleva a conclusiones
-opuestas y ambas equivocadas.
+Juntas, las señales muestran degradación bajo carga y permiten ubicar trabajo que conviene reducir. Para separar la conversión de otros costos del cliente, habría que medir el tramo en las mismas solicitudes o perfilar la JVM durante la carga.
 
 A la inversa, una traza sola tampoco alcanzaba: la rápida (49 ms) y la lenta (1.395 ms) salen
 de la **misma corrida**, con segundos de diferencia. Sin las métricas no habría forma de saber
@@ -138,8 +121,7 @@ cuál representa el comportamiento habitual.
    con sus ventanas UTC registradas.
 2. Cuatro trazas desarmadas por fases, tres de ellas de la misma corrida.
 3. Dos señales independientes del sobre-fetch: el atributo `result_count` y el span `getMore`.
-4. El cruce entre la métrica `plancast.search.db.duration` (que incluye deserialización) y los
-   spans del driver (que no), que aísla ~322 ms de deserialización en el p95.
+4. El histograma mide la llamada completa a `mongoTemplate.find` y las trazas muestran los comandos del driver. Estas señales permiten formular una hipótesis para una prueba posterior.
 5. La lista de índices efectivos de la colección.
 6. Correspondencia con el código: `findByCriteria` sin `limit` ni `skip`.
 
@@ -168,15 +150,9 @@ En orden de impacto esperado.
 Aplicar `limit` y `skip` en `findByCriteria` en lugar de recortar en memoria. Es la causa de que
 el costo por pedido dependa del tamaño de la colección y no del de la página.
 
-Es la mejora de mayor impacto esperado, porque ataca a la vez las dos fuentes de costo
-identificadas: la deserialización de 502 documentos (~322 ms del p95) y el mapeo posterior.
+La hipótesis es que traer solo los documentos de la página reduce la lectura del cursor, la conversión y el mapeo. Mantener el total de coincidencias de la API puede requerir un conteo separado y conviene medir su costo.
 
-**Verificación:** repetir los tres escenarios sin cambiar nada más. El span `getMore` debe
-desaparecer, `plancast.search.result_count` debe pasar de 502 a 20, la métrica
-`plancast.search.db.duration` debe acercarse a la duración de los spans del driver (porque ya
-no habría 482 documentos de más que deserializar) y el tramo posterior a `activities.search`
-debe reducirse. Si el p95 de 100 VUs no baja, la hipótesis del mapeo como
-costo dominante queda refutada y hay que buscar en otro lado.
+**Verificación:** repetir los tres escenarios con el mismo conjunto de datos, calentamiento y configuración. Comparar p95 HTTP, throughput, documentos recuperados y comandos Mongo por solicitud, incluido el conteo. Si el trabajo baja y el p95 se mantiene, investigar las otras fases antes de atribuirles el cuello de botella.
 
 ### 6.2 Índice compuesto por `status` y `scheduledAt`
 

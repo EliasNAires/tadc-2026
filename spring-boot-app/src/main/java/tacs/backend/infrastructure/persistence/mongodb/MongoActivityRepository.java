@@ -27,6 +27,8 @@ import io.opentelemetry.api.GlobalOpenTelemetry;
 import io.opentelemetry.api.trace.StatusCode;
 import tacs.backend.application.telemetry.SearchMetrics;
 import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.PagedList;
+import tacs.backend.domain.model.Pagination;
 import tacs.backend.domain.model.ActivityStatus;
 import tacs.backend.domain.model.BusinessTime;
 import tacs.backend.domain.port.ActivityRepository;
@@ -104,7 +106,7 @@ public class MongoActivityRepository implements ActivityRepository {
 	}
 
 	@Override
-	public List<Activity> findByCriteria(String type, String location, LocalDate date) {
+	public PagedList<Activity> findByCriteria(String type, String location, LocalDate date, Pagination pagination) {
 		Query query = new Query();
 		query.addCriteria(Criteria.where("status").in(SEARCHABLE_STATUSES));
 
@@ -121,7 +123,6 @@ public class MongoActivityRepository implements ActivityRepository {
 			query.addCriteria(Criteria.where("scheduledAt").gte(start).lt(end));
 		}
 
-		query.with(Sort.by(Sort.Direction.ASC, "scheduledAt"));
 		if (demoSearchFailure) {
 			var span = GlobalOpenTelemetry.getTracer("plancast.activities")
 				.spanBuilder("activities.search.injected_failure").startSpan();
@@ -129,18 +130,27 @@ public class MongoActivityRepository implements ActivityRepository {
 			span.end();
 			throw new IllegalStateException("Controlled activity search failure");
 		}
+		long total = mongoTemplate.count(query, ActivityDocument.class);
+		if (pagination.skip() >= total && pagination.skip() != 0) {
+			return new PagedList<>(List.of(), pagination, total);
+		}
+		Query pageQuery = Query.of(query)
+			.with(Sort.by(Sort.Direction.ASC, "scheduledAt", "_id"))
+			.skip(pagination.skip())
+			.limit(pagination.limit());
 		long start = System.nanoTime();
 		boolean success = false;
 		List<ActivityDocument> documents;
 		try {
-			documents = mongoTemplate.find(query, ActivityDocument.class);
+			documents = mongoTemplate.find(pageQuery, ActivityDocument.class);
 			success = true;
 		} finally {
 			SearchMetrics.mongo(start, success);
 		}
-		return documents.stream()
+		List<Activity> items = documents.stream()
 			.map(DocumentMapper::toDomain)
 			.toList();
+		return new PagedList<>(items, pagination, total);
 	}
 
 	@Override

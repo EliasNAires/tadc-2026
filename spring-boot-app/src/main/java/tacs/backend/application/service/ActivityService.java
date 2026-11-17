@@ -33,6 +33,8 @@ import tacs.backend.application.query.SearchActivitiesQuery;
 import tacs.backend.application.telemetry.SearchMetrics;
 import tacs.backend.domain.DomainException;
 import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.PagedList;
+import tacs.backend.domain.model.Pagination;
 import tacs.backend.domain.model.ActivityParticipant;
 import tacs.backend.domain.model.ActivityStatus;
 import tacs.backend.domain.model.BusinessTime;
@@ -105,7 +107,7 @@ public class ActivityService {
 		return activityRepository.save(activity);
 	}
 
-	public List<Activity> search(SearchActivitiesQuery query) {
+	public PagedList<Activity> search(SearchActivitiesQuery query) {
 		Span span = GlobalOpenTelemetry.getTracer("plancast.activities").spanBuilder("activities.search")
 			.setAttribute("plancast.operation", "activities.search")
 			.setAttribute("plancast.filter.type.present", StringUtils.hasText(query.type()))
@@ -113,15 +115,10 @@ public class ActivityService {
 			.setAttribute("plancast.filter.date.present", query.date() != null)
 			.startSpan();
 		try (Scope ignored = span.makeCurrent()) {
-			if (query.page() < 0 || query.size() < 1) {
-				throw new DomainException(
-					"INVALID_QUERY_PARAMETER",
-					"Uno o más parámetros de búsqueda son inválidos.",
-					400
-				);
-			}
-			List<Activity> matches = activityRepository.findByCriteria(query.type(), query.location(), query.date());
-			span.setAttribute("plancast.search.result_count", matches.size());
+			Pagination pagination = new Pagination(query.page(), query.size());
+			PagedList<Activity> matches = activityRepository.findByCriteria(query.type(), query.location(), query.date(),
+				pagination);
+			span.setAttribute("plancast.search.result_count", matches.items().size());
 			SearchMetrics.completed();
 			return matches;
 		} catch (RuntimeException exception) {

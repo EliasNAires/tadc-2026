@@ -84,11 +84,11 @@ Cada feature incluye **Contratos API** (si hay HTTP) y **Casos de uso (Given / W
 | F-032 | [e4-estadisticas-proveedores-clima.md](e4-estadisticas-proveedores-clima.md) | 4 | Done | Breaker por cliente HTTP, hit ratio de las dos cachés y serie en `/admin` |
 | F-033 | [e4-load-test-proveedor-legacy.md](e4-load-test-proveedor-legacy.md) | 4 | Done | k6 con legacy en marcha y con legacy caído |
 | F-034 | [e5-entorno-observabilidad.md](e5-entorno-observabilidad.md) | 5 | Done | Compose local: OTel Collector, Prometheus, Grafana y Jaeger; pipeline OTLP y smoke test |
-| F-035 | [e5-trazas-busqueda-backend.md](e5-trazas-busqueda-backend.md) | 5 | In Progress | HTTP servidor, span manual `activities.search` y accesos Mongo en la misma traza |
+| F-035 | [e5-trazas-busqueda-backend.md](e5-trazas-busqueda-backend.md) | 5 | Done | HTTP servidor, span manual `activities.search` y accesos Mongo en la misma traza |
 | F-036 | [e5-trazas-busqueda-frontend.md](e5-trazas-busqueda-frontend.md) | 5 | Done | Explorar → HTTP → backend → Mongo; propagación W3C, caché, retry y error |
 | F-037 | [e5-metricas-busqueda.md](e5-metricas-busqueda.md) | 5 | Done | Cuatro instrumentos OTel: solicitudes, duración HTTP, éxitos de negocio y duración Mongo |
-| F-038 | [e5-dashboard-busqueda.md](e5-dashboard-busqueda.md) | 5 | In Progress | Grafana provisionado con RPS, errores, p95 HTTP, éxitos/s y p95 Mongo |
-| F-039 | [e5-carga-analisis-busqueda.md](e5-carga-analisis-busqueda.md) | 5 | In Progress | Dos cargas locales comparables, demo web/error, evidencias, análisis y README de entrega |
+| F-038 | [e5-dashboard-busqueda.md](e5-dashboard-busqueda.md) | 5 | Done | Grafana provisionado con RPS, errores, p95 HTTP, éxitos/s y p95 Mongo |
+| F-039 | [e5-carga-analisis-busqueda.md](e5-carga-analisis-busqueda.md) | 5 | Done | Dos cargas locales comparables, demo web/error, evidencias, análisis y README de entrega |
 
 ## Orden de implementación
 

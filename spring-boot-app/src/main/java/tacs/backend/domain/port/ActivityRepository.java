@@ -8,6 +8,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.Pagination;
+import tacs.backend.domain.model.PagedList;
 import tacs.backend.domain.model.ActivityStatus;
 
 public interface ActivityRepository {
@@ -34,7 +36,7 @@ public interface ActivityRepository {
 	 * Actividades en PROPUESTA / CONFIRMADA / REPROGRAMADA, ordenadas por scheduledAt asc.
 	 * Filtros opcionales: type exacto, location parcial case-insensitive, date = día UTC de scheduledAt.
 	 */
-	List<Activity> findByCriteria(String type, String location, LocalDate date);
+	PagedList<Activity> findByCriteria(String type, String location, LocalDate date, Pagination pagination);
 
 	/**
 	 * Busca si existe una actividad con el mismo título y organizador.

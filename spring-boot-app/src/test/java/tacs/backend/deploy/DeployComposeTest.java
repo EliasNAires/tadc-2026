@@ -151,7 +151,7 @@ class DeployComposeTest {
 	/** Texto indentado (4+ espacios) que sigue al service `name:` de nivel superior (2 espacios). */
 	private static String serviceBlock(String yaml, String service) {
 		Pattern pattern = Pattern.compile("(?m)^  " + Pattern.quote(service) + ":\\n((?:    .*\\n?|\\n)*)");
-		Matcher matcher = pattern.matcher(yaml);
+		Matcher matcher = pattern.matcher(yaml.replace("\r\n", "\n"));
 		assertThat(matcher.find()).as("servicio %s no encontrado", service).isTrue();
 		return matcher.group(1);
 	}

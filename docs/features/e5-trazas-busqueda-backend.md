@@ -2,7 +2,7 @@
 
 - **ID:** F-035
 - **Entrega:** 5
-- **Estado:** In Progress
+- **Estado:** Done
 - **Casos de uso:** `TrazarBusquedaBackend` (HU-05; TP5 US-1)
 - **ADR relacionados:** ADR-001, ADR-018, ADR-025, ADR-029, ADR-041, ADR-047, ADR-057
 
@@ -40,7 +40,7 @@ El repositorio filtra estados y filtros opcionales, ordena por `scheduledAt` y d
   - Verificado a mano el 15/11/2026 con el stack local y el agente. Se revisaron 136 spans de `plancast-api` y las trazas de `plancast-web` en la API de Jaeger, después de búsquedas con 200, 400 y 401 y con un texto de ubicación conocido.
   - No aparecen el texto buscado, el email, el JWT ni la query string. Los spans de Mongo llevan colección y operación, sin el comando, porque el Collector borra `db.statement` y `db.query.text`.
   - El span manual lo cubre además `ActivitySearchTelemetryTest`. El saneamiento del Collector no tiene test automático.
-- [ ] Tests verifican parentesco, estado, atributos seguros y cierre de spans, además del contrato existente de F-006.
+- [x] Tests verifican parentesco, estado, atributos seguros y cierre de spans, además del contrato existente de F-006.
 
 `ActivitySearchTelemetryTest` verifica, para el span manual `activities.search`:
 - estado `UNSET` en éxito y `ERROR` con `plancast.error.code` en 400 y en un fallo real de Mongo (failpoint `failCommand` sobre el `find` de `activities`);
@@ -109,6 +109,8 @@ Sin escrituras ni cambios de esquema. Conservar filtros de F-006 y día de Bueno
 
 - **Features:** F-006, F-011, F-025, F-034.
 - **Pendientes arquitectura:** ninguno para esta feature.
+
+Validación final del 17/11/2026: suite completa del backend con 261 tests aprobados, incluido ActivitySearchTelemetryTest. El parentesco HTTP/Mongo automático se verificó previamente en Jaeger y se conserva como evidencia manual. La suite del frontend aprobó sus 128 tests y el build de producción.
 
 ## Notas técnicas
 

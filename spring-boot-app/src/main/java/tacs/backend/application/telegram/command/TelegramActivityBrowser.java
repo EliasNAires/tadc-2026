@@ -29,8 +29,7 @@ public class TelegramActivityBrowser {
 	}
 
 	void listOpen(long chatId, String header, boolean climaOnly) {
-		List<Activity> all = activityService.search(new SearchActivitiesQuery(null, null, null, 0, SEARCH_PAGE_SIZE));
-		List<Activity> page = all.size() <= SEARCH_PAGE_SIZE ? all : all.subList(0, SEARCH_PAGE_SIZE);
+		List<Activity> page = activityService.search(new SearchActivitiesQuery(null, null, null, 0, SEARCH_PAGE_SIZE)).items();
 		if (page.isEmpty()) {
 			telegramBotGateway.sendMessage(chatId, EMPTY, List.of());
 			return;

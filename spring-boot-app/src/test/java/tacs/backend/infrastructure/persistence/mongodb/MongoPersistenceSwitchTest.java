@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 
 import tacs.backend.domain.model.Activity;
+import tacs.backend.domain.model.Pagination;
 import tacs.backend.domain.model.ActivityParticipant;
 import tacs.backend.domain.model.ActivityStatus;
 import tacs.backend.domain.port.ActivityRepository;
@@ -94,15 +95,31 @@ class MongoPersistenceSwitchTest {
 		activityRepository.save(cancelada);
 		activityRepository.save(social);
 
-		assertThat(activityRepository.findByCriteria(type, null, null))
+		assertThat(activityRepository.findByCriteria(type, null, null, new Pagination(0, 20)).items())
 			.extracting(Activity::getTitle)
 			.containsExactly("A");
-		assertThat(activityRepository.findByCriteria(null, "parque norte", null))
+		assertThat(activityRepository.findByCriteria(null, "parque norte", null, new Pagination(0, 20)).items())
 			.extracting(Activity::getTitle)
 			.contains("A");
-		assertThat(activityRepository.findByCriteria(null, null, LocalDate.parse("2026-09-03")))
+		assertThat(activityRepository.findByCriteria(null, null, LocalDate.parse("2026-09-03"), new Pagination(0, 20)).items())
 			.extracting(Activity::getTitle)
 			.contains("C");
+	}
+
+	@Test
+	void findByCriteria_preservesFilteredTotalAcrossPages() {
+		String type = "PAGE_" + UUID.randomUUID();
+		for (String title : List.of("A", "B", "C")) {
+			Activity activity = newActivity(title, ActivityStatus.PROPUESTA, type);
+			activity.setScheduledAt(Instant.parse("2031-03-14T10:00:00Z"));
+			activityRepository.save(activity);
+		}
+		var page = activityRepository.findByCriteria(type, null, null, new Pagination(1, 2));
+		assertThat(page.items()).extracting(Activity::getTitle).containsExactly("C");
+		assertThat(page.total()).isEqualTo(3);
+		var beyond = activityRepository.findByCriteria(type, null, null, new Pagination(Integer.MAX_VALUE, 2));
+		assertThat(beyond.items()).isEmpty();
+		assertThat(beyond.total()).isEqualTo(3);
 	}
 
 	@Test
@@ -117,7 +134,7 @@ class MongoPersistenceSwitchTest {
 		activityRepository.save(nocturna);
 		activityRepository.save(diaAnterior);
 
-		assertThat(activityRepository.findByCriteria(type, null, LocalDate.parse("2031-03-14")))
+		assertThat(activityRepository.findByCriteria(type, null, LocalDate.parse("2031-03-14"), new Pagination(0, 20)).items())
 			.extracting(Activity::getTitle)
 			.containsExactly("Nocturna");
 		assertThat(activityRepository.countActiveOnDay(LocalDate.parse("2031-03-14"))).isEqualTo(1);

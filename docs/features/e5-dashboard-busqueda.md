@@ -2,7 +2,7 @@
 
 - **ID:** F-038
 - **Entrega:** 5
-- **Estado:** In Progress
+- **Estado:** Done
 - **Casos de uso:** `ConsultarRendimientoBusqueda` (TP5 US-2)
 - **ADR relacionados:** ADR-010, ADR-057
 
@@ -60,11 +60,11 @@ Distribución de accesos `find` de búsqueda medidos por F-037, incluidos errore
 
 - [x] Una instalación nueva de F-034 carga datasource y dashboard automáticamente, sin pasos manuales de edición.
 - [x] Los cinco paneles usan las series efectivamente exportadas por F-037 y tienen unidad y significado visibles.
-- [ ] Se pueden seleccionar los intervalos UTC anotados en las pruebas y comparar con una misma ventana de cálculo.
-- [ ] p95 se deriva de buckets preservando `le`; documentación explica que aproximadamente el 95 % de las observaciones está por debajo de ese valor, con aproximación según buckets.
-- [ ] Con tráfico 2xx y 4xx/5xx controlado, el porcentaje de fallos y los contadores se interpretan según F-037; sin tráfico o sin exporter el dashboard no presenta una falsa salud.
-- [ ] README explica cada consulta, reinicios de contadores, ventanas y diferencia entre métricas agregadas y detalle de trazas.
-- [ ] El dashboard es reproducible desde archivos versionados y ofrece acceso documentado a Jaeger para revisar un trace ID OTel.
+- [x] Se pueden seleccionar los intervalos UTC anotados en las pruebas y comparar con una misma ventana de cálculo.
+- [x] p95 se deriva de buckets preservando `le`; documentación explica que aproximadamente el 95 % de las observaciones está por debajo de ese valor, con aproximación según buckets.
+- [x] Con tráfico 2xx y 4xx/5xx controlado, el porcentaje de fallos y los contadores se interpretan según F-037; sin tráfico o sin exporter el dashboard no presenta una falsa salud.
+- [x] README explica cada consulta, reinicios de contadores, ventanas y diferencia entre métricas agregadas y detalle de trazas.
+- [x] El dashboard es reproducible desde archivos versionados y ofrece acceso documentado a Jaeger para revisar un trace ID OTel.
 
 ## Backend (Java 21 / Spring Boot)
 
@@ -108,6 +108,8 @@ Sin cambios al DER. Grafana almacena configuración, Prometheus las series segú
 
 - **Features:** F-034, F-037.
 - **Pendientes arquitectura:** ninguno para esta feature.
+
+Cierre documental del 17/11/2026: criterios contrastados con README, consultas versionadas y evidencias de la serie del 16/11 en docs/evidencias/e5/. La demora artificial fue opcional y no se utilizó en esa serie. El checklist describe la publicación del tag como paso de entrega pendiente.
 
 ## Notas técnicas
 

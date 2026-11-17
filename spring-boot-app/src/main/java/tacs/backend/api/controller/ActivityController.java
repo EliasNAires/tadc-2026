@@ -113,9 +113,9 @@ public class ActivityController {
 		@RequestParam(defaultValue = "0") int page,
 		@RequestParam(defaultValue = "20") int size
 	) {
-		List<Activity> activities = activityService.search(new SearchActivitiesQuery(type, location, date, page, size));
-		List<ActivitySummaryResponse> items = activities.stream().map(ActivityMapper::toSummary).toList();
-		return PageResponse.of(items, page, size);
+		var activities = activityService.search(new SearchActivitiesQuery(type, location, date, page, size));
+		List<ActivitySummaryResponse> items = activities.items().stream().map(ActivityMapper::toSummary).toList();
+		return new PageResponse<>(items, page, size, activities.total(), activities.pagination().totalPages(activities.total()));
 	}
 
 	@GetMapping("/{externalId}")
