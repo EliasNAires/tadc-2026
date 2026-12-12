@@ -126,3 +126,4 @@ Proyecto grupal de:
 - [Facundo Puig](https://github.com/FacundoPuig)
 - [Ignacio Pereda Hernández](https://github.com/ignacioperedah)
 - [Luciano Buceta](https://github.com/LucianoB01)
+- [Tomás Ferreyra](https://github.com/TomasIFerreyra)
