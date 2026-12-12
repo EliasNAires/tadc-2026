@@ -1,7 +1,7 @@
-# CI de la API.
+# CI de la API: corre los tests.
 # - PR: tests.
-# - Push a main o manual (Actions → CI/CD → Run workflow): tests → imagen en GHCR.
-# El deploy a la VM se sacó al terminar la cursada (se borró la infraestructura de Azure).
+# - Push a main o manual (Actions → CI/CD → Run workflow): tests.
+# El deploy a la VM y la imagen en GHCR se sacaron al terminar la cursada.
 name: CI/CD
 
 on:
@@ -16,9 +16,6 @@ on:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  IMAGE: ghcr.io/eliasnaires/plancast-api
 
 jobs:
   test:
@@ -35,35 +32,3 @@ jobs:
           cache: maven
       # Los tests de integración levantan Mongo con Testcontainers (Docker viene en el runner).
       - run: ./mvnw -B verify
-
-  image:
-    needs: test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    outputs:
-      tag: ${{ steps.tag.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v7
-      - id: tag
-        run: echo "tag=$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
-        with:
-          context: spring-boot-app
-          platforms: linux/amd64
-          push: true
-          tags: |
-            ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
-            ${{ env.IMAGE }}:main
-          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-

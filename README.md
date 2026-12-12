@@ -19,7 +19,7 @@ Es el trabajo práctico de **Técnicas Avanzadas de Construcción de Software (T
 - **Proveedores de clima con failover:** Open-Meteo, OpenWeatherMap y Visual Crossing detrás de un mismo puerto, más un **proveedor legacy** inestable (un binario que se cuelga, responde JSON roto o se cae) que se integró con timeouts, reintentos con backoff y jitter, circuit breaker, rate limiting, caché y fallback ([ADR-049](docs/arquitecture/arquitecture_decisions.md)). En el despliegue corre en réplicas detrás de HAProxy con health checks ([ADR-050](docs/arquitecture/arquitecture_decisions.md)).
 - **Observabilidad:** OpenTelemetry (trazas del backend y del navegador, métricas), Collector, Jaeger, Prometheus y un dashboard de Grafana versionado. Con pruebas de carga en k6 se encontró el techo de la búsqueda y se midió la mejora de paginar en MongoDB ([análisis](docs/evidencias/e5/analisis-busqueda.md)).
 - **Diseño documentado:** más de 50 ADRs, catálogo normativo de errores de la API, modelo de datos y una especificación por feature con contratos y casos de prueba ([`docs/`](docs/)).
-- **Calidad:** tests unitarios y de integración (MongoDB real con Testcontainers) y CI en GitHub Actions que corre los tests y publica la imagen en GHCR.
+- **Calidad:** tests unitarios y de integración (MongoDB real con Testcontainers) y CI en GitHub Actions.
 
 ## Stack
 

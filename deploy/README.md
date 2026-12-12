@@ -68,7 +68,7 @@ docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --
 
 Rollback: volver `API_IMAGE_TAG` / `NGINX_IMAGE_TAG` al tag anterior y repetir el `up -d --no-build`.
 
-Mientras estuvo activo, cada merge a `main` se desplegaba solo con GitHub Actions (imagen en GHCR + deploy por SSH con rollback automático si el servicio no quedaba healthy). Ese job se retiró junto con la VM; hoy el CI solo corre tests y publica la imagen.
+Mientras estuvo activo, cada merge a `main` se desplegaba solo con GitHub Actions (imagen en GHCR + deploy por SSH con rollback automático si el servicio no quedaba healthy). Ese job se retiró junto con la VM; hoy el CI solo corre los tests.
 
 ## Oracle Cloud Always Free (alternativa, ADR-043)
 
