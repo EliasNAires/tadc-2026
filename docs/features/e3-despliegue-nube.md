@@ -1,5 +1,7 @@
 # Feature: Despliegue en nube reproducible
 
+> **Infraestructura dada de baja (diciembre 2026).** Al terminar la cursada se borraron la VM de Azure, la IP pública y el túnel de Cloudflare. Este documento queda como registro de cómo se desplegó; los nombres de recursos, IPs y dominios que aparecen ya no existen.
+
 - **ID:** F-016
 - **Entrega:** 3
 - **Estado:** Done
@@ -457,7 +459,7 @@ Memoria: `free -h`, `docker stats`. Si hay OOM (`dmesg | grep -i kill`), bajar `
 
 #### D.7 Actualizar, rollback y load test
 
-Nueva versión: paso a paso en [`deploy/ACTUALIZAR.md`](../../deploy/ACTUALIZAR.md) (pull en la VM con `ssh -A`, build con nuevo `TAG` como en § D.5, `docker load`, tags en `.env`, `up -d --no-build`). Rollback: volver los tags al anterior (las imágenes viejas quedan en la VM hasta `docker image prune`). Load test: § B.8 contra `https://<HOST>`, con carga moderada (1 GiB y rate limiting de Cloudflare).
+Nueva versión (el runbook `deploy/ACTUALIZAR.md` se retiró al dar de baja la VM): pull en la VM con `ssh -A`, build con nuevo `TAG` como en § D.5, `docker load`, tags en `.env`, `up -d --no-build`). Rollback: volver los tags al anterior (las imágenes viejas quedan en la VM hasta `docker image prune`). Load test: § B.8 contra `https://<HOST>`, con carga moderada (1 GiB y rate limiting de Cloudflare).
 
 ## Contratos API
 

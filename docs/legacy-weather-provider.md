@@ -1,6 +1,6 @@
 # Proveedor de clima legacy (Humedad, Datos y Pronósticos S.A.)
 
-Contrato del binario de la Entrega 4, tomado de la reconstrucción en `deploy/weather-provider-bins/recovered/server.go`, `forecast.go` y `analytics.go`. Esa reconstrucción sale del binario (`tacs-windows-amd64.exe`, Go 1.26); no es el fuente original. Los nombres internos pueden diferir. El comportamiento de rutas, estados, errores y pronóstico es el de ese código.
+Contrato del binario de la Entrega 4, tomado de una reconstrucción del binario que hizo el grupo (`server.go`, `forecast.go` y `analytics.go`; no se versiona porque el binario es material de la cátedra). Esa reconstrucción sale del binario (`tacs-windows-amd64.exe`, Go 1.26); no es el fuente original. Los nombres internos pueden diferir. El comportamiento de rutas, estados, errores y pronóstico es el de ese código.
 
 `authenticate` (el chequeo del token) y el login de Google no están en esos dos archivos. Donde el texto del 401 depende de esa función, se marca.
 
@@ -255,7 +255,7 @@ Además, dos fallas de hosting, porque el binario no fue pensado para correr en 
 
 ### Cómo se detectó y cómo se mitiga
 
-La detección sale de la reconstrucción del binario (`deploy/weather-provider-bins/recovered/`) y de la línea de log o la respuesta HTTP que deja cada falla. La mitigación es la configuración de ADR-049 (API) y de ADR-050 (`legacy-lb`).
+La detección sale de la reconstrucción del binario y de la línea de log o la respuesta HTTP que deja cada falla. La mitigación es la configuración de ADR-049 (API) y de ADR-050 (`legacy-lb`).
 
 | Falla | Cómo se detectó | Cómo se mitiga |
 |-------|-----------------|----------------|

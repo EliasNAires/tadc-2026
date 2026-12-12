@@ -9,7 +9,7 @@ Stack producción-like: **Nginx + API** en el mismo host; **MongoDB** en local (
 | Entorno | Nginx + API | MongoDB |
 |---------|-------------|---------|
 | Local (`compose.local.yml`) | este directorio | `mongo:7.0` en Compose |
-| **Azure (vigente)** (`compose.prod.yml` + `compose.azure.yml`) | VM `B2ats_v2` 1 GiB detrás de Cloudflare Tunnel | **Atlas M0** |
+| Azure (dado de baja) (`compose.prod.yml` + `compose.azure.yml`) | VM `B2ats_v2` 1 GiB detrás de Cloudflare Tunnel | **Atlas M0** |
 | Oracle Always Free (`compose.prod.yml`) | VM Ampere A1 | **Atlas M0** (no hay servicio `mongo`) |
 | AWS EC2 (`compose.prod.yml`) | `t4g.small` Graviton 2 GB | **Atlas M0** (mismo compose) |
 
@@ -31,7 +31,7 @@ docker compose -f compose.local.yml --env-file .env up -d --build
 ```
 
 - SPA: `http://localhost/` (puerto configurable con `FRONTEND_PORT`).
-- Collector, Prometheus, Grafana y Jaeger se inician con el mismo comando. Ver [Observabilidad local](../README.md#observabilidad-local-tp5).
+- Collector, Prometheus, Grafana y Jaeger se inician con el mismo comando. Ver [Observabilidad local](../docs/entregas.md#observabilidad-entrega-5).
 - Health vía Nginx: `GET http://localhost/actuator/health` → 200 `{ "status": "UP" }`
 - API directa no se publica; el browser habla con Nginx.
 
@@ -39,15 +39,17 @@ Parar: `docker compose -f compose.local.yml --env-file .env down`.
 
 El `spring-boot:run` de todos los días **no** usa este compose (sigue ADR-026 / `compose.mongo.yaml` en `spring-boot-app`).
 
-## Azure + Cloudflare Tunnel (vigente, ADR-045)
+## Azure + Cloudflare Tunnel (ADR-045, dado de baja)
+
+> Este fue el entorno de producción durante la cursada. En diciembre de 2026 se borraron la VM, la IP y el túnel; la sección queda como referencia de cómo se desplegó.
 
 Paso a paso completo: feature § D. Resumen:
 
-- VM `tp-vm` (`Standard_B2ats_v2`, Ubuntu 24.04 x64) en `tp-rg` / `chilecentral` con IP estática `tp-ip`. NSG: solo SSH 22, abierto a internet para el CI/CD (solo clave). **No** se abren 80/443.
-- Cloudflare termina HTTPS en `https://oneprofile.dev` y llega a `nginx:80` por el túnel `oneprofile` (servicio `cloudflared`). El túnel es gestionado localmente: el ingress está en `cloudflared/config.yml`, el token en `.env`. Nginx usa `nginx.local.conf` y no necesita `certs/`.
-- Atlas M0 `plancast` en AWS `sa-east-1` (MongoDB 8.0, fijado por Atlas), whitelist solo `tp-ip`.
+- VM Azure `Standard_B2ats_v2` (Ubuntu 24.04 x64, 1 GiB) con IP estática. NSG: solo SSH 22, con clave. **No** se abren 80/443.
+- Cloudflare termina HTTPS y llega a `nginx:80` por un túnel (servicio `cloudflared`). El túnel es gestionado localmente: el ingress está en `cloudflared/config.yml`, el token en `.env`. Nginx usa `nginx.local.conf` y no necesita `certs/`.
+- Atlas M0 en AWS `sa-east-1`, whitelist solo la IP de la VM.
 - 1 GiB de RAM: swap de 2 GiB en la VM, heap acotado (`API_JAVA_OPTS`), imágenes buildeadas **fuera** de la VM.
-- Admin: **`PLANCAST_BOOTSTRAP_ADMIN_ENABLED=true`** en el `.env` de la VM (no se apagó tras el primer arranque). Crea `admin@plancast.demo` si falta. La contraseña está en `PLANCAST_BOOTSTRAP_ADMIN_PASSWORD` de ese `.env`. Detalle: feature § D.6.
+- Admin: `PLANCAST_BOOTSTRAP_ADMIN_ENABLED=true` crea el usuario administrador inicial si falta, con la contraseña de `PLANCAST_BOOTSTRAP_ADMIN_PASSWORD`. Detalle: feature § D.6.
 - Auto-recuperación: `restart: always` (crash del proceso o reboot de la VM), `-XX:+ExitOnOutOfMemoryError` en la JVM y servicio `autoheal`, que reinicia los contenedores `unhealthy` con label `autoheal=true`.
 
 ```bash
@@ -66,7 +68,7 @@ docker compose -f compose.prod.yml -f compose.azure.yml --env-file .env up -d --
 
 Rollback: volver `API_IMAGE_TAG` / `NGINX_IMAGE_TAG` al tag anterior y repetir el `up -d --no-build`.
 
-**Pasar una actualización a producción**: automático con GitHub Actions al mergear a `main` (build en GHCR + `deploy-service.sh` por SSH). Configuración inicial, rollback y plan B manual: [`ACTUALIZAR.md`](ACTUALIZAR.md).
+Mientras estuvo activo, cada merge a `main` se desplegaba solo con GitHub Actions (imagen en GHCR + deploy por SSH con rollback automático si el servicio no quedaba healthy). Ese job se retiró junto con la VM; hoy el CI solo corre tests y publica la imagen.
 
 ## Oracle Cloud Always Free (alternativa, ADR-043)
 
@@ -176,7 +178,7 @@ cd deploy
 ./legacy-up.sh
 ```
 
-Login con la cuenta institucional `eaires@frba.utn.edu.ar`. Al terminar, la sesión queda en `deploy/legacy-weather-session` y el script imprime el token: copiarlo a `PLANCAST_LEGACY_WEATHER_TOKEN` en `deploy/.env`.
+Login con una cuenta institucional `@frba.utn.edu.ar`. Al terminar, la sesión queda en `deploy/legacy-weather-session` y el script imprime el token: copiarlo a `PLANCAST_LEGACY_WEATHER_TOKEN` en `deploy/.env`.
 
 **Arrancar el stack con las réplicas**, una vez sembrada la sesión: cada réplica de `legacy-weather` la copia desde `deploy/legacy-weather-session` (montado `:ro` como `/seed`) al arrancar, así que ninguna vuelve a pedir login.
 

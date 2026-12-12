@@ -1,6 +1,6 @@
 # Proveedor de clima legacy: resumen para diseño
 
-Versión corta de [`legacy-weather-provider.md`](legacy-weather-provider.md), para F-030/F-031 (adaptador y resiliencia) y F-028 (despliegue). El contrato sale de `deploy/weather-provider-bins/recovered/server.go`, `forecast.go` y `analytics.go`. Ante cualquier duda, manda el documento completo.
+Versión corta de [`legacy-weather-provider.md`](legacy-weather-provider.md), para F-030/F-031 (adaptador y resiliencia) y F-028 (despliegue). El contrato sale de la reconstrucción del binario descrita en el documento completo. Ante cualquier duda, manda el documento completo.
 
 ## 1. Qué es y cómo se contacta
 

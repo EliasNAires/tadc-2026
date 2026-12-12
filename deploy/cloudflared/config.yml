@@ -1,4 +1,4 @@
-# Ingress del túnel `oneprofile` (gestionado localmente: las rutas viven acá, no en el dashboard).
+# (Infraestructura dada de baja en diciembre de 2026.) Ingress del túnel `oneprofile` (gestionado localmente: las rutas viven acá, no en el dashboard).
 # Las credenciales llegan por TUNNEL_TOKEN (deploy/.env); este archivo no tiene secretos.
 tunnel: 5104cc4b-7bd7-4b2a-ac98-aa9d98b55ac9
 

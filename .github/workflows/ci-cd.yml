@@ -1,4 +1,4 @@
-# CI/CD de la API (ver deploy/ACTUALIZAR.md).
+# CI de la API.
 # - PR: tests.
 # - Push a main o manual (Actions → CI/CD → Run workflow): tests → imagen en GHCR.
 # El deploy a la VM se sacó al terminar la cursada (se borró la infraestructura de Azure).

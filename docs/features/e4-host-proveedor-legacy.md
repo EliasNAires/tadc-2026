@@ -15,7 +15,7 @@ Descubrir cómo falla es parte de esta feature. El resultado de esa exploración
 ## Alcance
 
 ### Incluye
-- Imagen y servicio Compose `legacy-weather` a partir de `deploy/weather-provider-bins/bin/` (`tacs-linux-amd64` o `tacs-linux-arm64` según el host). No copiar `__MACOSX`.
+- Imagen y servicio Compose `legacy-weather` a partir de `deploy/weather-provider-bins/bin/` (`tacs-linux-amd64` o `tacs-linux-arm64` según el host). No copiar `__MACOSX`. El binario lo provee la cátedra y no se versiona.
 - Réplicas de `legacy-weather` (`deploy.replicas`, `LEGACY_REPLICAS`) detrás de un balanceador `legacy-lb` (HAProxy) que agrupa las instancias por nombre de servicio (ADR-050). Sidecar `socat` en cada réplica para reexponer el `127.0.0.1:9977` del binario.
 - Servicio en `deploy/compose.local.yml`, `deploy/compose.prod.yml` y en el override `deploy/compose.azure.yml` (mismo criterio de reinicio que el resto de ese stack: `restart` + `autoheal` donde ya exista).
 - `restart` para que un crash lo levante sin intervención.
@@ -158,7 +158,7 @@ No son comportamiento confirmado. Hay que reproducir cada uno y moverlo a "repro
 
 ### Reproducido
 
-2026-11-02, stack local (`compose.local.yml`, 3 réplicas + `legacy-lb`), cuenta `eaires@frba.utn.edu.ar`:
+2026-11-02, stack local (`compose.local.yml`, 3 réplicas + `legacy-lb`), con una cuenta institucional `@frba.utn.edu.ar`:
 
 - Login una vez con `./legacy-up.sh`; las réplicas arrancan con `session restored` desde `/seed`, sin volver a pedir Google.
 - `GET /healthz` por `legacy-lb` y por una réplica (`:9978`): `ok`.
