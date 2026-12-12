@@ -1,7 +1,7 @@
 # CI/CD de la API (ver deploy/ACTUALIZAR.md).
 # - PR: tests.
-# - Push a main: tests → imagen en GHCR → deploy en la VM por SSH.
-# - Manual (Actions → CI/CD → Run workflow) con `tag`: redeploy/rollback de un tag ya publicado.
+# - Push a main o manual (Actions → CI/CD → Run workflow): tests → imagen en GHCR.
+# El deploy a la VM se sacó al terminar la cursada (se borró la infraestructura de Azure).
 name: CI/CD
 
 on:
@@ -12,11 +12,6 @@ on:
       - spring-boot-app/**
       - .github/workflows/ci-cd.yml
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Tag ya publicado a desplegar (rollback). Vacío = buildear y desplegar main.
-        required: false
-        default: ""
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -27,7 +22,6 @@ env:
 
 jobs:
   test:
-    if: inputs.tag == ''
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -73,52 +67,3 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  deploy:
-    needs: image
-    if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
-      (needs.image.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.tag != ''))
-    runs-on: ubuntu-latest
-    # packages: read → el GITHUB_TOKEN de este job sirve para que la VM baje la imagen de GHCR.
-    permissions:
-      contents: read
-      packages: read
-    environment:
-      name: production
-      url: https://oneprofile.dev
-    # Un deploy por vez; los del frontend se serializan en la VM (flock en deploy-service.sh).
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    env:
-      TAG: ${{ inputs.tag || needs.image.outputs.tag }}
-    steps:
-      - name: Validar tag
-        run: '[[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "tag inválido: $TAG"; exit 1; }'
-      - name: Configurar SSH
-        env:
-          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
-          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
-      - name: Desplegar api:${{ env.TAG }}
-        env:
-          VM: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # Ruta relativa al home de la VM; $TAG (validado) y el actor se expanden acá a propósito.
-        # El token va por stdin para que no aparezca en la línea de comando de la VM.
-        run: |
-          # shellcheck disable=SC2029
-          printf '%s' "$GHCR_TOKEN" \
-            | ssh "$VM" "GHCR_USER=$GITHUB_ACTOR plancast/tadc-2026/deploy/deploy-service.sh api $TAG"
-      # Cloudflare responde 403 a IPs de datacenter (runners y la propia VM): se verifica adentro,
-      # API vía Nginx más el túnel healthy, que es lo que recorre una request a oneprofile.dev.
-      - name: Verificar Nginx → API y túnel
-        env:
-          VM: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
-        run: |
-          ssh "$VM" 'docker exec plancast-nginx-1 wget -qO- http://127.0.0.1/actuator/health \
-            && test "$(docker inspect -f "{{.State.Health.Status}}" plancast-cloudflared-1)" = healthy'
